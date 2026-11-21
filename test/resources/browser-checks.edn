@@ -3,10 +3,10 @@
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
 {:checked "2026-11-21"
- :files {"kit.css" "fe306198576c2eefa4a4bd1a700a03b809887bc7bb6e7e5fed60af35538982c6"
+ :files {"kit.css" "b6b97b49b56cdbdab664d83b89cdc2d6e842fcd041447d3c4dd6e3f91b65aed0"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "42fa1be04a61eb954bf85a6a23f057900adf6e350f8dd29a03b8ffaecc698274"
-         "gallery-check.mjs" "be10486b0f666feab1840e65458a5acd6cd4a008cb7a5cd027c49aa3c7df95e1"
+         "gallery-check.mjs" "0a70eeb23f84759c2944864a8d8669c3164f96c813b632223460033966341b83"
          "wb.css" "551519f3b5b3de5eb2cdf9487e111dfd3f1bdf7d3d22337ed82b2fd9ad090595"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -17,6 +17,7 @@
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
      "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
      "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
+     "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
      "button-group: an open confirm leaves its neighbours their own height" true
      "meter: its fill and its track are the palette's, the fill the track's whole height" true
      "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
@@ -31,6 +32,7 @@
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
+     "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
      "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
@@ -78,6 +80,7 @@
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
      "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
      "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
+     "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
      "button-group: an open confirm leaves its neighbours their own height" true
      "meter: its fill and its track are the palette's, the fill the track's whole height" true
      "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
@@ -92,6 +95,7 @@
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
+     "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
      "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
@@ -141,6 +145,7 @@
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
      "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
      "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
+     "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
      "button-group: an open confirm leaves its neighbours their own height" true
      "meter: its fill and its track are the palette's, the fill the track's whole height" true
      "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
@@ -155,6 +160,7 @@
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
+     "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
      "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
@@ -202,6 +208,7 @@
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
      "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
      "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
+     "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
      "button-group: an open confirm leaves its neighbours their own height" true
      "meter: its fill and its track are the palette's, the fill the track's whole height" true
      "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
@@ -216,6 +223,7 @@
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
+     "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
      "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
@@ -263,6 +271,7 @@
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
      "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
      "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
+     "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
      "button-group: an open confirm leaves its neighbours their own height" true
      "meter: its fill and its track are the palette's, the fill the track's whole height" true
      "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
@@ -277,6 +286,7 @@
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
+     "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
      "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true

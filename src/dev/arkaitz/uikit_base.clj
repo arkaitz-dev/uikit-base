@@ -274,7 +274,7 @@
   "`field`'s \"radio\": a fieldset named by its legend, one radio per option, each marked
   and described like any refused control — the group's error, then its hint, then the
   caller's — since the focus lands on a radio, never on the group."
-  [request {:keys [id label value error hint required? attrs options]}]
+  [request {:keys [id label value error hint required? attrs options inline?]}]
   (let [attrs     (normalised attrs)
         base      (or (:id attrs) id)
         error-id  (str base "-error")
@@ -282,7 +282,7 @@
         described (str/join " " (remove str/blank? (distinct (concat [(when error error-id) (when hint hint-id)]
                                                                      (str/split (str/trim (str (:aria-describedby attrs ""))) #"\s+")))))
         theirs    (dissoc attrs :id :value :checked :type :aria-describedby)]
-    (-> [:fieldset {:class "ui-field ui-field--group"}
+    (-> [:fieldset {:class (if inline? "ui-field ui-field--group ui-field--inline" "ui-field ui-field--group")}
          (cond-> [:legend.ui-field__label label] required? (conj [:span.ui-field__req {:aria-hidden "true"} "*"]))]
         (cond-> hint (conj [:span.ui-field__hint {:id hint-id} hint]))
         (into (map-indexed (fn [i [v l]]
@@ -356,7 +356,9 @@
   radio per option, the one whose value is `value` checked, as text, and `attrs` on each.
   \"switch\" is a checkbox read as an on-off switch (`role=switch`), drawn as one; \"range\"
   is a slider whose `min`, `max` and `step` are the attrs'.
-  `:inline? true` lays label and control on one line, for a field inside a row. `:size`,
+  `:inline? true` lays label and control on one line, for a field inside a row; on a
+  \"radio\" group it lays the radios side by side, its legend above them and its hint and
+  error each on a row of their own. `:size`,
   `:sm` or `:lg`, sizes a text control, a select or a textarea to sit level with a button
   of that size. `:before` and `:after` put text or a button against the control's edges,
   as `input-group` does. `:floating? true` draws the label inside the control, floating up

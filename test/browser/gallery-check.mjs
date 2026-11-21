@@ -153,6 +153,59 @@ for (const [mode, init] of Object.entries(modes)) {
       return { uiForm: f.classList.contains('ui-form'), md: Math.round(md), gaps: [...new Set(gaps)], actions: [...new Set(actions)] };
     });
   }, s => !s.uiForm && s.md > 0 && s.gaps.length === 1 && s.gaps[0] === s.md && s.actions.length > 0 && !s.actions.includes('grid'));
+  // Measured twice: wide, where the three choices fit and must share one row, and at 320px, where
+  // they do not and must wrap inside the group. Room is each choice's natural width, read off a
+  // hidden copy, so a layout that stretches the choices never passes for a narrow window. The
+  // inline text field beside them is the control: the new rule is the radio group's alone.
+  const radioRows = (q) => q.evaluate(() => {
+    const rect = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
+    const token = (t) => { const d = document.createElement('div'); d.style.setProperty('inline-size', `var(--ui-spacing-${t})`);
+      document.body.append(d); const w = d.getBoundingClientRect().width; d.remove(); return w; };
+    const natural = (e) => { const c = e.cloneNode(true); c.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+      Object.assign(c.style, { position: 'absolute', visibility: 'hidden', inlineSize: 'max-content' });
+      document.body.append(c); const w = c.getBoundingClientRect().width; c.remove(); return w; };
+    const group = (id) => { const fs = document.getElementById(id)?.closest('fieldset'); if (!fs) return { found: false };
+      const choices = [...fs.querySelectorAll(':scope > .ui-field__choice')];
+      return { found: true, cls: [...fs.classList], clientWidth: fs.clientWidth, box: rect(fs), legend: rect(fs.querySelector(':scope > legend')),
+        hint: rect(fs.querySelector(':scope > .ui-field__hint')), error: rect(fs.querySelector(':scope > .ui-field__error')),
+        choices: choices.map(rect), natural: choices.map(natural) }; };
+    const input = document.getElementById('find'), field = input?.closest('.ui-field');
+    return { inline: group('plan-0'), plain: group('size-0'), md: token('md'), sm: token('sm'), xs: token('xs'), width: innerWidth,
+      field: field ? { cls: [...field.classList], label: rect(field.querySelector('.ui-field__label')), control: rect(input) } : null };
+  });
+  const radioVerdict = (s, wide) => {
+    const g = s.inline, c = g.choices || [], q = s.plain.choices || [], f = s.field;
+    const room = (g.natural || []).reduce((w, x) => w + x, 0) + 2 * s.md;
+    const witness = {
+      groups: g.found && s.plain.found && g.cls.includes('ui-field--group') && g.cls.includes('ui-field--inline') && !s.plain.cls.includes('ui-field--inline'),
+      counts: c.length === 3 && q.length === 2,
+      sized: [g.legend, g.hint, g.error, ...c, ...q].every(r => r && r.width > 0 && r.height > 0),
+      tokens: s.md > s.sm && s.sm > s.xs && s.xs > 0, window: s.width === (wide ? 1024 : 320),
+      [wide ? 'room' : 'crowded']: wide ? room < g.clientWidth : room > g.clientWidth,
+      field: !wide || (f && f.cls.includes('ui-field--inline') && !f.cls.includes('ui-field--group') && f.label?.width > 0 && f.control?.width > 0) };
+    const failed = Object.keys(witness).filter(k => !witness[k]).map(k => 'witness:' + k);
+    if (failed.length) return { failed, ...s };
+    const top = Math.min(...c.map(r => r.top)), bottom = Math.max(...c.map(r => r.bottom)), same = (a, b) => Math.round(a) === Math.round(b);
+    const next = c.slice(1).map((r, i) => [c[i], r]);
+    const layout = {
+      order: g.legend.bottom <= g.hint.top && g.hint.bottom <= top && bottom <= g.error.top,
+      fullRows: same(g.hint.width, g.clientWidth) && same(g.error.width, g.clientWidth),
+      rhythm: same(top - g.hint.bottom, s.xs) && same(g.error.top - bottom, s.xs),
+      inside: c.every(r => r.left >= g.box.left - 0.5 && r.right <= g.box.right + 0.5),
+      natural: c.every((r, i) => same(r.width, g.natural[i])),
+      plainStacked: q[1].top >= q[0].bottom };
+    if (wide) Object.assign(layout, {
+      row: next.every(([a, b]) => b.top < a.bottom && b.bottom > a.top && b.left >= a.right),
+      gap: next.every(([a, b]) => same(b.left - a.right, s.md)),
+      fieldBeside: f.control.top < f.label.bottom && f.control.bottom > f.label.top && same(f.control.left - f.label.right, s.sm) });
+    else Object.assign(layout, {
+      wrapped: next.some(([a, b]) => b.top >= a.bottom),
+      rowGap: next.filter(([a, b]) => b.top >= a.bottom).every(([a, b]) => same(b.top - a.bottom, s.xs)) });
+    failed.push(...Object.keys(layout).filter(k => !layout[k]));
+    return { failed, ...s };
+  };
+  await check('radio group: inline, its radios side by side apart by the kit\'s gap, legend, hint and error each on a row of their own; the plain group still stacked', async () =>
+    radioVerdict(await radioRows(p), true), s => s.failed.length === 0);
   await check('button-group: an open confirm leaves its neighbours their own height', async () => {
     // Measured in academy: a confirm opened in a group stretched the Edit beside it.
     const g = p.locator('#g-group-confirm');
@@ -291,6 +344,10 @@ for (const [mode, init] of Object.entries(modes)) {
     const errs = []; q.on('pageerror', e => errs.push(String(e)));
     await q.goto(new URL(path, url).href); return [q, errs];
   };
+  await check('radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit\'s gap', async () => {
+    const [q, errs] = await pageAt(320, '/'); const s = radioVerdict(await radioRows(q), false); await q.close();
+    if (errs.length) s.failed.push('errors'); return s;
+  }, s => s.failed.length === 0);
   const navState = (q) => q.evaluate(() => {
     const panel = document.getElementById('g-nav'), toggle = document.querySelector('.ui-navbar__toggle'), bar = document.querySelector('.ui-navbar');
     const pr = panel.getBoundingClientRect(), br = bar.getBoundingClientRect();

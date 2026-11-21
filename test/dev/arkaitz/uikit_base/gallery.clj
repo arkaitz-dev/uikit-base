@@ -53,6 +53,9 @@
       (ui/field r {:id "wifi" :label "Wi-Fi" :type "switch" :value true})
       (ui/field r {:id "vol" :label "Volume" :type "range" :attrs {:min 0 :max 10 :value 4}})
       (ui/field r {:id "size" :label "Size" :type "radio" :options [["s" "S"] ["m" "M"]] :value "m"})
+      (ui/field r {:id "plan" :label "Plan" :type "radio" :inline? true :hint "Billed monthly." :error :gallery/saved
+                   :options [["a" "Basic"] ["b" "Professional"] ["c" "Team plus"]]})
+      (ui/field r {:id "find" :label "Find" :inline? true})
       (ui/input-group {:after (ui/button {:type "button"} "Go")} [:input.ui-input {:aria-label "Search" :name "q"}])
       (ui/button {:variant :primary} "Save"))]
    ["feedback"

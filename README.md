@@ -110,7 +110,7 @@ Use them in your own CSS and they follow the brand.
 | `ui-action`, `ui-confirm` | a row's one-button form; the same that asks first |
 | `ui-form` | a form's stacked layout |
 | `ui-field`, `ui-field__label`, `ui-input`, `ui-field__hint`, `ui-field__req`, `ui-field__error` | a field, its label, control, hint, required mark and error |
-| `ui-field--inline`, `ui-field--check`, `ui-check` | a field on one line; a checkbox field and its box |
+| `ui-field--inline`, `ui-field--check`, `ui-check` | a field on one line, or a radio group's radios side by side; a checkbox field and its box |
 | `ui-field--group`, `ui-field__choice` | a radio group and each of its choices |
 | `ui-input--sm` `--lg`, `ui-input--code` | a control level with a small or large button; one in figures of one width |
 | `ui-switch`, `ui-range`, `ui-field--floating` | an on-off switch, a slider, a label floating inside its control |

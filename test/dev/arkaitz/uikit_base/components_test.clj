@@ -727,6 +727,26 @@
            (radio {}))
         "a plain group")))
 
+(deftest an-inline-radio-group-says-so-in-its-class-and-nowhere-else
+  (let [w "aria-describedby=\"r-error r-hint\" aria-invalid=\"true\" "]
+    (is (= (str "<fieldset class=\"ui-field ui-field--group ui-field--inline\"><legend class=\"ui-field__label\">R<span aria-hidden=\"true\" class=\"ui-field__req\">*</span></legend>"
+                "<span class=\"ui-field__hint\" id=\"r-hint\">H</span>"
+                "<label class=\"ui-field__choice\"><input " w "class=\"ui-check\" id=\"r-0\" name=\"r\" required=\"required\" type=\"radio\" value=\"1\" />One</label>"
+                "<label class=\"ui-field__choice\"><input " w "checked=\"checked\" class=\"ui-check\" id=\"r-1\" name=\"r\" required=\"required\" type=\"radio\" value=\"2\" />Two</label>"
+                "<label class=\"ui-field__choice\"><input " w "class=\"ui-check\" id=\"r-2\" name=\"r\" required=\"required\" type=\"radio\" value=\"3\" />Three</label>"
+                "<span class=\"ui-field__error\" id=\"r-error\">tr::e:[]</span></fieldset>")
+           (radio {:inline? true :value "2" :error :e :hint "H" :required? true}))
+        "inline: the fieldset's class alone"))
+  (is (= (str "<fieldset class=\"ui-field ui-field--group\"><legend class=\"ui-field__label\">R</legend>"
+              (R 0 1 "One" "") (R 1 2 "Two" "") (R 2 3 "Three" "") "</fieldset>")
+         (radio {:inline? false}))
+      "a false :inline? is a plain group")
+  (let [opts  {:id "r" :label "R" :type "radio" :options [[1 "One"]]}
+        plain (ui/field req opts)]
+    (is (and (vector? plain) (= :fieldset (first plain))) "witness: a radio field is a fieldset")
+    (is (= (assoc-in plain [1 :class] "ui-field ui-field--group ui-field--inline") (ui/field req (assoc opts :inline? true)))
+        "the Hiccup differs in that class and nothing else")))
+
 (deftest a-radio-is-checked-by-its-value-as-text-and-the-caller-cannot-break-the-group
   (doseq [[value checked] [["2" "value=\"2\""] [2 "value=\"2\""] [3 "value=\"3\""] ["3" "value=\"3\""]]]
     (let [h (radio {:value value})]
