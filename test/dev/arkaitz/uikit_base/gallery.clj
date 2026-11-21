@@ -49,6 +49,7 @@
       (ui/field r {:id "float" :label "Floating" :floating? true :attrs {:placeholder "Floating"}})
       (ui/field r {:id "notes" :label "Notes" :type "textarea"})
       (ui/field r {:id "kind" :label "Kind" :type "select" :options [["a" "A"] ["b" "B"]] :value "b"})
+      (ui/field r {:id "tags" :label "Tags" :type "select" :multiple? true :options [["a" "Urgent"] ["b" "Billing"] ["c" "Bug"]] :value ["a" "c"]})
       (ui/field r {:id "agree" :label "I agree" :type "checkbox" :value true})
       (ui/field r {:id "wifi" :label "Wi-Fi" :type "switch" :value true})
       (ui/field r {:id "vol" :label "Volume" :type "range" :attrs {:min 0 :max 10 :value 4}})

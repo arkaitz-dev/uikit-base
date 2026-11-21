@@ -350,7 +350,10 @@
   skips: it reads the control's own `required`. `type` is an input's, \"text\" unless
   given, or one of four that are not inputs alike: \"select\" draws `options`, `[[value
   label] …]`, the one whose value is `value` selected — compared as text, since a refused
-  form comes back as strings; \"textarea\" holds `value` as its text; \"file\" takes no
+  form comes back as strings; `:multiple? true` makes it a select of several, whatever the
+  attrs say, with every option selected whose value is `value` or a member of it — Ring
+  hands back a string for one option, a vector for several and nil for none — and is
+  refused on any other type, while a `multiple` in the attrs alone selects one value; \"textarea\" holds `value` as its text; \"file\" takes no
   value; \"checkbox\" is ticked when `value` is truthy, sends its attrs' `:value` (\"on\"
   unless given) and sits before its label; \"radio\" is a group named by its label, one
   radio per option, the one whose value is `value` checked, as text, and `attrs` on each.
@@ -368,7 +371,9 @@
   invalid (`:user-invalid`), and in success once a required one is filled validly — never
   before it was touched — while the server's `aria-invalid` edges it in danger whatever
   the person does. `attrs` go on the control, `:class` joined to the kit's."
-  [request {:keys [id label type value error hint required? attrs options inline? size before after floating?] :as opts}]
+  [request {:keys [id label type value error hint required? attrs options inline? size before after floating? multiple?] :as opts}]
+  (when (and multiple? (not= "select" type))
+    (throw (ex-info "uikit-base: :multiple? is a select's; a file's or an email's own multiple goes in its attrs" {:type type})))
   (when-not (or (nil? size) (sizes size))
     (throw (ex-info "uikit-base: a field's :size is :sm or :lg" {:size size})))
   (when (and size (checks type))
@@ -396,13 +401,19 @@
         own      (cond-> {:id id :name id :class (cond switch? "ui-check ui-switch" check? "ui-check" (= "range" type) "ui-range"
                                                        size (str "ui-input ui-input--" (name size)) :else "ui-input")}
                    error (assoc :aria-invalid "true")
-                   required? (assoc :required true))
-        own      (cond-> (with-attrs own (dissoc attrs :aria-describedby) (cond-> [] error (conj :aria-invalid) required? (conj :required)))
+                   required? (assoc :required true)
+                   multiple? (assoc :multiple true))
+        own      (cond-> (with-attrs own (dissoc attrs :aria-describedby)
+                           (cond-> [] error (conj :aria-invalid) required? (conj :required) multiple? (conj :multiple)))
                    (seq described) (assoc :aria-describedby described))
+        chosen?  (if multiple?
+                   (let [vs (set (map str (cond (nil? value) [] (or (sequential? value) (set? value)) value :else [value])))]
+                     #(contains? vs (str %)))
+                   #(= (str %) (str value)))
         control  (case (or type "text")
                    "select"   (into [:select own]
                                     (for [[v l] options]
-                                      [:option (cond-> {:value v} (= (str v) (str value)) (assoc :selected true)) l]))
+                                      [:option (cond-> {:value v} (chosen? v) (assoc :selected true)) l]))
                    "textarea" [:textarea own value]
                    "file"     [:input (assoc own :type "file")]
                    "checkbox" [:input (cond-> (merge {:value "on"} own {:type "checkbox"}) value (assoc :checked true))]

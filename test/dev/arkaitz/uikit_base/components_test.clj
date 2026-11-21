@@ -73,6 +73,13 @@
   (wb/handler {:routes  [["/x" {:wb/layouts [shell/page]
                                 :get  (fn [q] {:status 200 :body (ui/post-form q "/x" {:id "f"} [:input {:name "title" :value "hi"}] (ui/button "Go"))})
                                 :post (fn [q] {:status 200 :body [:p "posted " (get-in q [:form-params "title"])]})}]
+                         ["/m" {:wb/layouts [shell/page]
+                                :get  (fn [q] {:status 200 :body (ui/post-form q "/m" {:id "f"} (ui/button "Go"))})
+                                :post (fn [q] (let [v (get-in q [:form-params "tags"])]
+                                                {:status 200
+                                                 :body [:div [:code (pr-str v)]
+                                                        (ui/field q {:id "tags" :label "Tags" :type "select" :multiple? true :value v
+                                                                     :options [["a" "A"] ["b" "B"] ["ab" "AB"] ["c" "C"]]})]}))}]
                          ["/login" {:post (fn [_] (session/rotate {:status 303 :headers {"Location" "/"} :body ""} {:user "ann"}))}]]
                :session {:key KEY}}))
 
@@ -153,6 +160,83 @@
   (is (str/includes? (html (ui/field req {:id "f" :label "F" :type "file" :value "ignored" :attrs {:accept "image/*"}}))
                      "<input accept=\"image/*\" class=\"ui-input\" id=\"f\" name=\"f\" type=\"file\" />")
       "a file input takes no value"))
+
+(def ^:private multi-opts [[1 "One"] ["a" "A"] ["b" "B"] ["ab" "AB"] ["" "None"]])
+
+(defn- multi-select
+  "The multiple select of `multi-opts` with exactly the options whose values are `selected`."
+  [selected]
+  (str "<select class=\"ui-input\" id=\"s\" multiple=\"multiple\" name=\"s\">"
+       (apply str (for [[v l] multi-opts]
+                    (str "<option " (when (contains? selected (str v)) "selected=\"selected\" ") "value=\"" v "\">" l "</option>")))
+       "</select>"))
+
+(defn- multi [value & [attrs]]
+  (html (ui/field req {:id "s" :label "S" :type "select" :multiple? true :value value :options multi-opts :attrs attrs})))
+
+(deftest a-multiple-select-selects-every-value-it-is-given-and-stays-multiple
+  (is (not (str/includes? (html (ui/field req {:id "s" :label "S" :type "select" :value "a" :options multi-opts})) "multiple"))
+      "witness: the same select without :multiple? is not multiple, so the option is what makes it")
+  (let [plain (fn [value] (html (ui/field req {:id "s" :label "S" :type "select" :value value :options multi-opts})))
+        one   (fn [selected] (str/replace (multi-select selected) " multiple=\"multiple\"" ""))]
+    (is (str/includes? (plain nil) (one #{""})) "a plain select is as it was: nil is the empty option's value, as text")
+    (is (str/includes? (plain ["a"]) (one #{})) "and a collection is no value of its options")
+    (is (str/includes? (html (ui/field req {:id "s" :label "S" :type "select" :value ["a"] :options multi-opts :attrs {:multiple true}}))
+                       (multi-select #{}))
+        "a multiple in the attrs alone is the caller's attribute: it selects one value, as the docstring says"))
+  (is (str/includes? (html (ui/field req {:id "s" :label "S" :type "select" :multiple? :yes :value ["a"] :options multi-opts}))
+                     (multi-select #{"a"}))
+      "any truthy :multiple? asks for it")
+  (is (str/includes? (multi ["1" "b"])
+                     (str "<select class=\"ui-input\" id=\"s\" multiple=\"multiple\" name=\"s\"><option selected=\"selected\" value=\"1\">One</option>"
+                          "<option value=\"a\">A</option><option selected=\"selected\" value=\"b\">B</option><option value=\"ab\">AB</option>"
+                          "<option value=\"\">None</option></select>"))
+      "several values, each compared as text: a refused form's strings select a numeric option")
+  (doseq [[value selected] [["ab" #{"ab"}] [1 #{"1"}] [#{1 "ab"} #{"1" "ab"}] ['("a") #{"a"}] [(map str [1 "b"]) #{"1" "b"}]
+                            [[""] #{""}] [nil #{}] [[] #{}] [#{} #{}]]]
+    (is (str/includes? (multi value) (multi-select selected))
+        (str (pr-str value) ": one value is one, never its characters; a set or a seq is its members; nothing selects nothing")))
+  (doseq [a [{:multiple false} {"MULTIPLE" nil} {:Multiple "no"}]]
+    (let [h (multi ["a"] a)]
+      (is (and (str/includes? h (multi-select #{"a"})) (= 1 (count (re-seq #"multiple=" h))))
+          (str (pr-str a) ": no attribute of the caller's makes it a single select, nor writes multiple twice")))))
+
+(deftest multiple-on-anything-but-a-select-is-refused
+  (let [msg     "uikit-base: :multiple? is a select's; a file's or an email's own multiple goes in its attrs"
+        types   [nil "text" "email" "textarea" "file" "checkbox" "switch" "radio" "range"]
+        refused (for [t types]
+                  (let [r (refusal #(ui/field req {:id "m" :label "M" :type t :multiple? true :options [["a" "A"]]}))]
+                    (is (= [msg {:type t}] r) (pr-str t))
+                    r))]
+    (is (= 9 (count (filter some? refused))) "every type was tried and refused")
+    (is (= [msg {:type "text"}] (refusal #(ui/field req {:id "m" :label "M" :type "text" :multiple? "yes"}))) "a truthy one too")
+    (is (vector? (ui/field req {:id "m" :label "M" :type "select" :multiple? true :options [["a" "A"]]})) "control: a select takes it")
+    (is (vector? (ui/field req {:id "m" :label "M" :multiple? false})) "control: false asks for nothing")))
+
+(defn- form-body [pairs]
+  (str/join "&" (for [[k v] pairs] (str (java.net.URLEncoder/encode k "UTF-8") "=" (java.net.URLEncoder/encode v "UTF-8")))))
+
+(deftest what-ring-hands-a-handler-for-none-one-and-several-options-is-re-rendered-selected
+  (let [login (app (mock/header (mock/request :post "/login") "Sec-Fetch-Site" "same-origin"))
+        page  (app (testing/with-cookies (mock/request :get "/m") login))
+        token ((form-fields (:body page)) "__anti-forgery-token")]
+    (is (= 303 (:status login)) "witness: signed in")
+    (is (= 200 (:status page)) "witness: the form's page")
+    (is (re-matches #"[A-Za-z0-9+/]{80}" (str token)) "witness: the served form carries the session's token")
+    (doseq [[tags ring-gave selected] [[[] "nil" #{}] [["ab"] "&quot;ab&quot;" #{"ab"}] [["a" "ab"] "[&quot;a&quot; &quot;ab&quot;]" #{"a" "ab"}]]]
+      (testing (pr-str tags)
+        (let [r       (app (-> (mock/request :post "/m" (form-body (cons ["__anti-forgery-token" token] (map #(vector "tags" %) tags))))
+                               (mock/content-type "application/x-www-form-urlencoded")
+                               (testing/with-cookies login)))
+              body    (str (:body r))
+              select  (re-find #"<select[^>]*>.*?</select>" body)
+              options (re-seq #"<option([^>]*)>" (str select))]
+          (is (= 200 (:status r)) "witness: the post was accepted, its token and all")
+          (is (= 4 (count options)) (str "witness: the re-rendered select was found: " select))
+          (is (re-find #"<select[^>]*\bmultiple\b" (str select)) "witness: it is still multiple")
+          (is (str/includes? body (str "<code>" ring-gave "</code>")) "witness: what Ring handed the handler, a string for one and a vector for several")
+          (is (= selected (set (for [[_ a] options :when (re-find #"\bselected\b" a)] (second (re-find #"value=\"([^\"]*)\"" a)))))
+              "exactly the options posted come back selected"))))))
 
 ;; --- notice ---------------------------------------------------------------------------
 

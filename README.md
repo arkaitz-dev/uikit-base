@@ -269,7 +269,9 @@ else wins, except what correctness needs, which no attribute changes:
 - `field` marks a refused control `aria-invalid` and describes it by its error, which is
   a word of your dictionary (`:error/taken` or `[:error/long 80]`), then by its hint,
   then by your own `aria-describedby`, joined. A `:required?` one stays required. A
-  floating label needs a placeholder.
+  floating label needs a placeholder. A `:multiple? true` select stays multiple and
+  selects every value it is given, as Ring hands a refused form back: a string for one
+  option, a vector for several, `nil` for none.
 - `action` and `confirm` are `post-form`s; a `:subject` names what a repeated "Remove"
   acts on for a screen reader. `confirm` posts only from its second step, and its two
   labels differ. Neither stops a second submit: make the handler harmless to repeat.
