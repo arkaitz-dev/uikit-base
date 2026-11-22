@@ -803,12 +803,23 @@ for (const [mode, init] of Object.entries(modes)) {
   }, s => s.grown.collapsed && s.grown.toggle && !s.shrunk.collapsed && !s.shrunk.toggle && s.err.length === 0 && s.errs.length === 0);
   await check('navbar: opened narrow, then widened, its inline panel keeps none of the placement written for the popover', async () => {
     const [q, errs] = await pageAt(360, '/');
-    await q.locator('.ui-navbar__toggle').click(); await q.waitForTimeout(150);
-    await q.setViewportSize({ width: 1024, height: 740 }); await q.waitForTimeout(300);
+    // ui.js closes the panel one frame after the bar's ResizeObserver delivers, which a loaded
+    // machine can push past any fixed sleep; each wait ends on the state it waits for, and its
+    // deadline only bounds a hang — the verdict reads the state, never the time.
+    await q.locator('.ui-navbar__toggle').click();
+    const opened = await q.waitForFunction(() => document.getElementById('g-nav').matches(':popover-open'), null, { timeout: 3000 }).then(() => true, () => false);
+    await frames(q);
+    // ui.js places the popover itself only where it finds no anchor positioning; read with the
+    // same predicate, through the page's CSS.supports that each mode patches.
+    const { placed, scripted } = await q.evaluate(() => ({ placed: document.getElementById('g-nav').style.length,
+      scripted: !(CSS.supports('anchor-name: --a') && CSS.supports('anchor-scope: all')) }));
+    await q.setViewportSize({ width: 1024, height: 740 });
+    const closed = await q.waitForFunction(() => !document.getElementById('g-nav').matches(':popover-open'), null, { timeout: 3000 }).then(() => true, () => false);
+    await frames(q);
     const s = await q.evaluate(() => { const p = document.getElementById('g-nav'), cs = getComputedStyle(p);
       return { inline: p.style.length, max: cs.maxBlockSize, position: cs.position, open: p.matches(':popover-open') }; });
-    await q.close(); return { ...s, errs };
-  }, s => s.inline === 0 && s.max === 'none' && s.position === 'static' && !s.open && s.errs.length === 0);
+    await q.close(); return { opened, scripted, placed, closed, ...s, errs };
+  }, s => s.opened && (s.scripted ? s.placed > 0 : s.placed === 0) && s.closed && s.inline === 0 && s.max === 'none' && s.position === 'static' && !s.open && s.errs.length === 0);
   await check('navbar: when it collapses while a link of its row has the focus, the focus goes to its toggle', async () => {
     const need = await secondNeed(); if (need === null) return { need };
     const [q, errs] = await pageAt(need + 20, '/second');
