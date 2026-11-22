@@ -46,8 +46,8 @@
     .ui-btn:hover { color: var(--ui-on-surface); background: var(--ui-surface-hover); }
     .ui-btn:active { color: var(--ui-on-surface); background: var(--ui-surface-high); }
     .ui-btn[aria-busy="true"] { cursor: progress; }
-    .ui-btn--sm { padding: var(--ui-spacing-xs) var(--ui-spacing-sm); font-size: var(--ui-font-size-sm); }
-    .ui-btn--lg { padding: var(--ui-spacing-md) var(--ui-spacing-lg); font-size: var(--ui-font-size-lg); }
+    .ui-btn--sm, .ui-input-group--sm > .ui-btn { padding: var(--ui-spacing-xs) var(--ui-spacing-sm); font-size: var(--ui-font-size-sm); }
+    .ui-btn--lg, .ui-input-group--lg > .ui-btn { padding: var(--ui-spacing-md) var(--ui-spacing-lg); font-size: var(--ui-font-size-lg); }
     .ui-btn--primary { color: var(--ui-on-primary); background: var(--ui-primary); border-color: var(--ui-primary-border); }
     .ui-btn--primary:hover { color: var(--ui-on-primary); background: var(--ui-primary-hover); }
     .ui-btn--primary:active { color: var(--ui-on-primary); background: var(--ui-primary-active); }
@@ -165,9 +165,10 @@
     .ui-input:disabled {
       color: var(--ui-disabled-fg); background: var(--ui-disabled-bg); border-color: var(--ui-disabled-bg); cursor: not-allowed;
     }
-    /* Sizes: the same box as a button of that size, so the two sit level. */
-    .ui-input--sm { padding: var(--ui-spacing-xs) var(--ui-spacing-xs); font-size: var(--ui-font-size-sm); }
-    .ui-input--lg { padding: var(--ui-spacing-md) var(--ui-spacing-md); font-size: var(--ui-font-size-lg); }
+    /* Sizes: the same box as a button of that size, so the two sit level; a sized input-group
+     * sizes its controls and its text as one. */
+    .ui-input--sm, .ui-input-group--sm > .ui-input, .ui-input-group--sm > .ui-input-group__text { padding: var(--ui-spacing-xs) var(--ui-spacing-xs); font-size: var(--ui-font-size-sm); }
+    .ui-input--lg, .ui-input-group--lg > .ui-input, .ui-input-group--lg > .ui-input-group__text { padding: var(--ui-spacing-md) var(--ui-spacing-md); font-size: var(--ui-font-size-lg); }
     /* A select of one value draws its own arrow: WebKit lays a native one out at a height of
      * its own, padding ignored, so it would sit neither level with a button nor under a
      * floating label. The arrow is two halves of a square in the text's own ink, so it follows
@@ -228,11 +229,14 @@
       padding-block-start: 0.375rem; font-size: var(--ui-font-size-xs);
     }
 
-    /* Input groups: text or buttons against one control's edges, the edges between joined. */
+    /* Input groups: text or buttons against the edges of one control or several, which share
+     * the width, every edge between two parts joined. */
     .ui-input-group { display: flex; align-items: stretch; }
-    .ui-input-group > .ui-input { flex: 1 1 auto; min-inline-size: 0; }
+    /* A control's own width would be its least, so two would widen whatever holds them: from
+     * 1% they grow to share what the group leaves. */
+    .ui-input-group > .ui-input { flex: 1 1 auto; inline-size: 1%; min-inline-size: 0; }
     .ui-input-group__text {
-      display: flex; align-items: center; padding: var(--ui-spacing-sm); white-space: nowrap;
+      display: flex; align-items: center; padding: var(--ui-spacing-sm); white-space: nowrap; line-height: 1.25;
       color: var(--ui-on-surface-alt); background: var(--ui-surface-alt);
       border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-md);
     }

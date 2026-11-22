@@ -337,6 +337,9 @@ for (const [mode, init] of Object.entries(modes)) {
   const csp = await p.evaluate(() => window.__csp);
   r['no CSP violation, no script error'] = { pass: csp.length === 0 && errors.length === 0, seen: { csp, errors } };
   // The navbar, on pages of its own so the gallery's page above stays where its checks left it.
+  // Level is within one layout unit, 1/64px: Chromium rounds a text input's inner box apart
+  // from its neighbours' by exactly that at the large size (62.765625 against 62.78125).
+  const level = (a, b) => Math.abs(a - b) <= 1 / 64;
   // fit() runs a frame after a resize, and a headless frame can stall: wait for frames, not for a fixed time.
   const frames = (q) => q.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
   const pageAt = async (width, path, own = false) => {
@@ -391,9 +394,7 @@ for (const [mode, init] of Object.entries(modes)) {
     if (s.level[0] !== s.level[1]) failed.push('level');
     // Each size level with the input of that size: the size's padding reaches the select too,
     // which WebKit's native layout ignored. The sizes differ from the default, else level says
-    // nothing. Level is within one layout unit, 1/64px: Chromium rounds a text input's inner
-    // box apart from a select's by exactly that at the large size (62.765625 against 62.78125).
-    const level = (a, b) => Math.abs(a - b) <= 1 / 64;
+    // nothing.
     if (!(level(s.sized[0], s.sized[1]) && s.sized[1] < s.level[1])) failed.push('smallLevel');
     if (!(level(s.sized[2], s.sized[3]) && s.sized[3] > s.level[1])) failed.push('largeLevel');
     if (s.floating[0] !== s.floating[1]) failed.push('floatingHeight');
@@ -450,6 +451,80 @@ for (const [mode, init] of Object.entries(modes)) {
     // The premise: under forced colours the gradient is gone, so without the native arrow none.
     if (engine === 'chromium' && !/^none(, none)*$/.test(out.forced[2])) failed.push('forcedGradient');
     return { ...out, failed };
+  }, s => s.failed.length === 0);
+  // N3e: an input-group of several controls and parts, and a sized one.
+  await check('input-group: two controls share its width, every edge between its five parts joined, square inside and round outside — mirrored under rtl — as tall as an input; at 320px they still fit the column', async () => {
+    const s = await p.evaluate(() => {
+      const g = document.getElementById('g-two'), kids = [...g.children], inputs = kids.filter(k => k.matches('.ui-input'));
+      const rad = (e) => { const c = getComputedStyle(e); return [c.borderStartStartRadius, c.borderEndStartRadius, c.borderStartEndRadius, c.borderEndEndRadius]; };
+      // What the two would take unshared: their own width, flex set aside for the reading.
+      const set = (v) => inputs.forEach(i => { for (const p of ['flex', 'inline-size']) v ? i.style.setProperty(p, v[p]) : i.style.removeProperty(p); });
+      set({ flex: 'none', 'inline-size': 'auto' }); const own = inputs.map(i => i.getBoundingClientRect().width); set(null);
+      const r = kids.map(k => k.getBoundingClientRect());
+      const rk = [...document.getElementById('g-rtl').children], rr = rk.map(k => k.getBoundingClientRect());
+      const rtl = { dir: getComputedStyle(rk[0]).direction, n: rk.length, lefts: rr.map(x => x.left), rights: rr.map(x => x.right),
+        physical: rk.map(k => { const c = getComputedStyle(k); return [[c.borderTopLeftRadius, c.borderBottomLeftRadius], [c.borderTopRightRadius, c.borderBottomRightRadius]]; }) };
+      return { rtl, n: kids.length, inputs: inputs.length, inner: g.clientWidth, own, widths: r.map(x => x.width), lefts: r.map(x => x.left), rights: r.map(x => x.right),
+        heights: r.map(x => x.height), radii: kids.map(rad), nameRadius: rad(document.getElementById('name'))[0], tall: document.getElementById('name').getBoundingClientRect().height, order: kids.map(k => k.textContent || k.getAttribute('aria-label')) };
+    });
+    const failed = [], zero = (rs) => rs.every(x => x === '0px'), none = (rs) => rs.every(x => x !== '0px');
+    // Witnesses: the group as the gallery draws it, radii there to square, room left to share.
+    if (!(s.n === 5 && s.inputs === 2 && s.order.join('|') === 'Name|First name|Last name|@|Add')) failed.push('groupFound');
+    if (s.nameRadius === '0px') failed.push('radiusIsReal');
+    if (!(s.inner > s.widths[0] + s.own[0] + s.own[1] + s.widths[3] + s.widths[4])) failed.push('roomToShare');
+    // The two controls take the room left, alike; the five fill the group, each 1px over the one before.
+    if (Math.abs(s.widths[1] - s.widths[2]) > 0.5 || !(s.widths[1] > s.own[0])) failed.push('shared');
+    if (Math.abs(s.widths.reduce((a, b) => a + b, 0) - 4 - s.inner) > 0.5) failed.push('filled');
+    if (![1, 2, 3, 4].every(i => Math.abs(s.lefts[i] - (s.rights[i - 1] - 1)) < 0.01)) failed.push('joined');
+    if (!(none(s.radii[0].slice(0, 2)) && zero(s.radii[0].slice(2)) && [1, 2, 3].every(i => zero(s.radii[i])) && zero(s.radii[4].slice(0, 2)) && none(s.radii[4].slice(2)))) failed.push('radii');
+    if (!s.heights.every(h => h === s.tall)) failed.push('height');
+    // Under rtl the parts run right to left, each 1px over the one before it, round on the outside:
+    // the first's right corners, the last's left ones.
+    if (!(s.rtl.dir === 'rtl' && s.rtl.n === 3)) failed.push('rtlFound');
+    if (![1, 2].every(i => Math.abs(s.rtl.rights[i] - (s.rtl.lefts[i - 1] + 1)) < 0.01)) failed.push('rtlJoined');
+    // Each side's two corners, top and bottom: [left, right].
+    const sq = (side) => side.every(x => x === '0px'), rd = (side) => side.every(x => x !== '0px'), [f, m, l] = s.rtl.physical;
+    if (!(sq(f[0]) && rd(f[1]) && sq(m[0]) && sq(m[1]) && rd(l[0]) && sq(l[1]))) failed.push('rtlRadii');
+    // At 320px the two still fit the page's column: their own widths would push it wider.
+    const [q, errs] = await pageAt(320, '/');
+    s.narrow = await q.evaluate(() => { const g = document.getElementById('g-two'), m = g.parentElement.getBoundingClientRect();
+      return { scroll: document.documentElement.scrollWidth, right: g.getBoundingClientRect().right, column: m.right }; });
+    await q.close();
+    if (!(s.narrow.scroll <= 320 && s.narrow.right <= s.narrow.column) || errs.length) failed.push('narrow');
+    return { ...s, failed };
+  }, s => s.failed.length === 0);
+  await check('input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select\'s arrow room, and stands as tall as that control', async () => {
+    const s = await p.evaluate(() => {
+      const $ = (q) => document.querySelector(q), cs = (e) => getComputedStyle(e);
+      const box = (e) => { const c = cs(e); return [c.fontSize, c.lineHeight, c.paddingBlockStart, c.paddingBlockEnd, c.paddingInlineStart]; };
+      const alone = (t) => [...document.querySelectorAll('.ui-btn')].find(b => b.textContent === t && !b.closest('.ui-input-group'));
+      const groups = { sm: [$('#gsm').parentElement, $('#g-sm'), $('#gselsm').parentElement], lg: [$('#g-lg')] };
+      const ref = { sm: { input: $('#small'), button: alone('sm') }, lg: { input: $('#large'), button: alone('lg') } };
+      const out = { fonts: [$('#small'), $('#name'), $('#large')].map(e => cs(e).fontSize), found: {}, parts: {}, arrowRoom: cs($('#gselsm')).paddingInlineEnd };
+      for (const [k, gs] of Object.entries(groups)) {
+        out.found[k] = gs.map(g => [g.className, g.children.length]);
+        out.parts[k] = gs.flatMap(g => [...g.children].map(c => {
+          const kind = c.matches('.ui-btn') ? 'button' : c.matches('.ui-input') ? 'input' : 'text';
+          return { kind, box: box(c), want: box(ref[k][kind === 'button' ? 'button' : 'input']), h: c.getBoundingClientRect().height,
+            tall: ref[k].input.getBoundingClientRect().height, gh: g.getBoundingClientRect().height };
+        }));
+      }
+      return out;
+    });
+    const failed = [];
+    // Witnesses: three sizes to tell apart, and the groups as drawn — a field's, with its two texts, and two of the group's own.
+    if (new Set(s.fonts).size !== 3) failed.push('sizesDiffer');
+    const want = { sm: [['ui-input-group ui-input-group--sm', 4], ['ui-input-group ui-input-group--sm', 2], ['ui-input-group ui-input-group--sm', 2]], lg: [['ui-input-group ui-input-group--lg', 3]] };
+    for (const k of ['sm', 'lg']) {
+      if (JSON.stringify(s.found[k]) !== JSON.stringify(want[k])) failed.push(k + ':found');
+      for (const kind of ['text', 'input', 'button'])
+        if (s.parts[k].filter(x => x.kind === kind).some(x => x.box.join() !== x.want.join())) failed.push(k + ':' + kind);
+      if (!['text', 'input', 'button'].every(kind => s.parts[k].some(x => x.kind === kind))) failed.push(k + ':kinds');
+      if (!s.parts[k].every(x => level(x.h, x.tall) && level(x.gh, x.tall))) failed.push(k + ':height');
+    }
+    // A select in a sized group keeps the room its own arrow is drawn in.
+    if (s.arrowRoom !== '32px') failed.push('selectArrowRoom');
+    return { ...s, failed };
   }, s => s.failed.length === 0);
   await check('plaintext: no ground and no edge at rest or hovered, its value in the kit\'s ink, level with the field above; a refused one keeps its danger edge', async () => {
     const look = async (sel) => p.evaluate((sel) => {

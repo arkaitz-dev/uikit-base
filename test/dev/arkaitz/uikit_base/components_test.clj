@@ -979,10 +979,38 @@
               "<span class=\"ui-field__error\" id=\"p-error\">tr::e:[]</span></div>")
          (html (ui/field req {:id "p" :label "Price" :before "€" :after ".00" :error :e})))
       "a field's control inside the group, its label, refusal and error its own")
-  (is (= ["uikit-base: an input-group holds one control" {}] (refusal #(ui/input-group {:before "€"} nil))))
+  (is (= ["uikit-base: an input-group holds one control or more, never nil" {}] (refusal #(ui/input-group {:before "€"} nil))))
   (doseq [t ["checkbox" "switch" "radio" "range"]]
     (is (= ["uikit-base: an input-group holds a text control, a select or a file" {:type t}]
            (refusal #(ui/field req {:id "p" :label "P" :type t :after "x" :options [["a" "A"]]}))) t)))
+
+(deftest an-input-group-holds-several-controls-and-several-parts-at-one-size
+  (is (= (str "<div class=\"ui-input-group ui-input-group--sm\"><span class=\"ui-input-group__text\">a</span><span class=\"ui-input-group__text\">1</span>"
+              "<input name=\"p\" /><input name=\"q\" /><b>x</b><span class=\"ui-input-group__text\">z</span></div>")
+         (html (ui/input-group {:before ["a" nil 1] :after [[:b "x"] "z"] :size :sm} [:input {:name "p"}] [:input {:name "q"}])))
+      "parts before, every control in order, parts after; a nil part draws nothing; a Hiccup part inside a sequence kept whole")
+  (is (= "<div class=\"ui-input-group\"><input /><b>x</b></div>" (html (ui/input-group {:after [:b "x"]} [:input])))
+      "a vector whose first is a keyword is one Hiccup part, not a keyword and a text")
+  (is (= "<div class=\"ui-input-group\"><input /><span class=\"ui-input-group__text\">x</span><span class=\"ui-input-group__text\">y</span></div>"
+         (html (ui/input-group {:after (list "x" "y")} [:input])))
+      "a list is a sequence of parts")
+  (is (= "<div class=\"ui-input-group ui-input-group--lg\"><input /></div>" (html (ui/input-group {:size :lg} [:input]))))
+  (testing "a field passes its size on to the group it draws, and draws none without one"
+    (is (= (str "<div class=\"ui-field\"><label class=\"ui-field__label\" for=\"p\">Price</label><div class=\"ui-input-group ui-input-group--sm\"><span class=\"ui-input-group__text\">€</span>"
+                "<input class=\"ui-input ui-input--sm\" id=\"p\" name=\"p\" type=\"text\" /></div></div>")
+           (html (ui/field req {:id "p" :label "Price" :size :sm :before "€"}))))
+    (is (= (str "<div class=\"ui-field\"><label class=\"ui-field__label\" for=\"p\">Price</label><div class=\"ui-input-group\"><span class=\"ui-input-group__text\">€</span>"
+                "<input class=\"ui-input\" id=\"p\" name=\"p\" type=\"text\" /></div></div>")
+           (html (ui/field req {:id "p" :label "Price" :before "€"}))))
+    (is (= (str "<div class=\"ui-field\"><label class=\"ui-field__label\" for=\"p\">Price</label><div class=\"ui-input-group ui-input-group--lg\">"
+                "<input class=\"ui-input ui-input--lg\" id=\"p\" name=\"p\" type=\"text\" /><span class=\"ui-input-group__text\">kg</span></div></div>")
+           (html (ui/field req {:id "p" :label "Price" :size :lg :after "kg"})))
+        "a part after alone draws the group too"))
+  (testing "a nil among the controls, wherever it stands, and a size not the kit's are refused"
+    (is (= ["uikit-base: an input-group holds one control or more, never nil" {}] (refusal #(ui/input-group {} [:input] nil))))
+    (is (= ["uikit-base: an input-group holds one control or more, never nil" {}] (refusal #(ui/input-group {} nil [:input]))))
+    (doseq [s [:md "sm" :xl]]
+      (is (= ["uikit-base: an input-group's :size is :sm or :lg" {:size s}] (refusal #(ui/input-group {:size s} [:input]))) (pr-str s)))))
 
 (deftest a-floating-label-is-the-controls-label-drawn-after-it
   (is (= (str "<div class=\"ui-field ui-field--floating\"><input aria-describedby=\"e-hint\" class=\"ui-input\" id=\"e\" name=\"e\" placeholder=\"a@b.test\" type=\"email\" value=\"x&lt;\" />"

@@ -115,7 +115,7 @@ Use them in your own CSS and they follow the brand.
 | `ui-input--sm` `--lg`, `ui-input--code` | a control level with a small or large button; one in figures of one width |
 | `ui-input--plaintext` | a read-only value read as text, with no edge or ground of its own, level with the fields beside it |
 | `ui-switch`, `ui-range`, `ui-field--floating` | an on-off switch, a slider, a label floating inside its control — a text control's, a textarea's or a select's |
-| `ui-input-group`, `ui-input-group__text` | text or buttons joined to a control's edges |
+| `ui-input-group`, `ui-input-group__text`, `ui-input-group--sm` `--lg` | text or buttons joined to the edges of one control or several; a size for all its parts |
 | `ui-notice`, `ui-notice--ok` `--info` `--warning` `--error` | what an action answered |
 | `ui-alert`, `ui-alert__body` `__heading` `__dismiss` | a notice with a heading and a way out |
 | `ui-page-head`, `ui-page-head__title` `__sub` `__actions` | a page's own heading |
@@ -228,6 +228,8 @@ Since 0.6.0, with no script:
 (ui/field request {:id "name" :label "Name" :floating? true :attrs {:placeholder "Name"}})
 (ui/field request {:id "kind" :label "Kind" :type "select" :floating? true :options [["a" "A"] ["b" "B"]]})
 (ui/input-group {:after (ui/button "Go")} [:input.ui-input {:aria-label "Search" :name "q"}])
+(ui/input-group {:before "Name" :after ["@" (ui/button "Add")] :size :sm}   ; several parts, several controls
+                [:input.ui-input {:aria-label "First name" :name "first"}] [:input.ui-input {:aria-label "Last name" :name "last"}])
 (ui/alert request :warning {:heading "Heads up" :dismiss-href "/orders"} "Something to read.")
 (ui/alert request :ok {:dismiss-param "outcome"} "Saved.")   ; back to this page and its query, without ?outcome=
 (ui/badge :danger {:corner? true :label "new"} 9)       ; in a ui-position-relative container
@@ -280,6 +282,11 @@ else wins, except what correctness needs, which no attribute changes:
   option, a vector for several, `nil` for none. A `:plaintext? true` field stays
   `readonly` — read-only, not disabled, so the form sends it — on a textarea or an input
   whose value read-only holds (text, email, number, a date…), never in an input-group.
+- `input-group` holds one control or several, which share its width, with one part or a
+  sequence of them `:before` and `:after` — a vector is one part when it is Hiccup, its first
+  a keyword. Its `:size` sizes every control, text and button in it alike, and a field with
+  `:before` or `:after` hands the group its own `:size`. Its text stands as tall as a
+  control, so a group sits level with the inputs and buttons beside it.
 - `action` and `confirm` are `post-form`s; a `:subject` names what a repeated "Remove"
   acts on for a screen reader. `confirm` posts only from its second step, and its two
   labels differ. Neither stops a second submit: make the handler harmless to repeat.

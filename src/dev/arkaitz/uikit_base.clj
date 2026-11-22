@@ -324,18 +324,27 @@
           (seq (cond-> out (< at (count said)) (conj (subs said at)))))))))
 
 (defn input-group
-  "`(input-group opts control)` → `control` with what comes `:before` and `:after` it
-  joined to its edges: text — a currency, a unit — drawn as the group's text, anything
-  else (a button) as it is. `:attrs` go on the group. The text is not the control's name:
-  its label says the unit too. `field`'s `:before` and `:after` draw one around its
-  control. A group without a control is refused."
-  [{:keys [before after attrs]} control]
-  (when (nil? control) (throw (ex-info "uikit-base: an input-group holds one control" {})))
-  (let [part (fn [p] (if (or (string? p) (number? p)) [:span.ui-input-group__text p] p))]
-    (cond-> [:div (with-attrs {:class "ui-input-group"} attrs [])]
-      (some? before) (conj (part before))
-      true (conj control)
-      (some? after) (conj (part after)))))
+  "`(input-group opts control & controls)` → the controls side by side, sharing the width,
+  with what comes `:before` and `:after` them joined to their edges. A part is text — a
+  currency, a unit — drawn as the group's text, or anything else (a button) as it is;
+  `:before` and `:after` each hold one part or a sequence of them, and a vector is one part
+  when it is Hiccup, its first a keyword. `:size`, `:sm` or `:lg`, sizes the group's text
+  and every kit control and kit button directly in it, alike. `:attrs` go on the group.
+  The text is not a control's name: its label says the unit too. `field`'s `:before` and
+  `:after` draw one around its control, at its `:size`. A group without a control, or with a nil among them, is
+  refused, and so is a size that is not the kit's."
+  [{:keys [before after attrs size]} control & more]
+  (let [controls (cons control more)]
+    (when (some nil? controls) (throw (ex-info "uikit-base: an input-group holds one control or more, never nil" {})))
+    (when-not (or (nil? size) (sizes size))
+      (throw (ex-info "uikit-base: an input-group's :size is :sm or :lg" {:size size})))
+    (let [text? (fn [p] (or (string? p) (number? p)))
+          parts (fn [p] (if (and (sequential? p) (not (and (vector? p) (keyword? (first p))))) p [p]))
+          part  (fn [p] (if (text? p) [:span.ui-input-group__text p] p))]
+      (-> [:div (with-attrs {:class (cond-> "ui-input-group" size (str " ui-input-group--" (name size)))} attrs [])]
+          (into (map part) (parts before))
+          (into controls)
+          (into (map part) (parts after))))))
 
 (def ^:private checks #{"checkbox" "switch" "radio" "range"})
 
@@ -369,7 +378,7 @@
   error each on a row of their own. `:size`,
   `:sm` or `:lg`, sizes a text control, a select or a textarea to sit level with a button
   of that size. `:before` and `:after` put text or a button against the control's edges,
-  as `input-group` does. `:floating? true` draws the label inside the control, floating up
+  as `input-group` does, at the field's `:size`. `:floating? true` draws the label inside the control, floating up
   once it is focused or filled — a text control or a textarea, with a `:placeholder` in its
   attrs, since the label floats when the placeholder is not shown, or a select of one value,
   whose label is always up and which no `:multiple?`, `multiple` or `size` makes a list; the
@@ -442,7 +451,7 @@
                    "checkbox" [:input (cond-> (merge {:value "on"} own {:type "checkbox"}) value (assoc :checked true))]
                    "switch"   [:input (cond-> (merge {:value "on"} own {:type "checkbox" :role "switch"}) value (assoc :checked true))]
                    [:input (merge {:type (or type "text") :value value} own)])
-        control  (if (or (some? before) (some? after)) (input-group {:before before :after after} control) control)
+        control  (if (or (some? before) (some? after)) (input-group {:before before :after after :size size} control) control)
         label    (cond-> [:label.ui-field__label {:for (:id own)} label]
                    required? (conj [:span.ui-field__req {:aria-hidden "true"} "*"]))]
     ;; A plain field is the very data 0.1.0 answered, so a host test that compares the

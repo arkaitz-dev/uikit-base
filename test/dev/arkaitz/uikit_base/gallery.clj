@@ -71,6 +71,15 @@
                    :options [["a" "Basic"] ["b" "Professional"] ["c" "Team plus"]]})
       (ui/field r {:id "find" :label "Find" :inline? true})
       (ui/input-group {:after (ui/button {:type "button"} "Go")} [:input.ui-input {:aria-label "Search" :name "q"}])
+      (ui/input-group {:before "Name" :after ["@" (ui/button {:type "button"} "Add")] :attrs {:id "g-two"}}
+                      [:input.ui-input {:aria-label "First name" :name "first"}] [:input.ui-input {:aria-label "Last name" :name "last"}])
+      (ui/field r {:id "gsm" :label "Small price" :size :sm :before ["€" "0.00"] :after (ui/button {:type "button"} "Set")})
+      (ui/input-group {:size :sm :before "@" :attrs {:id "g-sm"}} [:input.ui-input {:aria-label "Small handle" :name "smhandle"}])
+      (ui/field r {:id "gselsm" :label "Small kind" :type "select" :size :sm :before "Kind" :options [["a" "Alpha"]]})
+      [:div {:dir "rtl"} (ui/input-group {:before "@" :after (ui/button {:type "button"} "Add") :attrs {:id "g-rtl"}}
+                                         [:input.ui-input {:aria-label "RTL handle" :name "rtlhandle"}])]
+      (ui/input-group {:size :lg :before "€" :after (ui/button {:type "button"} "Set") :attrs {:id "g-lg"}}
+                      [:input.ui-input {:aria-label "Large price" :name "lgprice"}])
       (ui/button {:variant :primary} "Save"))]
    ["feedback"
     (ui/notice :ok "Saved.") (ui/notice :error "Refused.")
