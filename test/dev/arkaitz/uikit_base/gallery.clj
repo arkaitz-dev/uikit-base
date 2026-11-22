@@ -65,6 +65,13 @@
       (ui/field r {:id "tags" :label "Tags" :type "select" :multiple? true :options [["a" "Urgent"] ["b" "Billing"] ["c" "Bug"]] :value ["a" "c"]})
       (ui/field r {:id "agree" :label "I agree" :type "checkbox" :value true})
       (ui/field r {:id "wifi" :label "Wi-Fi" :type "switch" :value true})
+      (ui/field r {:id "agreeoff" :label "Not agreed" :type "checkbox"})
+      (ui/field r {:id "agreebad" :label "Terms refused" :type "checkbox" :error :gallery/saved})
+      (ui/field r {:id "agreebadon" :label "Terms refused, ticked" :type "checkbox" :value true :error :gallery/saved})
+      (ui/field r {:id "wifibad" :label "Wi-Fi refused" :type "switch" :value true :error :gallery/saved})
+      (ui/field r {:id "agreereq" :label "Required agreement" :type "checkbox" :required? true})
+      (ui/field r {:id "agreeoffd" :label "Disabled agreement" :type "checkbox" :value true :attrs {:disabled true}})
+      [:div {:dir "rtl"} (ui/field r {:id "agreertl" :label "RTL agreement" :type "checkbox" :value true})]
       (ui/field r {:id "vol" :label "Volume" :type "range" :attrs {:min 0 :max 10 :value 4}})
       (ui/field r {:id "size" :label "Size" :type "radio" :options [["s" "S"] ["m" "M"]] :value "m"})
       (ui/field r {:id "plan" :label "Plan" :type "radio" :inline? true :hint "Billed monthly." :error :gallery/saved

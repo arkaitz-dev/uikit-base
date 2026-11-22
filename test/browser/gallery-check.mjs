@@ -71,13 +71,14 @@ for (const [mode, init] of Object.entries(modes)) {
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 } });
   await ctx.addInitScript(base + init);
   let spare = null, spareCtx = null, served = 0;
-  const context = async (b) => { const c = await b.newContext({ viewport: { width: 1024, height: 768 } }); await c.addInitScript(base + init); return c; };
+  const context = async (b, opts = {}) => { const c = await b.newContext({ viewport: { width: 1024, height: 768 }, ...opts }); await c.addInitScript(base + init); return c; };
   // `own` gives the page a context of its own: page.clock is the context's, so a clock paused on
   // one page freezes every page the context opens after it (measured: their setTimeout never fired).
-  const fresh = async (own = false) => {
+  // `opts` too: a context of its own with those options, such as a device scale to see a mark's shape.
+  const fresh = async (own = false, opts = null) => {
     if (served === 40) { await spare.close(); spare = null; }
     if (!spare) { spare = await launch(); spareCtx = await context(spare); served = 0; }
-    served++; return (own ? await context(spare) : spareCtx).newPage();
+    served++; return (own || opts ? await context(spare, opts || {}) : spareCtx).newPage();
   };
   const p = await ctx.newPage();
   const errors = []; p.on('pageerror', e => errors.push(String(e)));
@@ -524,6 +525,222 @@ for (const [mode, init] of Object.entries(modes)) {
     }
     // A select in a sized group keeps the room its own arrow is drawn in.
     if (s.arrowRoom !== '32px') failed.push('selectArrowRoom');
+    return { ...s, failed };
+  }, s => s.failed.length === 0);
+  // N3f: the kit draws the checkbox and the radio, as it draws the switch. Read from pixels at
+  // four device pixels to one, against tokens resolved apart from the kit's rules.
+  const checkPage = async (tokens = {}) => {
+    const q = await fresh(true, { deviceScaleFactor: 4 }); const errs = []; q.on('pageerror', e => errs.push(String(e)));
+    await q.goto(url); await q.mouse.move(0, 0);
+    await q.evaluate((tokens) => { for (const [t, v] of Object.entries(tokens)) document.documentElement.style.setProperty('--ui-' + t, v); }, tokens);
+    const tok = await q.evaluate(() => {
+      const probe = (v) => { const d = document.createElement('div'); d.style.setProperty('color', `var(${v})`); document.body.append(d);
+        const c = getComputedStyle(d).color.match(/[\d.]+/g).slice(0, 3).map(Number); d.remove(); return c; };
+      return Object.fromEntries(['surface', 'primary', 'primary-border', 'on-primary', 'border-strong', 'danger', 'danger-border', 'on-danger', 'danger-ink']
+        .map(t => [t, probe('--ui-' + t)]));
+    });
+    return [q, errs, tok];
+  };
+  const cdist = (a, b) => a.reduce((t, v, i) => t + (v - b[i]) ** 2, 0), closeTo = (c, t) => cdist(c, t) <= 3 * 6 ** 2;
+  // An element's image, and the pixels of its interior near a colour: the edge is the outer
+  // 4 device pixels (its 1px border), so the interior starts 5 in.
+  // An element's image, and where in it the box lies: an element screenshot is a fraction
+  // larger than the box and offset by it, so the box is found as what differs from the page's
+  // ground in its corner, outside every rounded edge. The edge is the box's outer 4 device
+  // pixels (its 1px border), so the interior starts 5 in, and an edge is read 2 in.
+  const shotOf = async (q, sel) => { const el = q.locator(sel); await el.scrollIntoViewIfNeeded();
+    // At rest: a knob moved a moment ago is still travelling, and its end is what is asserted.
+    const img = pixels(await el.screenshot({ animations: 'disabled' })), g = pxAt(img, 0, 0); let x0 = img.w, x1 = -1, y0 = img.h, y1 = -1;
+    for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (cdist(pxAt(img, x, y), g) > 3 * 6 ** 2) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    return { ...img, x0, x1, y0, y1, cx: (x0 + x1 + 1) / 2, cy: (y0 + y1 + 1) / 2, page: g }; };
+  const pxAt = (img, x, y) => img.at(Math.round(x), Math.round(y)).split(',').map(Number);
+  const markOf = (img, colour) => { const out = [];
+    for (let y = img.y0 + 5; y <= img.y1 - 5; y++) for (let x = img.x0 + 5; x <= img.x1 - 5; x++) if (closeTo(pxAt(img, x, y), colour)) out.push([x, y]); return out; };
+  const edgeMids = (img) => [pxAt(img, img.cx, img.y0 + 2), pxAt(img, img.cx, img.y1 - 2), pxAt(img, img.x0 + 2, img.cy), pxAt(img, img.x1 - 2, img.cy)];
+  const groundOf = (img) => pxAt(img, img.x0 + 6, img.cy);
+  // What differs from the most common colour among some cells: a mark on its ground, wherever
+  // the ground's colour comes from.
+  const oddOf = (cells) => { const tally = {}; cells.forEach(([, , c]) => { tally[c] = (tally[c] || 0) + 1; });
+    const g = Object.entries(tally).sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
+    return cells.filter(([, , c]) => cdist(c.split(',').map(Number), g) > 3 * 40 ** 2); };
+  // A box's cells 6 device pixels clear of its edge, as if its ends were round: a disc in a
+  // check's box, a pill in a switch's track. Every mark and the knob fit inside it.
+  const insideOf = (i) => { const r = Math.min(i.x1 - i.x0 + 1, i.y1 - i.y0 + 1) / 2, out = [], clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+    for (let y = i.y0; y <= i.y1; y++) for (let x = i.x0; x <= i.x1; x++) {
+      const dx = x + 0.5 - clamp(x + 0.5, i.x0 + r, i.x1 + 1 - r), dy = y + 0.5 - clamp(y + 0.5, i.y0 + r, i.y1 + 1 - r);
+      if (dx * dx + dy * dy <= (r - 6) ** 2) out.push([x, y, i.at(x, y)]); }
+    return out; };
+  await check('check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box\'s middle level with its label\'s capitals, none moves its box off its label\'s line, disabled is faded, and forced colours keep the switch\'s knob (Chromium)', async () => {
+    const [q, errs, tok] = await checkPage(); const s = {}; const failed = [];
+    try {
+      await q.evaluate(() => { document.getElementById('agreeoff').indeterminate = true; });
+      s.indeterminate = await q.evaluate(() => { const e = document.getElementById('agreeoff'); return e.indeterminate && e.matches(':indeterminate'); });
+      s.line = await q.evaluate(() => ['agree', 'agreeoff', 'agreereq'].map(id => { const e = document.getElementById(id);
+        return e.getBoundingClientRect().top - e.nextElementSibling.getBoundingClientRect().top; })
+        .concat(['size-0', 'size-1'].map(id => { const e = document.getElementById(id); return e.getBoundingClientRect().top - e.parentElement.getBoundingClientRect().top; })));
+      // Each box's middle against its label's capitals': the baseline read off an empty inline
+      // block, the capital's height off a canvas in the label's font, both apart from the kit.
+      s.capMiddle = await q.evaluate(() => ['agree', 'wifi', 'size-1', 'plan-0', 'agreertl'].map(id => {
+        const e = document.getElementById(id), l = e.nextElementSibling?.tagName === 'LABEL' ? e.nextElementSibling : e.parentElement;
+        const probe = document.createElement('span'); probe.style.cssText = 'display:inline-block;width:0;height:0'; l.prepend(probe);
+        const base = probe.getBoundingClientRect().bottom; probe.remove();
+        const cs = getComputedStyle(l), ctx = document.createElement('canvas').getContext('2d'); ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const cap = ctx.measureText('H').actualBoundingBoxAscent, r = e.getBoundingClientRect();
+        return { id, cap, off: (r.top + r.bottom) / 2 - (base - cap / 2) }; }));
+      const img = { agree: await shotOf(q, '#agree'), rtl: await shotOf(q, '#agreertl'), bar: await shotOf(q, '#agreeoff'), dot: await shotOf(q, '#size-1'),
+        none: await shotOf(q, '#size-0'), off: await shotOf(q, '#agreeoffd') };
+      s.scale = [img.agree.x1 - img.agree.x0 + 1, img.agree.y1 - img.agree.y0 + 1];
+      const shape = (pts, i) => { const ys = pts.map(p => p[1]), lo = Math.max(...ys), hi = Math.min(...ys), mean = (y) => { const r = pts.filter(p => p[1] === y); return r.reduce((t, p) => t + p[0], 0) / r.length; };
+        return { n: pts.length, vertex: mean(lo) - i.cx, top: mean(hi) - i.cx, rows: lo - hi + 1, box: [i.x1 - i.x0 + 1, i.y1 - i.y0 + 1],
+          cx: pts.reduce((t, p) => t + p[0], 0) / pts.length - i.cx, cy: pts.reduce((t, p) => t + p[1], 0) / pts.length - i.cy,
+          wide: Math.max(...pts.map(p => p[0])) - Math.min(...pts.map(p => p[0])) + 1 }; };
+      const marked = (i) => shape(markOf(i, tok['on-primary']), i);
+      s.check = marked(img.agree); s.rtl = marked(img.rtl); s.bar = marked(img.bar); s.dot = marked(img.dot);
+      s.none = markOf(img.none, tok['on-primary']).length;
+      // A radio is round, its dot too: the box's corner is the page's, and a disc fills less of
+      // the square around it than a square does.
+      // The area its edge encloses: on each row, from its first pixel apart from the page to its
+      // last — its ground may be too near the page's to tell apart, its edge is not.
+      { const i = img.none; let n = 0;
+        for (let y = i.y0; y <= i.y1; y++) { let a = -1, b = -1;
+          for (let x = i.x0; x <= i.x1; x++) if (cdist(pxAt(i, x, y), i.page) > 3 * 6 ** 2) { if (a < 0) a = x; b = x; }
+          if (a >= 0) n += b - a + 1; }
+        s.radioFill = n / ((i.x1 - i.x0 + 1) * (i.y1 - i.y0 + 1)); }
+      // A radio whose group has none checked matches :indeterminate, and draws nothing.
+      s.emptyGroup = { set: await q.evaluate(() => document.getElementById('plan-0').matches(':indeterminate')), odd: oddOf(insideOf(await shotOf(q, '#plan-0'))).length };
+      // Ticked and indeterminate, a box shows the bar, as a native one does. A switch has no
+      // third state: it is drawn as it is ticked or not, and what :checked says of a ticked
+      // indeterminate one is the engine's (true in WebKit, false in Chromium, measured).
+      const wifi = q.locator('#wifi'), still = () => wifi.screenshot({ animations: 'disabled' }), setWifi = (c, i) => q.evaluate(([c, i]) => { const e = document.getElementById('wifi'); e.checked = c; e.indeterminate = i; }, [c, i]);
+      const ticked = await still(); await setWifi(false, false); const unticked = await still(); await setWifi(true, true);
+      await q.evaluate(() => { document.getElementById('agree').indeterminate = true; document.getElementById('agreertl').indeterminate = true; });
+      s.bothSet = await q.evaluate(() => ['agree', 'agreertl', 'wifi'].every(id => { const e = document.getElementById(id); return e.checked && e.matches(':indeterminate'); }));
+      s.both = marked(await shotOf(q, '#agree')); s.bothRtl = marked(await shotOf(q, '#agreertl'));
+      s.switchChecked = await q.evaluate(() => document.getElementById('wifi').matches(':checked'));
+      s.switchAsState = (await still()).equals(s.switchChecked ? ticked : unticked);
+      s.switchStatesDiffer = !ticked.equals(unticked);
+      await setWifi(true, false); await q.evaluate(() => { document.getElementById('agree').indeterminate = false; document.getElementById('agreertl').indeterminate = false; });
+      // The faded one's ground, between the checked one's and the page's behind it.
+      s.grounds = { checked: groundOf(img.agree), faded: groundOf(img.off), page: img.off.page };
+      if (engine === 'chromium') {
+        await q.emulateMedia({ forcedColors: 'active' });
+        s.forcedActive = await q.evaluate(() => matchMedia('(forced-colors: active)').matches);
+        // Inside the track's ring, what differs from its ground is the knob: there, and at the end.
+        const knobOf = async () => { const k = await shotOf(q, '#wifi'), knob = oddOf(insideOf(k));
+          return { n: knob.length, cx: knob.reduce((t, p) => t + p[0], 0) / (knob.length || 1) - k.cx }; };
+        s.knob = await knobOf(); await setWifi(false, false); s.knobOff = await knobOf(); await setWifi(true, false);
+        // Each mark, in whatever ink the system gives it, apart from its box's ground; an empty box has none.
+        s.forcedMark = {};
+        for (const [name, sel] of [['check', '#agree'], ['bar', '#agreeoff'], ['dot', '#size-1'], ['box', '#agreereq'], ['radio', '#size-0'], ['emptyGroup', '#plan-0']])
+          s.forcedMark[name] = oddOf(insideOf(await shotOf(q, sel))).length;
+      }
+      s.errs = errs;
+    } finally { await q.close(); }
+    // Witnesses: four device pixels to one, a mark to read in each, the bar set, two grounds apart.
+    if (s.scale.join() !== '64,64') failed.push('scale');
+    if (!s.indeterminate) failed.push('indeterminateSet');
+    for (const k of ['check', 'rtl', 'bar', 'dot']) if (!(s[k].n >= 20)) failed.push('marked:' + k);
+    if (cdist(tok.surface, tok['on-primary']) <= 3 * 6 ** 2) failed.push('distinct:surface');
+    // A check: its vertex below and left of the middle, its long arm up to the right — under rtl
+    // too. The long arm is 8 device pixels by 32, turned 45°, so its top lies 32·sin 45° ≈ 22.6
+    // right of the vertex; a hook on the short arm, 16, would put it ≈ 11.3 there. 17 is between.
+    // Its long arm alone, 32 by 8 at 2px, is 256 pixels: a thinner stroke has fewer than that.
+    const isCheck = (m) => m.vertex < -2 && m.top > 2 && m.top - m.vertex >= 17 && m.n >= 256;
+    if (!isCheck(s.check)) failed.push('checkShape');
+    if (!(isCheck(s.rtl) && Math.abs(s.rtl.vertex - s.check.vertex) <= 2 && Math.abs(s.rtl.top - s.check.top) <= 2)) failed.push('rtlShape');
+    // A bar: 0.5rem by 2px, so 32 device columns and 8 rows, a row of antialiasing either way, centred.
+    const isBar = (m) => m.rows >= 7 && m.rows <= 9 && Math.abs(m.wide - 32) <= 1 && Math.abs(m.cx) <= 2 && Math.abs(m.cy) <= 2;
+    if (!isBar(s.bar)) failed.push('bar');
+    if (!s.bothSet) failed.push('bothSet');
+    if (!isBar(s.both) || !isBar(s.bothRtl)) failed.push('checkedIndeterminate');
+    if (!(s.emptyGroup.set && s.emptyGroup.odd === 0)) failed.push('emptyGroup');
+    if (!s.switchStatesDiffer) failed.push('switchStatesDiffer');
+    if (!s.switchAsState) failed.push('switchIndeterminate');
+    if (!(Math.abs(s.dot.wide - s.dot.rows) <= 4 && Math.abs(s.dot.cx) <= 2 && Math.abs(s.dot.cy) <= 2) || s.none !== 0) failed.push('dot');
+    // A disc fills π/4 ≈ 0.79 of its square, a square all of it; a box squared at the kit's
+    // next radius, 6px of 16, fills 1 − (1 − π/4)·(24/64)² ≈ 0.88. 0.83 is between.
+    if (!(s.dot.n / (s.dot.rows * s.dot.wide) < 0.9 && s.radioFill < 0.83)) failed.push('radioRound');
+    // Its middle is its label's capitals' middle, within half a pixel: a box on the baseline is
+    // 2.4px high, one lowered by the control's own font instead of the label's is 1 to 1.8px off.
+    if (!s.capMiddle.every(m => m.cap > 8)) failed.push('capMeasured');
+    if (!s.capMiddle.every(m => Math.abs(m.off) <= 0.5)) failed.push('capMiddle');
+    // No mark moves its box: the box's place against its label is one, marked or not.
+    if (!(s.line[0] === s.line[2] && s.line[1] === s.line[2] && s.line[3] === s.line[4])) failed.push('line');
+    // Faded: each channel strictly between the two it is mixed from, where they differ.
+    const between = (f, a, b) => a === b ? f === a : (f - a) * (f - b) < 0, { faded: f, checked: c, page: g } = s.grounds;
+    if (!(c.join() !== g.join() && [0, 1, 2].every(i => between(f[i], c[i], g[i])))) failed.push('faded');
+    if (engine === 'chromium') {
+      if (!s.forcedActive) failed.push('forcedActive');
+      // The knob: a disc 48 device pixels across, ≈ 1810 of them, on a track 128 wide behind a
+      // 4-pixel edge and an 8-pixel inset, so its centre lies 64 − (4 + 8 + 24) = 28 past the
+      // track's when ticked and 28 short of it when not. Half its area.
+      // Its centre within half a CSS pixel, 2 device pixels, of where it belongs, ticked and not.
+      if (!(s.knob.n >= 900 && s.knobOff.n >= 900 && Math.abs(s.knob.cx - 28) <= 2 && Math.abs(s.knobOff.cx + 28) <= 2)) failed.push('forcedKnob');
+      // Half the smallest mark, the bar's 32 by 8: 128.
+      const fm = s.forcedMark;
+      if (!(fm.check >= 128 && fm.bar >= 128 && fm.dot >= 128 && fm.box === 0 && fm.radio === 0 && fm.emptyGroup === 0)) failed.push('forcedMark');
+    }
+    if (s.errs.length) failed.push('errors');
+    return { ...s, failed };
+  }, s => s.failed.length === 0);
+  await check('check: a refused one says so — its edge in danger, a ticked one\'s ground in danger under an on-danger mark, the switch\'s too, an indeterminate one\'s ground and bar as a ticked one\'s, its label\'s ink in danger, nobody else\'s — whether the server refused it or the browser judged it once touched', async () => {
+    // This palette's on-danger is its on-primary, so a mark left in on-primary would pass for
+    // one in on-danger: the page is given an on-danger of its own, which only the refusal's rules use.
+    const [q, errs, tok] = await checkPage({ 'on-danger': 'rgb(255, 200, 0)' }); const s = {}; const failed = [];
+    const ink = (sel) => q.evaluate((sel) => getComputedStyle(document.querySelector(sel)).color.match(/[\d.]+/g).slice(0, 3).map(Number), sel);
+    try {
+      s.distinct = { edge: cdist(tok['danger-border'], tok['border-strong']) > 108, ground: cdist(tok.danger, tok.primary) > 108,
+        checkedEdge: cdist(tok['danger-border'], tok['primary-border']) > 108 };
+      s.distinct.markInk = cdist(tok['on-danger'], tok['on-primary']) > 108;
+      const bad = await shotOf(q, '#agreebad'), badOn = await shotOf(q, '#agreebadon'), sw = await shotOf(q, '#wifibad'), ok = await shotOf(q, '#agree');
+      s.bad = { edges: edgeMids(bad), ground: groundOf(bad) };
+      s.badOn = { edges: edgeMids(badOn), ground: groundOf(badOn), mark: markOf(badOn, tok['on-danger']).length };
+      s.sw = { ground: groundOf(sw), knob: markOf(sw, tok['on-danger']).length };
+      s.ok = { edges: edgeMids(ok) };
+      // Refused and indeterminate: the edge, the ground and the bar of a refused ticked one.
+      await q.evaluate(() => { document.getElementById('agreebad').indeterminate = true; });
+      const badBar = await shotOf(q, '#agreebad');
+      s.badBar = { set: await q.evaluate(() => document.getElementById('agreebad').matches(':indeterminate')),
+        edges: edgeMids(badBar), ground: groundOf(badBar), mark: markOf(badBar, tok['on-danger']).length };
+      await q.evaluate(() => { document.getElementById('agreebad').indeterminate = false; });
+      s.labels = { bad: await ink('#agreebad + label'), badOn: await ink('#agreebadon + label'), sw: await ink('#wifibad + label'),
+        plan: await Promise.all([0, 1, 2].map(i => ink(`label:has(> #plan-${i})`))), plain: await ink('#agree + label'), size: await ink('label:has(> #size-0)') };
+      s.planEdges = await Promise.all([0, 1, 2].map(async i => edgeMids(await shotOf(q, `#plan-${i}`))));
+      // Judged by the browser: a person ticks and unticks the required one and leaves it; and,
+      // left ticked with a custom refusal, a box the browser judges while checked.
+      s.before = { judged: await q.evaluate(() => document.getElementById('agreereq').matches(':user-invalid')), edges: edgeMids(await shotOf(q, '#agreereq')), label: await ink('#agreereq + label') };
+      await q.locator('#agreereq').click(); await q.locator('#agreereq').click(); await q.locator('#agreereq').blur();
+      s.after = { judged: await q.evaluate(() => { const e = document.getElementById('agreereq'); return e.matches(':user-invalid') && !e.hasAttribute('aria-invalid'); }),
+        edges: edgeMids(await shotOf(q, '#agreereq')), label: await ink('#agreereq + label') };
+      await q.evaluate(() => document.getElementById('agree').setCustomValidity('x'));
+      await q.locator('#agree').click(); await q.locator('#agree').click(); await q.locator('#agree').blur();
+      const judged = await shotOf(q, '#agree');
+      s.judgedTicked = { judged: await q.evaluate(() => { const e = document.getElementById('agree'); return e.checked && e.matches(':user-invalid') && !e.hasAttribute('aria-invalid'); }),
+        ground: groundOf(judged), mark: markOf(judged, tok['on-danger']).length };
+      s.errs = errs;
+    } finally { await q.close(); }
+    const all = (cs, t) => cs.every(c => closeTo(c, t)), same = (a, b) => a.join() === b.join();
+    // Witnesses: the colours told apart; the browser's judgement, before and after, with no attribute of the server's.
+    for (const k of Object.keys(s.distinct)) if (!s.distinct[k]) failed.push('distinct:' + k);
+    if (s.before.judged || !s.after.judged || !s.judgedTicked.judged) failed.push('judged');
+    // The server's refusal.
+    if (!all(s.bad.edges, tok['danger-border']) || !closeTo(s.bad.ground, tok.surface)) failed.push('edge');
+    if (!all(s.badOn.edges, tok['danger-border']) || !closeTo(s.badOn.ground, tok.danger)) failed.push('ground');
+    if (!(s.badOn.mark >= 20)) failed.push('mark');
+    if (!s.badBar.set) failed.push('badBarSet');
+    if (!all(s.badBar.edges, tok['danger-border']) || !closeTo(s.badBar.ground, tok.danger) || !(s.badBar.mark >= 128)) failed.push('refusedIndeterminate');
+    if (!closeTo(s.sw.ground, tok.danger) || !(s.sw.knob >= 20)) failed.push('switch');
+    if (![s.labels.bad, s.labels.badOn, s.labels.sw].every(c => same(c, tok['danger-ink']))) failed.push('label');
+    if (!s.labels.plan.every(c => same(c, tok['danger-ink'])) || !s.planEdges.every(e => all(e, tok['danger-border']))) failed.push('radio');
+    // Nobody else's.
+    if (!all(s.ok.edges, tok['primary-border']) || same(s.labels.plain, tok['danger-ink']) || same(s.labels.size, tok['danger-ink'])) failed.push('others');
+    // The browser's judgement.
+    if (!all(s.before.edges, tok['border-strong']) || same(s.before.label, tok['danger-ink'])) failed.push('untouched');
+    if (!all(s.after.edges, tok['danger-border'])) failed.push('touchedEdge');
+    if (!same(s.after.label, tok['danger-ink'])) failed.push('touchedLabel');
+    if (!closeTo(s.judgedTicked.ground, tok.danger)) failed.push('touchedGround');
+    if (!(s.judgedTicked.mark >= 20)) failed.push('touchedMark');
+    if (s.errs.length) failed.push('errors');
     return { ...s, failed };
   }, s => s.failed.length === 0);
   await check('plaintext: no ground and no edge at rest or hovered, its value in the kit\'s ink, level with the field above; a refused one keeps its danger edge', async () => {

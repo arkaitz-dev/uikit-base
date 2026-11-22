@@ -198,20 +198,53 @@
     .ui-field__choice { display: flex; align-items: baseline; gap: var(--ui-spacing-sm); }
     .ui-field--group.ui-field--inline { display: flex; flex-wrap: wrap; column-gap: var(--ui-spacing-md); row-gap: var(--ui-spacing-xs); }
     .ui-field--group.ui-field--inline > :is(.ui-field__hint, .ui-field__error) { flex-basis: 100%; }
-    .ui-check { width: 1rem; height: 1rem; margin: 0; accent-color: var(--ui-primary-border); }
-    /* A switch: a knob on a track, each an audited pair, its edge the control's. */
-    .ui-switch {
-      appearance: none; position: relative; inline-size: 2rem; block-size: 1.125rem; flex-shrink: 0; cursor: pointer;
-      background-color: var(--ui-surface); border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-full);
+    /* A checkbox and a radio drawn by the kit, as the switch is: a native check takes no edge
+     * colour in either engine, so a refused one could not show its danger edge. Every mark,
+     * the switch's knob too, is a border, which forced colours keep where they take every
+     * ground away; out of the flow, a mark leaves the box's baseline where an empty box has
+     * it. A check mark is not mirrored under rtl. An indeterminate checkbox shows its bar
+     * whether or not it is also checked, as a native one does; a switch has no third state,
+     * and a radio matches :indeterminate whenever its group has none checked, so neither
+     * takes the bar. The indeterminate ground is held by :where to the specificity of
+     * :checked, so a refusal's edge, declared later, wins over both. Printing keeps the
+     * grounds, which would otherwise leave a ticked box's mark white on white. A box sits on
+     * its label's baseline, as an empty control does, and is lowered by half its height less
+     * half a capital's, so its middle is the middle of the capital that starts the label: the
+     * box takes the label's font, since a control's own differs from engine to engine. */
+    .ui-check {
+      appearance: none; position: relative; flex-shrink: 0; inline-size: 1rem; block-size: 1rem; margin: 0; cursor: pointer;
+      background-color: var(--ui-surface); border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-sm);
+      print-color-adjust: exact; font: inherit; inset-block-start: calc(0.5rem - 0.5cap);
     }
+    .ui-check[type="radio"] { border-radius: var(--ui-radius-full); }
+    .ui-check:checked, .ui-check:where([type="checkbox"]:not(.ui-switch)):indeterminate { background-color: var(--ui-primary); border-color: var(--ui-primary-border); }
+    .ui-check:not(.ui-switch):checked::before, .ui-check:where([type="checkbox"]:not(.ui-switch)):indeterminate::before {
+      content: ""; position: absolute; inset: 0; margin: auto; border: 0 solid var(--ui-on-primary);
+    }
+    .ui-check[type="checkbox"]:not(.ui-switch):checked:not(:indeterminate)::before {
+      inline-size: 0.25rem; block-size: 0.5rem; border-block-end-width: 2px; border-inline-end-width: 2px; transform: translateY(-1px) rotate(45deg);
+    }
+    .ui-check[type="checkbox"]:not(.ui-switch):checked:not(:indeterminate):dir(rtl)::before { transform: translateY(-1px) rotate(45deg) scaleX(-1); }
+    .ui-check[type="checkbox"]:not(.ui-switch):indeterminate::before { inline-size: 0.5rem; block-size: 0; border-block-start-width: 2px; }
+    .ui-check[type="radio"]:checked::before { inline-size: 0; block-size: 0; border-width: 0.1875rem; border-radius: var(--ui-radius-full); }
+    .ui-check:disabled { cursor: not-allowed; opacity: var(--ui-opacity-disabled); }
+    /* A switch: a knob on a track, its edge the control's. */
+    .ui-switch { inline-size: 2rem; block-size: 1.125rem; border-radius: var(--ui-radius-full); inset-block-start: calc(0.5625rem - 0.5cap); }
     .ui-switch::before {
-      content: ""; position: absolute; inset-block: 2px; inset-inline-start: 2px; inline-size: 0.75rem;
-      border-radius: var(--ui-radius-full); background-color: var(--ui-border-strong);
+      content: ""; position: absolute; inset-block-start: 2px; inset-inline-start: 2px; inline-size: 0; block-size: 0;
+      border: 0.375rem solid var(--ui-border-strong); border-radius: var(--ui-radius-full);
       transition: inset-inline-start var(--ui-duration-normal);
     }
-    .ui-switch:checked { background-color: var(--ui-primary); border-color: var(--ui-primary-border); }
-    .ui-switch:checked::before { inset-inline-start: calc(100% - 0.75rem - 2px); background-color: var(--ui-on-primary); }
-    .ui-switch:disabled { cursor: not-allowed; opacity: var(--ui-opacity-disabled); }
+    .ui-switch:checked::before { inset-inline-start: calc(100% - 0.75rem - 2px); border-color: var(--ui-on-primary); }
+    /* Refused by the server, or judged by the browser once touched: the edge in danger, as a
+     * text control's, a checked one's ground too, and its label's ink. */
+    .ui-check:is([aria-invalid="true"], :user-invalid) { border-color: var(--ui-danger-border); }
+    .ui-check:is([aria-invalid="true"], :user-invalid):checked,
+    .ui-check:is([aria-invalid="true"], :user-invalid):where([type="checkbox"]:not(.ui-switch)):indeterminate { background-color: var(--ui-danger); }
+    .ui-check:is([aria-invalid="true"], :user-invalid):checked::before,
+    .ui-check:is([aria-invalid="true"], :user-invalid):where([type="checkbox"]:not(.ui-switch)):indeterminate::before { border-color: var(--ui-on-danger); }
+    .ui-check:is([aria-invalid="true"], :user-invalid) + .ui-field__label,
+    .ui-field__choice:has(> .ui-check:is([aria-invalid="true"], :user-invalid)) { color: var(--ui-danger-ink); }
     .ui-range { inline-size: 100%; margin: 0; accent-color: var(--ui-primary-border); }
 
     /* Floating labels: the label over its control, up and small once focused or filled. */

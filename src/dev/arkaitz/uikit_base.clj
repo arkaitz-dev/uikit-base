@@ -390,7 +390,10 @@
   input-group. A text control is edged in danger once the person has left it
   invalid (`:user-invalid`), and in success once a required one is filled validly — never
   before it was touched — while the server's `aria-invalid` edges it in danger whatever
-  the person does. `attrs` go on the control, `:class` joined to the kit's."
+  the person does. A checkbox, a radio and a switch are drawn by the kit in its palette,
+  alike in every engine and kept under forced colours; refused, or left invalid once
+  touched, a check's edge and its label are in danger, and a ticked or indeterminate one's
+  ground too. `attrs` go on the control, `:class` joined to the kit's."
   [request {:keys [id label type value error hint required? attrs options inline? size before after floating? multiple? plaintext?] :as opts}]
   (when (and multiple? (not= "select" type))
     (throw (ex-info "uikit-base: :multiple? is a select's; a file's or an email's own multiple goes in its attrs" {:type type})))

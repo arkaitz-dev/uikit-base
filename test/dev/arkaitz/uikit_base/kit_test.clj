@@ -34,6 +34,17 @@
   its name without `--ui-`, as the kit's own default colours file holds them."
   (set (remove palette (map (comp keyword second) (re-seq #"--ui-([a-z0-9-]+)\s*:" (slurp (io/resource "dev/arkaitz/uikit_base/public/ui-colors.css")))))))
 
+(defn- comma-items
+  "`v` cut at its commas outside any parentheses: a selector list, as `:is(a, b)` is one
+  selector to a browser; a background's layers, a gradient's arguments."
+  [v]
+  (let [[out cur] (reduce (fn [[out cur depth] c]
+                            (cond (and (= c \,) (zero? depth)) [(conj out (str cur)) (StringBuilder.) depth]
+                                  :else (do (.append ^StringBuilder cur c)
+                                            [out cur (case c \( (inc depth) \) (dec depth) depth)])))
+                          [[] (StringBuilder.) 0] v)]
+    (mapv str/trim (conj out (str cur)))))
+
 (defn- top-level
   "The top-level items of a stylesheet: each block's prelude, each statement's text."
   [text]
@@ -89,7 +100,7 @@
                           (str/includes? body "{")
                           (throw (ex-info "kit.css: a rule nested in a rule" {:selector prelude}))
                           :else
-                          (swap! out conj {:selectors (mapv str/trim (str/split prelude #","))
+                          (swap! out conj {:selectors (comma-items prelude)
                                            :decls (into {} (for [d (str/split body #";") :let [[k v] (str/split d #":" 2)] :when v] [(str/trim k) (str/trim v)]))
                                            :layer layer :conditions conds}))
                         (recur rest)))))))]
@@ -480,7 +491,7 @@
     (is (= [0 2 1] (specificity ".ui-pager a:focus-visible")) "witness: the test's specificity")
     (is (= #{".ui-btn--primary:hover" ".ui-btn--primary" ".ui-btn:hover" ".ui-btn"} (set (selectors-implied ".ui-btn--primary:hover")))
         "witness: a variant's hover is also the base's hover")
-    (is (= 209 (count pairs)) (str "witness: every painted pair found — the kit's 163 (0.5.0's 80; K9's six outlines in three states, the link button in three, the pressed one and the pressed one hovered, the close button in two; K10's floating label on three canvases and the input group's text; K12's stripe, hovered row, current page, current pill, the list group, its link on three canvases, hovered and current; K13's card nav on its own ground, the figure's caption and the collapse's summary on three canvases each, the accordion and its open summary; K16's dialog; K17's menu and popover, the menu's link on three canvases and hovered, the tooltip; K18's toast; K19's scrollspy link on three canvases; N1's bar, its brand and its panel, its link on three canvases and hovered; then a host's own link in the items on three canvases and hovered, and a dropdown's toggle drawn as a link and hovered; then the rail design's 24 navbar pairs in place of those 13: the bar, its brand and its panel, the quiet ink of a link and of a dropdown's toggle on the bar, both hovered and focused on the hover ground, a link current as page, true or location, and inline both hovered and focused on the bar's ground at each of three breakpoints; then the hover ground's net -12: those 12 inline ones gone, as inline the item keeps the panel's hover ground, and the three current ones on the hover ground instead of the bar's; N2's responsive offcanvas drawn in the page at three breakpoints, the page's ink on its ground, 3; N2's dropdown header in muted ink on the three canvases, 3, and its disabled item, at rest and hovered, on the audited disabled pair, 2; N3's plaintext ink on the three canvases, since it paints no ground of its own, 3), then the utilities' 46: seven fills, five link and eight text inks on three canvases each — a count measured once: " (count pairs)))
+    (is (= 215 (count pairs)) (str "witness: every painted pair found — the kit's 169 (0.5.0's 80; K9's six outlines in three states, the link button in three, the pressed one and the pressed one hovered, the close button in two; K10's floating label on three canvases and the input group's text; K12's stripe, hovered row, current page, current pill, the list group, its link on three canvases, hovered and current; K13's card nav on its own ground, the figure's caption and the collapse's summary on three canvases each, the accordion and its open summary; K16's dialog; K17's menu and popover, the menu's link on three canvases and hovered, the tooltip; K18's toast; K19's scrollspy link on three canvases; N1's bar, its brand and its panel, its link on three canvases and hovered; then a host's own link in the items on three canvases and hovered, and a dropdown's toggle drawn as a link and hovered; then the rail design's 24 navbar pairs in place of those 13: the bar, its brand and its panel, the quiet ink of a link and of a dropdown's toggle on the bar, both hovered and focused on the hover ground, a link current as page, true or location, and inline both hovered and focused on the bar's ground at each of three breakpoints; then the hover ground's net -12: those 12 inline ones gone, as inline the item keeps the panel's hover ground, and the three current ones on the hover ground instead of the bar's; N2's responsive offcanvas drawn in the page at three breakpoints, the page's ink on its ground, 3; N2's dropdown header in muted ink on the three canvases, 3, and its disabled item, at rest and hovered, on the audited disabled pair, 2; N3's plaintext ink on the three canvases, since it paints no ground of its own, 3; N3's refused check, its label's and a radio choice's danger ink on the three canvases, 6), then the utilities' 46: seven fills, five link and eight text inks on three canvases each — a count measured once: " (count pairs)))
     (is (= 21.0 (wcag "#000000" "#ffffff")) "witness: the test's WCAG")
     (doseq [[s bg fg :as p] pairs]
       (testing s
@@ -509,16 +520,6 @@
   #{[".ui-input--plaintext[readonly]" "border-color"] [".ui-input--plaintext[readonly]" "background"]
     ["select.ui-input:not([multiple]):not([size])" "background-image"]})
 
-(defn- comma-items
-  "`v` cut at its commas outside any parentheses: a background's layers, a gradient's arguments."
-  [v]
-  (let [[out cur] (reduce (fn [[out cur depth] c]
-                            (cond (and (= c \,) (zero? depth)) [(conj out (str cur)) (StringBuilder.) depth]
-                                  :else (do (.append ^StringBuilder cur c)
-                                            [out cur (case c \( (inc depth) \) (dec depth) depth)])))
-                          [[] (StringBuilder.) 0] v)]
-    (mapv str/trim (conj out (str cur)))))
-
 (defn- gradients
   "The gradients a `background-image` paints, each as its arguments; any other layer, an image
   above all, as itself, which no colour check takes."
@@ -545,7 +546,7 @@
         read     (fn [k v] (if (= "background-image" k) (mapcat tokens (remove #(re-matches angle %) (apply concat (gradients v)))) (tokens v)))]
     (is (= [6 20] [(count painted) (count stops)])
         (str "witness: the gradients read — the select's arrow, two halves of a square of two stops each, and the striped progress's four of four stops: " [(count painted) (count stops)]))
-    (is (= 411 (count bearing)) (str "witness: the colour-bearing declarations, the kit's 339 (0.5.0's 119; the striped progress with no value 2; K9's 42 outline, 4 link, 6 pressed (one hovered) and 5 close; K10's 13: touched edges, switch, range, floating label, group text; K11's 19: progress 6, meter 10, spinner 2, placeholder 1; K12's 21: table 5, pager 2, pills 5, list group 9; K13's 12: card nav 4, figure 1, collapse 1, accordion 6; K16's 7: dialog 4, backdrop 1, head and foot lines 2; K17's 10: menu and popover 4, the menu's link 3, the tooltip 3; K18's 9: the toast 5, its kinds 4; K19's 3: the scrollspy link's ink and edge, the current edge; N1's 21: the bar 3, the sticky header's ground 1, the brand 1, the bars' two edges 2, the panel 5, the link 1 and hovered 2, and at each of the three breakpoints the panel's border and shadow taken away 6; then 4 for a dropdown's toggle drawn as a link, its ground and no edge, hovered ink and ground; then the rail design's net 14: 7 in place of the old link rules' 7, then at each breakpoint the inline hover ground, the rail's start edge taken away and its bottom edge, and the current rail's colour, 12, and the caret's two edges in the button's ink, 2; then the inline items' ring drawn inside them, its inset halo at each breakpoint, 3; then the hover ground's net -5: the current item's ground, 1, and the toggle's rail, the neutral hover rail and the inline hover ground taken back gone, the current rail's colour folded into the inline rail, 13 rules out and 7 in; N2's vertical tabs, 6: the column's line and the bottom one taken back, the current one's rail and its shadow taken back, its focus halo, and the pills' line taken back; N2's responsive offcanvas at three breakpoints, its ink, ground, edge and shadow each, 12; N2's dropdown: the header's ink, the divider's line, the disabled item's ink and ground, 4; N3's plaintext field, its clear edge, its ink and its clear ground, 3; then background images read too, 5: the striped progress's four, which were there, and N3's select arrow, one) and the utilities' 72, a count measured once: " (count bearing)))
+    (is (= 415 (count bearing)) (str "witness: the colour-bearing declarations, the kit's 343 (0.5.0's 119; the striped progress with no value 2; K9's 42 outline, 4 link, 6 pressed (one hovered) and 5 close; K10's 13: touched edges, switch, range, floating label, group text; K11's 19: progress 6, meter 10, spinner 2, placeholder 1; K12's 21: table 5, pager 2, pills 5, list group 9; K13's 12: card nav 4, figure 1, collapse 1, accordion 6; K16's 7: dialog 4, backdrop 1, head and foot lines 2; K17's 10: menu and popover 4, the menu's link 3, the tooltip 3; K18's 9: the toast 5, its kinds 4; K19's 3: the scrollspy link's ink and edge, the current edge; N1's 21: the bar 3, the sticky header's ground 1, the brand 1, the bars' two edges 2, the panel 5, the link 1 and hovered 2, and at each of the three breakpoints the panel's border and shadow taken away 6; then 4 for a dropdown's toggle drawn as a link, its ground and no edge, hovered ink and ground; then the rail design's net 14: 7 in place of the old link rules' 7, then at each breakpoint the inline hover ground, the rail's start edge taken away and its bottom edge, and the current rail's colour, 12, and the caret's two edges in the button's ink, 2; then the inline items' ring drawn inside them, its inset halo at each breakpoint, 3; then the hover ground's net -5: the current item's ground, 1, and the toggle's rail, the neutral hover rail and the inline hover ground taken back gone, the current rail's colour folded into the inline rail, 13 rules out and 7 in; N2's vertical tabs, 6: the column's line and the bottom one taken back, the current one's rail and its shadow taken back, its focus halo, and the pills' line taken back; N2's responsive offcanvas at three breakpoints, its ink, ground, edge and shadow each, 12; N2's dropdown: the header's ink, the divider's line, the disabled item's ink and ground, 4; N3's plaintext field, its clear edge, its ink and its clear ground, 3; then background images read too, 5: the striped progress's four, which were there, and N3's select arrow, one; N3's checks drawn by the kit, net 4: the native check's accent and the switch's six rules of its own gone, then the box's ground and edge and the checked one's, which the switch shares, the marks' edge, the knob's edge and its checked one, and refused the danger edge, the checked ground, the marks' edge, the knob's too, and the label's ink) and the utilities' 72, a count measured once: " (count bearing)))
     (is (= see-through (set (for [[sels k v] decls :when (re-find #"\btransparent\b" v) s sels] [s k])))
         "transparent is declared where it is named and nowhere else")
     (is (= [] (for [[sels k v] bearing t (read k v) :when (not (token-ok t)) :when (not (clear? sels k t))] [sels k t]))
@@ -573,6 +574,8 @@
     [".ui-dropdown__menu" :border] [".ui-popover" :border] [".ui-toast" :border]
     [".ui-scrollspy a" :border] [".ui-navbar" :border] [".ui-navbar__panel" :border] [".ui-tabs--vertical > ul" :border] [".ui-dropdown__divider" :border]})
 
+(declare ^:private indicators)
+
 (deftest every-control-edge-is-visible
   (let [found (distinct (for [[sels decls] (leaf-rules) s sels
                               :when (str/starts-with? s ".ui-")
@@ -580,12 +583,18 @@
                               [k v] decls :when (re-find #"^(border|outline|accent-color)" k)
                               :let [t (palette-var v)] :when t]
                           [s t]))
-        edges (remove dividers found)]
+        ;; A mark on a track of its own is read against that track, by its own test.
+        knobs (set (map second indicators))
+        edges (remove #(or (dividers %) (knobs (first %))) found)
+        ;; A mark drawn on a check's ::before sits on that check's own ground, and is read
+        ;; there: a pair basaku audits for text clears the non-text bar too.
+        mark? (fn [s] (re-find #"^\.ui-check.*::before$" s))
+        grounds (fn [s] (if-let [g (and (mark? s) (resolved (leaf-rules) (str/replace s #"::before$" "") backgrounds))] [g] [:background :surface :surface-alt]))]
     (is (= dividers (set (filter dividers found))) "every divider named is still drawn")
-    (is (= 81 (count edges)) (str "witness: the edges — the kit's 69 (0.5.0's 27; K9's six outline edges, the pressed edge and the close button's ring; K10's touched edges in success and danger, the switch's two, the range's accent and ring, the group's text; K11's progress accent and the spinner's two; K12's list link's ring, its lines named dividers; K13's rings on the collapse's and the accordion's summaries and the scroller; K16's ring on a scrollable dialog's body, its lines named dividers; K17's ring on a menu's link, the menu's and popover's edges named dividers; K18's toast edge and its four kinds, the carousel viewport's ring, the toast's outer line a divider; K19's ring on a scrollspy link and the current one's edge, the others' a divider; N1's rings on the navbar's brand, its links and any link in its items, and the toggle's two bars, the bar's and the panel's lines named dividers; the rail: its start edge in primary-border on a link and on a dropdown's toggle, 2, and inline at each breakpoint its bottom edge in border-strong on both, 6, and in primary-border on a link current as page, true or location, 9; then the hover ground's net -13: the toggle's rails, 4, and the neutral hover rails, 3, gone, and the current rail's colour at each breakpoint, 9, folded into the inline rail in primary-border, 3; N2's vertical tab current as page, its edge at the inline end in primary-border, its column's line a divider), then the utilities' five borders, six edge colours and the ring — a count measured once: " (count edges)))
-    (doseq [[s t] edges bg [:background :surface :surface-alt]]
-      (testing (str s " " t)
-        (is (= :ui (audited [bg t])) "an audited non-text pair")
+    (is (= 86 (count edges)) (str "witness: the edges — the kit's 74 (0.5.0's 27; K9's six outline edges, the pressed edge and the close button's ring; K10's touched edges in success and danger, the switch's two, the range's accent and ring, the group's text; K11's progress accent and the spinner's two; K12's list link's ring, its lines named dividers; K13's rings on the collapse's and the accordion's summaries and the scroller; K16's ring on a scrollable dialog's body, its lines named dividers; K17's ring on a menu's link, the menu's and popover's edges named dividers; K18's toast edge and its four kinds, the carousel viewport's ring, the toast's outer line a divider; K19's ring on a scrollspy link and the current one's edge, the others' a divider; N1's rings on the navbar's brand, its links and any link in its items, and the toggle's two bars, the bar's and the panel's lines named dividers; the rail: its start edge in primary-border on a link and on a dropdown's toggle, 2, and inline at each breakpoint its bottom edge in border-strong on both, 6, and in primary-border on a link current as page, true or location, 9; then the hover ground's net -13: the toggle's rails, 4, and the neutral hover rails, 3, gone, and the current rail's colour at each breakpoint, 9, folded into the inline rail in primary-border, 3; N2's vertical tab current as page, its edge at the inline end in primary-border, its column's line a divider; N3's checks drawn by the kit, net 5: the native accent and the switch's two edges gone, then the box's edge and the checked one's, which the switch shares, the indeterminate edge, the checked mark and the indeterminate one, and refused the danger edge, the mark on danger and the indeterminate one's mark on danger; the switch's knob, a border now, is read on its track among the indicators), then the utilities' five borders, six edge colours and the ring — a count measured once: " (count edges)))
+    (doseq [[s t] edges bg (grounds s)]
+      (testing (str s " " t " on " bg)
+        (is ((if (mark? s) #{:ui :aa :aaa} #{:ui}) (audited [bg t])) "an audited non-text pair, or a text pair for a mark")
         (doseq [[seed tokens] goldens [scheme i] [[:light 0] [:dark 1]]]
           (is (>= (wcag (get-in tokens [bg i]) (get-in tokens [t i])) 3.0) (str seed " " scheme)))))))
 
@@ -686,7 +695,8 @@
   "Each mark the kit draws on a track of its own, as [track mark]: it must read against the
   track at 3:1, an audited pair, like an edge against its canvas. Chromium and WebKit draw a
   progress or meter's track as a pseudo-element; Gecko draws it as the element."
-  [[".ui-switch" ".ui-switch::before"] [".ui-switch:checked" ".ui-switch:checked::before"]
+  ;; A switch is a .ui-check too, whose rule paints its checked track; its knob is a border.
+  [[".ui-check" ".ui-switch::before"] [".ui-check:checked" ".ui-switch:checked::before"]
    [".ui-progress--striped::-webkit-progress-bar" ".ui-progress--striped::-webkit-progress-value"]
    [".ui-progress--striped" ".ui-progress--striped::-moz-progress-bar"]
    [".ui-meter::-webkit-meter-bar" ".ui-meter::-webkit-meter-optimum-value"]
@@ -721,7 +731,7 @@
     (is (= drawn (set (filter drawn (mapcat identity indicators))))
         (str "every pseudo-element the kit paints a ground on is a track or mark here, so a new one is decided: " (vec (sort drawn))))
     (doseq [env environments :let [rules (in-env (leaf-rules) env)] [track mark] indicators
-            :let [t (resolved rules track backgrounds) m (resolved rules mark backgrounds)]]
+            :let [t (resolved rules track backgrounds) m (or (resolved rules mark ["border-color" "border"]) (resolved rules mark backgrounds))]]
       (testing (str track " " env)
         (is (and t m) (str "witness: both resolve to a palette token " [t m]))
         (is (#{:ui :aa :aaa} (audited [t m])) (str [t m] " is an audited pair"))

@@ -282,6 +282,14 @@ else wins, except what correctness needs, which no attribute changes:
   option, a vector for several, `nil` for none. A `:plaintext? true` field stays
   `readonly` — read-only, not disabled, so the form sends it — on a textarea or an input
   whose value read-only holds (text, email, number, a date…), never in an input-group.
+  A checkbox, a radio and a switch are drawn by the kit in its palette, alike in every
+  engine: refused, or left invalid once the person touched it, a check's edge and its label
+  turn to danger, and a ticked or indeterminate one's ground. An indeterminate checkbox
+  shows its bar, ticked or not, as a native one does. A switch has no third state: an
+  indeterminate one is drawn as the browser's `:checked` says, and Chromium says a ticked
+  indeterminate checkbox is not checked, so there it looks off while it still sends its
+  value — leave a switch's `indeterminate` alone. Under forced colours every mark, and
+  the switch's knob, keeps the system's ink, and printing keeps their grounds.
 - `input-group` holds one control or several, which share its width, with one part or a
   sequence of them `:before` and `:after` — a vector is one part when it is Hiccup, its first
   a keyword. Its `:size` sizes every control, text and button in it alike, and a field with
