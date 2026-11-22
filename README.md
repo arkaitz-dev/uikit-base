@@ -113,6 +113,7 @@ Use them in your own CSS and they follow the brand.
 | `ui-field--inline`, `ui-field--check`, `ui-check` | a field on one line, or a radio group's radios side by side; a checkbox field and its box |
 | `ui-field--group`, `ui-field__choice` | a radio group and each of its choices |
 | `ui-input--sm` `--lg`, `ui-input--code` | a control level with a small or large button; one in figures of one width |
+| `ui-input--plaintext` | a read-only value read as text, with no edge or ground of its own, level with the fields beside it |
 | `ui-switch`, `ui-range`, `ui-field--floating` | an on-off switch, a slider, a label floating inside its control |
 | `ui-input-group`, `ui-input-group__text` | text or buttons joined to a control's edges |
 | `ui-notice`, `ui-notice--ok` `--info` `--warning` `--error` | what an action answered |
@@ -271,7 +272,9 @@ else wins, except what correctness needs, which no attribute changes:
   then by your own `aria-describedby`, joined. A `:required?` one stays required. A
   floating label needs a placeholder. A `:multiple? true` select stays multiple and
   selects every value it is given, as Ring hands a refused form back: a string for one
-  option, a vector for several, `nil` for none.
+  option, a vector for several, `nil` for none. A `:plaintext? true` field stays
+  `readonly` — read-only, not disabled, so the form sends it — on a textarea or an input
+  whose value read-only holds (text, email, number, a date…), never in an input-group.
 - `action` and `confirm` are `post-form`s; a `:subject` names what a repeated "Remove"
   acts on for a screen reader. `confirm` posts only from its second step, and its two
   labels differ. Neither stops a second submit: make the handler harmless to repeat.

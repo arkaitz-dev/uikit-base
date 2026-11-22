@@ -44,6 +44,12 @@
     (ui/post-form r "/do"
       (ui/field r {:id "name" :label "Name" :hint "As it appears on your card." :required? true})
       (ui/field r {:id "bad" :label "Email" :error :gallery/saved :value "x"})
+      (ui/field r {:id "ro" :label "Read-only" :value "Fixed" :attrs {:readonly true}})
+      (ui/field r {:id "pt" :label "Plaintext" :value "ada@example.test" :plaintext? true})
+      (ui/field r {:id "ptbad" :label "Refused plaintext" :value "x" :plaintext? true :error :gallery/saved})
+      (ui/field r {:id "ptreq" :label "Required plaintext" :plaintext? true :required? true})
+      (ui/field r {:id "ptsm" :label "Small plaintext" :value "small" :size :sm :plaintext? true})
+      (ui/field r {:id "ptnotes" :label "Plaintext notes" :type "textarea" :value "Read as text." :plaintext? true})
       (ui/field r {:id "small" :label "Small" :size :sm})
       (ui/field r {:id "price" :label "Price in euros" :before "€" :after ".00"})
       (ui/field r {:id "float" :label "Floating" :floating? true :attrs {:placeholder "Floating"}})

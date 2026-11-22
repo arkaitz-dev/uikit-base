@@ -1001,6 +1001,36 @@
   (is (= ["uikit-base: a floating label floats over its control alone, never an input-group" {}]
          (refusal #(ui/field req {:id "e" :label "E" :floating? true :before "€" :attrs {:placeholder "p"}})))))
 
+(deftest a-plaintext-field-is-read-only-whatever-the-attrs-say
+  (let [pt (fn [opts] (html (ui/field req (merge {:id "n" :label "N" :value "v" :plaintext? true} opts))))]
+    (is (= "<div class=\"ui-field\"><label class=\"ui-field__label\" for=\"n\">N</label><input class=\"ui-input\" id=\"n\" name=\"n\" type=\"text\" value=\"v\" /></div>"
+           (html (ui/field req {:id "n" :label "N" :value "v"})))
+        "witness: the same field without it")
+    (is (= "<div class=\"ui-field\"><label class=\"ui-field__label\" for=\"n\">N</label><input class=\"ui-input ui-input--plaintext\" id=\"n\" name=\"n\" readonly=\"readonly\" type=\"text\" value=\"v\" /></div>"
+           (pt {}))
+        "read-only, its value still sent with the form, drawn as text")
+    (doseq [a [{:readonly false} {"READONLY" nil} {:Readonly "no"}]]
+      (is (= (pt {}) (pt {:attrs a})) (str (pr-str a) ": no attribute of the caller's makes it editable")))
+    (is (str/includes? (pt {:size :sm :attrs {:class "mine"}}) "<input class=\"ui-input ui-input--sm ui-input--plaintext mine\"")
+        "after the size's class, the caller's after both")
+    (is (str/includes? (pt {:type "textarea"}) "<textarea class=\"ui-input ui-input--plaintext\" id=\"n\" name=\"n\" readonly=\"readonly\">v</textarea>")
+        "a textarea too")
+    (is (str/starts-with? (pt {:type "email" :floating? true :attrs {:placeholder "p"}})
+                          "<div class=\"ui-field ui-field--floating\"><input class=\"ui-input ui-input--plaintext\" id=\"n\" name=\"n\" placeholder=\"p\" readonly=\"readonly\" type=\"email\" value=\"v\" />")
+        "a floating label over it")
+    (is (= (html (ui/field req {:id "n" :label "N" :value "v"})) (pt {:plaintext? false})) "false asks for nothing")))
+
+(deftest plaintext-is-a-text-controls-and-has-no-edges-to-join
+  (let [msg  "uikit-base: a plaintext field shows the value of a text control or a textarea, which read-only holds"
+        bad  ["select" "file" "checkbox" "switch" "radio" "range" "color" "hidden" "submit" "button" "image" "reset"]
+        good [nil "text" "search" "url" "tel" "email" "password" "date" "month" "week" "time" "datetime-local" "number" "textarea"]
+        attempt (fn [t & [o]] (refusal #(ui/field req (merge {:id "p" :label "P" :type t :plaintext? true :options [["a" "A"]]} o))))]
+    (doseq [t bad] (is (= [msg {:type t}] (attempt t)) (pr-str t)))
+    (is (= 12 (count (filter some? (map attempt bad)))) "every type that read-only does not hold was tried and refused")
+    (doseq [t good] (is (nil? (attempt t)) (str "control: " (pr-str t) " takes it")))
+    (doseq [o [{:before "€"} {:after "€"}]]
+      (is (= ["uikit-base: a plaintext value has no edges for an input-group to join" {}] (attempt "text" o)) (pr-str o)))))
+
 ;; --- K11: feedback ----------------------------------------------------------------------
 
 (defn- dismiss [href word] (str/replace (L href nil (str "<span aria-hidden=\"true\">×</span><span class=\"ui-sr-only\">" word "</span>"))

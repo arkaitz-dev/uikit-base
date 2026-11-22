@@ -339,6 +339,11 @@
 
 (def ^:private checks #{"checkbox" "switch" "radio" "range"})
 
+(def ^:private plain-texts
+  "The types whose value `readonly` holds: on any other the browser ignores it, and a
+  plaintext control would be editable with no edge to say so."
+  #{nil "text" "search" "url" "tel" "email" "password" "date" "month" "week" "time" "datetime-local" "number" "textarea"})
+
 (defn field
   "A labelled control, marked and explained when the server refused it. `error` is a word
   of the host's dictionary, or a vector of the word and its arguments, as a handler's
@@ -367,13 +372,22 @@
   as `input-group` does. `:floating? true` draws the label inside the control, floating up
   once it is focused or filled — a text control or a textarea, with a `:placeholder` in its
   attrs, since the label floats when the placeholder is not shown; the label is still the
-  control's `<label for>`. A text control is edged in danger once the person has left it
+  control's `<label for>`. `:plaintext? true` shows the value as text, level with the
+  fields beside it, with no edge or ground of its own: the control is `readonly` whatever
+  the attrs say — read-only, not disabled, which a form would not send — on a textarea or
+  an input whose value read-only holds (text, email, number, a date…), and never inside an
+  input-group. A text control is edged in danger once the person has left it
   invalid (`:user-invalid`), and in success once a required one is filled validly — never
   before it was touched — while the server's `aria-invalid` edges it in danger whatever
   the person does. `attrs` go on the control, `:class` joined to the kit's."
-  [request {:keys [id label type value error hint required? attrs options inline? size before after floating? multiple?] :as opts}]
+  [request {:keys [id label type value error hint required? attrs options inline? size before after floating? multiple? plaintext?] :as opts}]
   (when (and multiple? (not= "select" type))
     (throw (ex-info "uikit-base: :multiple? is a select's; a file's or an email's own multiple goes in its attrs" {:type type})))
+  (when plaintext?
+    (when-not (contains? plain-texts type)
+      (throw (ex-info "uikit-base: a plaintext field shows the value of a text control or a textarea, which read-only holds" {:type type})))
+    (when (or (some? before) (some? after))
+      (throw (ex-info "uikit-base: a plaintext value has no edges for an input-group to join" {}))))
   (when-not (or (nil? size) (sizes size))
     (throw (ex-info "uikit-base: a field's :size is :sm or :lg" {:size size})))
   (when (and size (checks type))
@@ -399,12 +413,14 @@
                                     (str/split (str/trim (str (:aria-describedby attrs ""))) #"\s+")))
         described (str/join " " (remove str/blank? described))
         own      (cond-> {:id id :name id :class (cond switch? "ui-check ui-switch" check? "ui-check" (= "range" type) "ui-range"
-                                                       size (str "ui-input ui-input--" (name size)) :else "ui-input")}
+                                                       :else (cond-> (if size (str "ui-input ui-input--" (name size)) "ui-input")
+                                                               plaintext? (str " ui-input--plaintext")))}
                    error (assoc :aria-invalid "true")
+                   plaintext? (assoc :readonly true)
                    required? (assoc :required true)
                    multiple? (assoc :multiple true))
         own      (cond-> (with-attrs own (dissoc attrs :aria-describedby)
-                           (cond-> [] error (conj :aria-invalid) required? (conj :required) multiple? (conj :multiple)))
+                           (cond-> [] error (conj :aria-invalid) required? (conj :required) multiple? (conj :multiple) plaintext? (conj :readonly)))
                    (seq described) (assoc :aria-describedby described))
         chosen?  (if multiple?
                    (let [vs (set (map str (cond (nil? value) [] (or (sequential? value) (set? value)) value :else [value])))]

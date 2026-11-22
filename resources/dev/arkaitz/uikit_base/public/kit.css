@@ -150,6 +150,10 @@
     /* Hover, then a refusal over it, then read-only, then disabled over everything: equal
      * specificity, so the order is the precedence. */
     .ui-input:hover { border-color: var(--ui-primary-border); }
+    /* A plaintext field is a value read as text, level with the fields beside it: the box
+     * stays, its edge and ground go. The edge goes here, before the refusals, so a server's
+     * still shows; the ground below the read-only one, which it replaces. */
+    .ui-input--plaintext[readonly] { border-color: transparent; }
     /* What the person left: invalid once touched, and a required one filled validly — never
      * before they reached it, which :invalid would paint on an empty form. Below the server's
      * refusal, which no edit of theirs undoes. */
@@ -157,6 +161,7 @@
     .ui-input:user-invalid { border-color: var(--ui-danger-border); }
     .ui-input[aria-invalid="true"] { border-color: var(--ui-danger-border); }
     .ui-input[readonly] { color: var(--ui-on-surface-alt); background: var(--ui-surface-alt); }
+    .ui-input--plaintext[readonly] { color: var(--ui-text-muted-strong); background: transparent; }
     .ui-input:disabled {
       color: var(--ui-disabled-fg); background: var(--ui-disabled-bg); border-color: var(--ui-disabled-bg); cursor: not-allowed;
     }

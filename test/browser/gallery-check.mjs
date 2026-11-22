@@ -348,6 +348,50 @@ for (const [mode, init] of Object.entries(modes)) {
     const [q, errs] = await pageAt(320, '/'); const s = radioVerdict(await radioRows(q), false); await q.close();
     if (errs.length) s.failed.push('errors'); return s;
   }, s => s.failed.length === 0);
+  await check('plaintext: no ground and no edge at rest or hovered, its value in the kit\'s ink, level with the field above; a refused one keeps its danger edge', async () => {
+    const look = async (sel) => p.evaluate((sel) => {
+      const e = document.querySelector(sel), c = getComputedStyle(e), r = e.getBoundingClientRect();
+      return { hover: e.matches(':hover'), readonly: e.readOnly, bg: c.backgroundColor, color: c.color,
+        edges: [c.borderTopColor, c.borderRightColor, c.borderBottomColor, c.borderLeftColor],
+        left: r.left, width: r.width, height: r.height, pad: c.paddingInlineStart, border: c.borderInlineStartWidth };
+    }, sel);
+    const hover = async (sel) => { const b = await p.locator(sel).boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); return look(sel); };
+    await p.locator('#pt').scrollIntoViewIfNeeded(); await p.mouse.move(0, 0);
+    const tok = await p.evaluate(() => {
+      const probe = (prop, v) => { const d = document.createElement('div'); d.style.setProperty(prop, `var(${v})`); document.body.append(d);
+        const c = getComputedStyle(d)[prop === 'color' ? 'color' : 'backgroundColor']; d.remove(); return c; };
+      return { ink: probe('color', '--ui-text-muted-strong'), altInk: probe('color', '--ui-on-surface-alt'), primary: probe('color', '--ui-primary-border'), danger: probe('color', '--ui-danger-border') };
+    });
+    const s = { tok, rest: await look('#pt'), plain: await look('#name'), ro: await look('#ro'), notes: await look('#ptnotes'),
+      plainHovered: await hover('#name'), hovered: await hover('#pt'), refused: await look('#ptbad'), refusedHovered: await hover('#ptbad'),
+      small: await look('#ptsm'), smallPlain: await look('#small'), req: await look('#ptreq') };
+    await p.mouse.move(0, 0);
+    // On a page of its own, as it leaves fields touched: a person's edit and a blur make a
+    // required, empty field :user-invalid, and read-only bars a plaintext one from that
+    // judgement. No Backspace on the read-only one: WebKit takes it there as Back.
+    const [q, errs] = await pageAt(1024, '/');
+    try {
+      const touch = async (sel, keys) => { await q.locator(sel).focus(); for (const k of keys) await q.keyboard.press(k); await q.locator(sel).blur();
+        return q.evaluate((sel) => { const e = document.querySelector(sel), c = getComputedStyle(e);
+          return { judged: e.matches(':user-invalid'), bg: c.backgroundColor, edges: [c.borderTopColor, c.borderRightColor, c.borderBottomColor, c.borderLeftColor] }; }, sel); };
+      s.plainTouched = await touch('#name', ['a', 'Backspace']); s.req = { ...s.req, ...(await touch('#ptreq', ['a'])) };
+      s.touchErrs = errs; s.sameDoc = await q.evaluate(() => location.pathname === '/' && !!document.getElementById('ptreq'));
+    } finally { await q.close(); }
+    const clear = 'rgba(0, 0, 0, 0)', none = (x) => x.bg === clear && x.edges.every((e) => e === clear);
+    const failed = [];
+    const witness = { distinctInk: tok.ink !== tok.altInk, hoverApplied: s.hovered.hover && s.plainHovered.hover && s.refusedHovered.hover,
+      plainHoverEdge: s.plainHovered.edges.every((e) => e === tok.primary), roGround: s.ro.bg !== clear, readonly: [s.rest, s.notes, s.refused, s.req, s.small].every((x) => x.readonly),
+      atRest: !s.rest.hover, plainJudged: s.plainTouched.judged, sameDoc: s.sameDoc && s.touchErrs.length === 0 };
+    failed.push(...Object.keys(witness).filter((k) => !witness[k]));
+    const layout = { restClear: none(s.rest), hoveredClear: none(s.hovered), notesClear: none(s.notes), ink: [s.rest, s.hovered, s.notes].every((x) => x.color === tok.ink),
+      level: ['left', 'width', 'height', 'pad', 'border'].every((k) => s.rest[k] === s.plain[k]),
+      smallLevel: ['left', 'width', 'height', 'pad', 'border'].every((k) => s.small[k] === s.smallPlain[k]),
+      refusedEdge: [s.refused, s.refusedHovered].every((x) => x.edges.every((e) => e === tok.danger)),
+      refusedClear: s.refused.bg === clear && s.refused.color === tok.ink,
+      requiredUnjudged: !s.req.judged && none(s.req) };
+    failed.push(...Object.keys(layout).filter((k) => !layout[k]));
+    return { failed, ...s };
+  }, s => s.failed.length === 0);
   const navState = (q) => q.evaluate(() => {
     const panel = document.getElementById('g-nav'), toggle = document.querySelector('.ui-navbar__toggle'), bar = document.querySelector('.ui-navbar');
     const pr = panel.getBoundingClientRect(), br = bar.getBoundingClientRect();
