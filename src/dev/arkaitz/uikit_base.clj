@@ -371,8 +371,10 @@
   of that size. `:before` and `:after` put text or a button against the control's edges,
   as `input-group` does. `:floating? true` draws the label inside the control, floating up
   once it is focused or filled — a text control or a textarea, with a `:placeholder` in its
-  attrs, since the label floats when the placeholder is not shown; the label is still the
-  control's `<label for>`. `:plaintext? true` shows the value as text, level with the
+  attrs, since the label floats when the placeholder is not shown, or a select of one value,
+  whose label is always up and which no `:multiple?`, `multiple` or `size` makes a list; the
+  label is still the control's `<label for>`. A select of one value, with no `size`, draws
+  its own arrow, in its text's ink. `:plaintext? true` shows the value as text, level with the
   fields beside it, with no edge or ground of its own: the control is `readonly` whatever
   the attrs say — read-only, not disabled, which a form would not send — on a textarea or
   an input whose value read-only holds (text, email, number, a date…), and never inside an
@@ -395,12 +397,17 @@
   (when (and (or (some? before) (some? after)) (checks type))
     (throw (ex-info "uikit-base: an input-group holds a text control, a select or a file" {:type type})))
   (when floating?
-    (when (#{"select" "file" "checkbox" "switch" "radio" "range"} type)
-      (throw (ex-info "uikit-base: a floating label floats over a text control or a textarea" {:type type})))
+    (when (#{"file" "checkbox" "switch" "radio" "range"} type)
+      (throw (ex-info "uikit-base: a floating label floats over a text control, a textarea or a select" {:type type})))
     (when (or (some? before) (some? after))
       (throw (ex-info "uikit-base: a floating label floats over its control alone, never an input-group" {})))
-    (when (str/blank? (str (:placeholder (normalised attrs))))
-      (throw (ex-info "uikit-base: a floating label needs a placeholder: it floats when the placeholder is not shown" {:id id}))))
+    (if (= "select" type)
+      ;; A list shows its options, not one value under a label: the label would cover them.
+      (let [a (normalised attrs)]
+        (when (or multiple? (:multiple a) (:size a))
+          (throw (ex-info "uikit-base: a floating label floats over a select of one value, never a list" {:id id}))))
+      (when (str/blank? (str (:placeholder (normalised attrs))))
+        (throw (ex-info "uikit-base: a floating label needs a placeholder: it floats when the placeholder is not shown" {:id id})))))
   (if (= "radio" type)
     (radio-group request opts)
   (let [attrs    (normalised attrs)

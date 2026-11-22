@@ -348,6 +348,109 @@ for (const [mode, init] of Object.entries(modes)) {
     const [q, errs] = await pageAt(320, '/'); const s = radioVerdict(await radioRows(q), false); await q.close();
     if (errs.length) s.failed.push('errors'); return s;
   }, s => s.failed.length === 0);
+  // N3d: WebKit lays a native select out at a height of its own, padding ignored (measured 23px
+  // beside 38px inputs and buttons): a select of one value draws its own arrow instead. Chromium
+  // honoured the padding either way, so this check's signal is WebKit's.
+  await check('select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value', async () => {
+    const s = await p.evaluate(() => {
+      const h = (el) => el.getBoundingClientRect().height, $ = (q) => document.querySelector(q);
+      const fsel = $('#fsel'), flab = $('#fsel + .ui-field__label'), ilab = $('#float + .ui-field__label'), cs = getComputedStyle(fsel);
+      const text = (el) => { const r = document.createRange(); r.selectNodeContents(el.firstChild); return r.getBoundingClientRect(); };
+      const probe = document.createElement('span'); probe.style.setProperty('font-size', 'var(--ui-font-size-xs)'); document.body.append(probe);
+      const xs = getComputedStyle(probe).fontSize; probe.remove();
+      return { value: fsel.value, shown: fsel.selectedOptions[0].text, focused: document.activeElement === fsel,
+        appearance: ['#kind', '#tags', '#fsellist'].map(q => getComputedStyle($(q)).appearance),
+        level: [h($('#kind')), h($('#name')), h([...document.querySelectorAll('.ui-input-group .ui-btn')].find(b => b.textContent === 'Go'))],
+        sized: [h($('#fselsm')), h($('#small')), h($('#fsellg')), h($('#large'))],
+        floating: [h(fsel), h($('#float'))], xs, labelSize: getComputedStyle(flab).fontSize, restingSize: getComputedStyle(ilab).fontSize,
+        labelBottom: text(flab).bottom - fsel.getBoundingClientRect().top };
+    });
+    // Where the value is drawn, read from pixels with the label hidden: what is in question is
+    // whether the engine honours the padding, so the padding cannot be the measure. On a page of
+    // its own: an element screenshot injects a style WebKit's CSP refuses.
+    const q = await fresh(); await q.goto(url);
+    const el = q.locator('#fsel'); await el.scrollIntoViewIfNeeded();
+    const ink = await el.evaluate(e => { e.nextElementSibling.style.setProperty('visibility', 'hidden');
+      const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number), cs = getComputedStyle(e); return [rgb(cs.color), rgb(cs.backgroundColor)]; });
+    const img = pixels(await el.screenshot()); await q.close();
+    const d = (a, b) => a.reduce((t, v, i) => t + (v - b[i]) ** 2, 0), glyphRows = [];
+    // Columns clear of the edges and of the 32px the arrow owns; rows clear of the border.
+    for (let y = 3; y < img.h - 3; y++) for (let x = 6; x < img.w - 36; x++) {
+      const c = img.at(x, y).split(',').map(Number); if (d(c, ink[0]) < d(c, ink[1])) { glyphRows.push(y); break; } }
+    s.glyphTop = glyphRows[0]; s.glyphRows = glyphRows.length;
+    const failed = [];
+    // Witnesses: the value is there to be covered, nothing focused floats the label, the two
+    // label sizes differ (else "up" says nothing), the lists keep their native look.
+    if (s.value !== 'b' || s.shown !== 'Beta') failed.push('value');
+    if (s.focused) failed.push('focused');
+    if (s.restingSize === s.xs) failed.push('restingSize');
+    if (s.appearance[0] !== 'none' || s.appearance[1] === 'none' || s.appearance[2] === 'none') failed.push('appearance');
+    if (s.level[1] !== 38 || s.level[2] !== 38) failed.push('inputAndButton');
+    if (!(s.glyphRows >= 6)) failed.push('glyphsSeen');
+    // Layout.
+    if (s.level[0] !== s.level[1]) failed.push('level');
+    // Each size level with the input of that size: the size's padding reaches the select too,
+    // which WebKit's native layout ignored. The sizes differ from the default, else level says
+    // nothing. Level is within one layout unit, 1/64px: Chromium rounds a text input's inner
+    // box apart from a select's by exactly that at the large size (62.765625 against 62.78125).
+    const level = (a, b) => Math.abs(a - b) <= 1 / 64;
+    if (!(level(s.sized[0], s.sized[1]) && s.sized[1] < s.level[1])) failed.push('smallLevel');
+    if (!(level(s.sized[2], s.sized[3]) && s.sized[3] > s.level[1])) failed.push('largeLevel');
+    if (s.floating[0] !== s.floating[1]) failed.push('floatingHeight');
+    if (s.labelSize !== s.xs) failed.push('labelUp');
+    if (!(s.labelBottom <= s.glyphTop)) failed.push('labelClear');
+    return { ...s, failed };
+  }, s => s.failed.length === 0);
+  await check('select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)', async () => {
+    // On a page of its own: an element screenshot injects a style WebKit's CSP refuses.
+    const q = await fresh(); await q.goto(url);
+    const arrow = async (sel) => {
+      const el = q.locator(sel); await el.scrollIntoViewIfNeeded();
+      const m = await el.evaluate(e => { const cs = getComputedStyle(e), r = e.getBoundingClientRect();
+        const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+        return { ink: rgb(cs.color), ground: rgb(cs.backgroundColor), w: Math.round(r.width), rtl: e.matches(':dir(rtl)'), disabled: e.disabled,
+          pad: [cs.paddingInlineEnd, cs.paddingLeft, cs.paddingRight] }; });
+      const img = pixels(await el.screenshot()), d = (a, b) => a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0);
+      // Inked or not by the nearer of the select's own two colours, the arrow's diagonals being
+      // antialiased. Scanned: 4 to 32px from the end edge, the arrow's end inside the padding no
+      // text enters, and rows 4px clear of the edges — the screenshot's rounded corners and the
+      // extra row it rounds up to are the page's, not the select's.
+      const xs = [...Array(29).keys()].map(i => m.rtl ? 4 + i : img.w - 5 - i);
+      const rows = [];
+      let exact = 0;
+      for (let y = 4; y < img.h - 4; y++) { const ink = xs.filter(x => { const c = img.at(x, y).split(',').map(Number); if (d(c, m.ink) <= 3 * 6 ** 2) exact++; return d(c, m.ink) < d(c, m.ground); }); if (ink.length) rows.push([y, ink]); }
+      const cols = rows.flatMap(([, ink]) => ink);
+      return { ...m, h: img.h, iw: img.w, rows: rows.length, exact, top: rows[0]?.[1].length, bottom: rows.at(-1)?.[1].length,
+        from: Math.min(...cols), to: Math.max(...cols), middle: rows.length ? (rows[0][0] + rows.at(-1)[0]) / 2 : null };
+    };
+    const out = { kind: await arrow('#kind'), fsel: await arrow('#fsel'), off: await arrow('#fseloff'), rtl: await arrow('#fselrtl') };
+    out.lists = await q.evaluate(() => ['#tags', '#fsellist'].map(s => getComputedStyle(document.querySelector(s)).backgroundImage));
+    if (engine === 'chromium') { await q.emulateMedia({ forcedColors: 'active' });
+      out.forced = await q.evaluate(() => { const cs = getComputedStyle(document.querySelector('#kind'));
+        return [matchMedia('(forced-colors: active)').matches, cs.appearance, cs.backgroundImage]; }); }
+    await q.close();
+    const failed = [];
+    for (const [k, a] of Object.entries({ kind: out.kind, fsel: out.fsel, off: out.off, rtl: out.rtl })) {
+      // Witnesses: two colours to tell apart, the state each claims to be.
+      if (a.ink.join() === a.ground.join()) failed.push(k + ':colours');
+      if ((k === 'off') !== a.disabled || (k === 'rtl') !== a.rtl) failed.push(k + ':state');
+      // The arrow: rows of ink, wide at the top and a point below, centred on the control, inside
+      // the 11–23px from its end edge the two halves fill, and the text kept clear by 32px.
+      if (!(a.rows >= 3 && a.top >= 8 && a.bottom <= 3)) failed.push(k + ':shape');
+      // Nearer the ink than the ground says nothing about which ink: the arrow's solid core is
+      // the state's own colour, within 6 a channel.
+      if (!(a.exact >= 3)) failed.push(k + ':ink');
+      if (Math.abs(a.middle - a.h / 2) > 2) failed.push(k + ':centred');
+      const [lo, hi] = a.rtl ? [a.from, a.to] : [a.iw - 1 - a.to, a.iw - 1 - a.from];
+      if (!(lo >= 10 && hi <= 23)) failed.push(k + ':place');
+      if (a.pad[0] !== '32px' || a.pad[a.rtl ? 1 : 2] !== '32px') failed.push(k + ':room');
+    }
+    if (out.lists.some(i => i !== 'none')) failed.push('lists');
+    if (engine === 'chromium' && !(out.forced[0] && out.forced[1] === 'auto')) failed.push('forced');
+    // The premise: under forced colours the gradient is gone, so without the native arrow none.
+    if (engine === 'chromium' && !/^none(, none)*$/.test(out.forced[2])) failed.push('forcedGradient');
+    return { ...out, failed };
+  }, s => s.failed.length === 0);
   await check('plaintext: no ground and no edge at rest or hovered, its value in the kit\'s ink, level with the field above; a refused one keeps its danger edge', async () => {
     const look = async (sel) => p.evaluate((sel) => {
       const e = document.querySelector(sel), c = getComputedStyle(e), r = e.getBoundingClientRect();

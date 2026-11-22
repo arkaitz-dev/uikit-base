@@ -53,6 +53,13 @@
       (ui/field r {:id "small" :label "Small" :size :sm})
       (ui/field r {:id "price" :label "Price in euros" :before "€" :after ".00"})
       (ui/field r {:id "float" :label "Floating" :floating? true :attrs {:placeholder "Floating"}})
+      (ui/field r {:id "fsel" :label "Floating select" :type "select" :floating? true :options [["a" "Alpha"] ["b" "Beta"]] :value "b"})
+      (ui/field r {:id "fseloff" :label "Disabled select" :type "select" :options [["a" "Alpha"]] :attrs {:disabled true}})
+      (ui/field r {:id "fsellist" :label "Listed select" :type "select" :options [["a" "Alpha"] ["b" "Beta"]] :attrs {:size 3}})
+      (ui/field r {:id "fselsm" :label "Small select" :type "select" :size :sm :options [["a" "Alpha"]]})
+      (ui/field r {:id "large" :label "Large" :size :lg})
+      (ui/field r {:id "fsellg" :label "Large select" :type "select" :size :lg :options [["a" "Alpha"]]})
+      [:div {:dir "rtl"} (ui/field r {:id "fselrtl" :label "RTL select" :type "select" :options [["a" "Alpha"]]})]
       (ui/field r {:id "notes" :label "Notes" :type "textarea"})
       (ui/field r {:id "kind" :label "Kind" :type "select" :options [["a" "A"] ["b" "B"]] :value "b"})
       (ui/field r {:id "tags" :label "Tags" :type "select" :multiple? true :options [["a" "Urgent"] ["b" "Billing"] ["c" "Bug"]] :value ["a" "c"]})

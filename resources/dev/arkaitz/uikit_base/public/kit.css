@@ -168,6 +168,22 @@
     /* Sizes: the same box as a button of that size, so the two sit level. */
     .ui-input--sm { padding: var(--ui-spacing-xs) var(--ui-spacing-xs); font-size: var(--ui-font-size-sm); }
     .ui-input--lg { padding: var(--ui-spacing-md) var(--ui-spacing-md); font-size: var(--ui-font-size-lg); }
+    /* A select of one value draws its own arrow: WebKit lays a native one out at a height of
+     * its own, padding ignored, so it would sit neither level with a button nor under a
+     * floating label. The arrow is two halves of a square in the text's own ink, so it follows
+     * every state's; it outranks the states' background shorthands, which would erase it. */
+    select.ui-input:not([multiple]):not([size]) {
+      appearance: none; padding-inline-end: 2rem;
+      background-image: linear-gradient(45deg, transparent 50%, currentcolor 50%), linear-gradient(135deg, currentcolor 50%, transparent 50%);
+      background-position: calc(100% - 1rem) 50%, calc(100% - 0.6875rem) 50%; background-size: 0.3125rem 0.3125rem; background-repeat: no-repeat;
+    }
+    /* Chromium fades a disabled select by an opacity of its own, which would show the disabled
+     * colours composited over the page instead of the palette's. */
+    select.ui-input:disabled { opacity: 1; }
+    select.ui-input:not([multiple]):not([size]):dir(rtl) { background-position: 0.6875rem 50%, 1rem 50%; }
+    /* Forced colours drop a gradient, which would leave no arrow: the native one comes back
+     * there, where the engines that force colours honour a select's padding. */
+    @media (forced-colors: active) { select.ui-input:not([multiple]):not([size]) { appearance: auto; } }
     .ui-field__error { color: var(--ui-danger-ink); font-size: var(--ui-font-size-sm); }
     .ui-field__hint { color: var(--ui-text-muted); font-size: var(--ui-font-size-sm); }
     .ui-field__req { color: var(--ui-danger-ink); margin-inline-start: var(--ui-spacing-xxs); }
@@ -207,6 +223,7 @@
       font-weight: normal; color: var(--ui-text-muted); pointer-events: none;
       transition: padding var(--ui-duration-fast), font-size var(--ui-duration-fast);
     }
+    /* A select is never placeholder-shown, so its label is always up. */
     .ui-field--floating > .ui-input:focus + .ui-field__label, .ui-field--floating > .ui-input:not(:placeholder-shown) + .ui-field__label {
       padding-block-start: 0.375rem; font-size: var(--ui-font-size-xs);
     }

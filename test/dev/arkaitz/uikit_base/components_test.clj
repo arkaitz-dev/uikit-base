@@ -995,11 +995,28 @@
   (doseq [a [nil {} {:placeholder " "} {:placeholder nil}]]
     (is (= ["uikit-base: a floating label needs a placeholder: it floats when the placeholder is not shown" {:id "e"}]
            (refusal #(ui/field req {:id "e" :label "E" :floating? true :attrs a}))) (pr-str a)))
-  (doseq [t ["select" "file" "checkbox" "switch" "radio" "range"]]
-    (is (= ["uikit-base: a floating label floats over a text control or a textarea" {:type t}]
+  (doseq [t ["file" "checkbox" "switch" "radio" "range"]]
+    (is (= ["uikit-base: a floating label floats over a text control, a textarea or a select" {:type t}]
            (refusal #(ui/field req {:id "e" :label "E" :type t :floating? true :attrs {:placeholder "p"}}))) t))
   (is (= ["uikit-base: a floating label floats over its control alone, never an input-group" {}]
          (refusal #(ui/field req {:id "e" :label "E" :floating? true :before "€" :attrs {:placeholder "p"}})))))
+
+(deftest a-floating-select-holds-one-value-and-is-refused-as-a-list
+  (let [fsel (fn [opts] (ui/field req (merge {:id "s" :label "L" :type "select" :floating? true :options [["a" "A"] ["b" "B"]]} opts)))
+        lists [[{:multiple? true} {}] [{} {:multiple true}] [{} {"MULTIPLE" "multiple"}] [{} {:size 4}] [{} {:size 1}] [{} {"SIZE" "3"}]]]
+    (is (= (str "<div class=\"ui-field ui-field--floating\"><select aria-describedby=\"s-hint\" class=\"ui-input\" id=\"s\" name=\"s\">"
+                "<option value=\"a\">A</option><option selected=\"selected\" value=\"b\">B</option></select>"
+                "<label class=\"ui-field__label\" for=\"s\">L</label><span class=\"ui-field__hint\" id=\"s-hint\">H</span></div>")
+           (html (fsel {:value "b" :hint "H"})))
+        "a select of one value floats with no placeholder: control first, then its label for")
+    (doseq [[opts attrs] lists]
+      (is (nil? (refusal #(ui/field req (merge {:id "s" :label "L" :type "select" :options [["a" "A"]] :attrs attrs} opts))))
+          (str "witness: without :floating? the list " (pr-str [opts attrs]) " is a field like any other"))
+      (is (= ["uikit-base: a floating label floats over a select of one value, never a list" {:id "s"}]
+             (refusal #(fsel (assoc opts :attrs attrs))))
+          (str "a list under a floating label: " (pr-str [opts attrs]))))
+    (doseq [[opts attrs] [[{:multiple? false} {}] [{:multiple? nil} {}] [{} {:multiple false}] [{} {:multiple nil}] [{} {:size nil}] [{} {:size false}]]]
+      (is (nil? (refusal #(fsel (assoc opts :attrs attrs)))) (str "no list is drawn, none refused: " (pr-str [opts attrs]))))))
 
 (deftest a-plaintext-field-is-read-only-whatever-the-attrs-say
   (let [pt (fn [opts] (html (ui/field req (merge {:id "n" :label "N" :value "v" :plaintext? true} opts))))]

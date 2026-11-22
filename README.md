@@ -114,7 +114,7 @@ Use them in your own CSS and they follow the brand.
 | `ui-field--group`, `ui-field__choice` | a radio group and each of its choices |
 | `ui-input--sm` `--lg`, `ui-input--code` | a control level with a small or large button; one in figures of one width |
 | `ui-input--plaintext` | a read-only value read as text, with no edge or ground of its own, level with the fields beside it |
-| `ui-switch`, `ui-range`, `ui-field--floating` | an on-off switch, a slider, a label floating inside its control |
+| `ui-switch`, `ui-range`, `ui-field--floating` | an on-off switch, a slider, a label floating inside its control — a text control's, a textarea's or a select's |
 | `ui-input-group`, `ui-input-group__text` | text or buttons joined to a control's edges |
 | `ui-notice`, `ui-notice--ok` `--info` `--warning` `--error` | what an action answered |
 | `ui-alert`, `ui-alert__body` `__heading` `__dismiss` | a notice with a heading and a way out |
@@ -226,6 +226,7 @@ Since 0.6.0, with no script:
 (ui/field request {:id "wifi" :label "Wi-Fi" :type "switch" :value on?})  ; or "range"
 (ui/field request {:id "price" :label "Price in euros" :before "€" :size :lg})
 (ui/field request {:id "name" :label "Name" :floating? true :attrs {:placeholder "Name"}})
+(ui/field request {:id "kind" :label "Kind" :type "select" :floating? true :options [["a" "A"] ["b" "B"]]})
 (ui/input-group {:after (ui/button "Go")} [:input.ui-input {:aria-label "Search" :name "q"}])
 (ui/alert request :warning {:heading "Heads up" :dismiss-href "/orders"} "Something to read.")
 (ui/alert request :ok {:dismiss-param "outcome"} "Saved.")   ; back to this page and its query, without ?outcome=
@@ -270,7 +271,11 @@ else wins, except what correctness needs, which no attribute changes:
 - `field` marks a refused control `aria-invalid` and describes it by its error, which is
   a word of your dictionary (`:error/taken` or `[:error/long 80]`), then by its hint,
   then by your own `aria-describedby`, joined. A `:required?` one stays required. A
-  floating label needs a placeholder. A `:multiple? true` select stays multiple and
+  floating label needs a placeholder, but over a select, which always shows a value, it is
+  always up, and a select that is a list (`:multiple? true`, or `multiple` or `size` in its
+  attrs) is refused one. A select of one value, with no `size`, draws its own arrow in its text's ink, so it
+  sits level with the inputs and buttons beside it in every engine; forced colours bring the
+  native one back. A `:multiple? true` select stays multiple and
   selects every value it is given, as Ring hands a refused form back: a string for one
   option, a vector for several, `nil` for none. A `:plaintext? true` field stays
   `readonly` — read-only, not disabled, so the form sends it — on a textarea or an input

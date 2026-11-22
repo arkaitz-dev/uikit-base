@@ -3,10 +3,10 @@
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
 {:checked "2026-11-22"
- :files {"kit.css" "71e59b46663c09096c253d6f767cc488591d91e258922c04e7e1cd5e33d9d37b"
+ :files {"kit.css" "fe5456019b0e1919aee18f741993adbcd61342b4707a74f84c2bf0f8aa267c7d"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "42fa1be04a61eb954bf85a6a23f057900adf6e350f8dd29a03b8ffaecc698274"
-         "gallery-check.mjs" "ad5f71898585d8e8586311016831f5c663b76b9619b6274dc3f30c519b161507"
+         "gallery-check.mjs" "7f9b2a428669c8482f3c9020500a4e98750dda3536069d69154f3c5739930f77"
          "wb.css" "551519f3b5b3de5eb2cdf9487e111dfd3f1bdf7d3d22337ed82b2fd9ad090595"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -33,6 +33,8 @@
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
+     "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
+     "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
      "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
@@ -97,6 +99,8 @@
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
+     "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
+     "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
      "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
@@ -163,6 +167,8 @@
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
+     "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
+     "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
      "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
@@ -227,6 +233,8 @@
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
+     "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
+     "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
      "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
@@ -291,6 +299,8 @@
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
+     "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
+     "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
      "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true

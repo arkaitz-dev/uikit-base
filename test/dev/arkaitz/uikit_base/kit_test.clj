@@ -494,7 +494,7 @@
             (is (>= r 4.5) (str seed " " scheme " " [bg fg] " " r))))))))
 
 (def ^:private colour-bearing
-  #"^(color|background(-color)?|border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-color)?|outline(-color)?|accent-color|caret-color|fill|stroke|box-shadow|text-decoration-color)$")
+  #"^(color|background(-color)?|border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-color)?|outline(-color)?|accent-color|caret-color|fill|stroke|box-shadow|text-decoration-color|background-image)$")
 
 (def ^:private shadows
   "The scales that hold a colour literal: the shadows', which no palette token is, read only
@@ -503,24 +503,52 @@
 
 (def ^:private see-through
   "The declarations that let the palette's ground beneath show instead of painting one: a
-  plaintext field, a value read as text, with neither edge nor ground of its own. Named by
-  selector and property, so a transparent ink — text nobody sees — or a new one is decided."
-  #{[".ui-input--plaintext[readonly]" "border-color"] [".ui-input--plaintext[readonly]" "background"]})
+  plaintext field, a value read as text, with neither edge nor ground of its own, and the
+  clear halves of the squares a select's arrow is cut from. Named by selector and property,
+  so a transparent ink — text nobody sees — or a new one is decided."
+  #{[".ui-input--plaintext[readonly]" "border-color"] [".ui-input--plaintext[readonly]" "background"]
+    ["select.ui-input:not([multiple]):not([size])" "background-image"]})
+
+(defn- comma-items
+  "`v` cut at its commas outside any parentheses: a background's layers, a gradient's arguments."
+  [v]
+  (let [[out cur] (reduce (fn [[out cur depth] c]
+                            (cond (and (= c \,) (zero? depth)) [(conj out (str cur)) (StringBuilder.) depth]
+                                  :else (do (.append ^StringBuilder cur c)
+                                            [out cur (case c \( (inc depth) \) (dec depth) depth)])))
+                          [[] (StringBuilder.) 0] v)]
+    (mapv str/trim (conj out (str cur)))))
+
+(defn- gradients
+  "The gradients a `background-image` paints, each as its arguments; any other layer, an image
+  above all, as itself, which no colour check takes."
+  [v]
+  (for [layer (comma-items v) :when (not= "none" layer)]
+    (if-let [[_ inner] (re-matches #"(?:repeating-)?(?:linear|radial|conic)-gradient\((.*)\)" layer)]
+      (comma-items inner)
+      [layer])))
 
 (deftest every-colour-comes-from-the-palette
   (let [rules    (leaf-rules)
         decls    (for [[sels ds] rules [k v] ds] [sels k v])
         clear?   (fn [sels k v] (and (= "transparent" v) (every? #(see-through [% k]) sels)))
+        angle    #"-?[\d.]+deg"
         scales   scale-names
         token-ok (fn [t] (or (re-matches #"-?[\d.]+(px|rem|em|%)?" t)
                              (#{"solid" "dashed" "dotted" "none" "inset" "inherit" "currentcolor" ","} t)
                              (when-let [[_ n] (re-matches #"var\(--ui-([a-z0-9-]+)\)" t)] (or (palette (keyword n)) (scales (keyword n))))))
         tokens   (fn [v] (map first (re-seq #"[^\s(]+(\([^)]*\))?" v)))
-        bearing  (filter (fn [[_ k]] (re-find colour-bearing k)) decls)]
-    (is (= 406 (count bearing)) (str "witness: the colour-bearing declarations, the kit's 334 (0.5.0's 119; the striped progress with no value 2; K9's 42 outline, 4 link, 6 pressed (one hovered) and 5 close; K10's 13: touched edges, switch, range, floating label, group text; K11's 19: progress 6, meter 10, spinner 2, placeholder 1; K12's 21: table 5, pager 2, pills 5, list group 9; K13's 12: card nav 4, figure 1, collapse 1, accordion 6; K16's 7: dialog 4, backdrop 1, head and foot lines 2; K17's 10: menu and popover 4, the menu's link 3, the tooltip 3; K18's 9: the toast 5, its kinds 4; K19's 3: the scrollspy link's ink and edge, the current edge; N1's 21: the bar 3, the sticky header's ground 1, the brand 1, the bars' two edges 2, the panel 5, the link 1 and hovered 2, and at each of the three breakpoints the panel's border and shadow taken away 6; then 4 for a dropdown's toggle drawn as a link, its ground and no edge, hovered ink and ground; then the rail design's net 14: 7 in place of the old link rules' 7, then at each breakpoint the inline hover ground, the rail's start edge taken away and its bottom edge, and the current rail's colour, 12, and the caret's two edges in the button's ink, 2; then the inline items' ring drawn inside them, its inset halo at each breakpoint, 3; then the hover ground's net -5: the current item's ground, 1, and the toggle's rail, the neutral hover rail and the inline hover ground taken back gone, the current rail's colour folded into the inline rail, 13 rules out and 7 in; N2's vertical tabs, 6: the column's line and the bottom one taken back, the current one's rail and its shadow taken back, its focus halo, and the pills' line taken back; N2's responsive offcanvas at three breakpoints, its ink, ground, edge and shadow each, 12; N2's dropdown: the header's ink, the divider's line, the disabled item's ink and ground, 4; N3's plaintext field, its clear edge, its ink and its clear ground, 3) and the utilities' 72, a count measured once: " (count bearing)))
-    (is (= see-through (set (for [[sels k v] decls :when (= "transparent" v) s sels] [s k])))
+        bearing  (filter (fn [[_ k]] (re-find colour-bearing k)) decls)
+        painted  (for [[_ k v] bearing :when (= "background-image" k) g (gradients v)] g)
+        stops    (for [g painted arg g :when (not (re-matches angle arg))] arg)
+        ;; A gradient's angle is no colour: dropped there, and only there.
+        read     (fn [k v] (if (= "background-image" k) (mapcat tokens (remove #(re-matches angle %) (apply concat (gradients v)))) (tokens v)))]
+    (is (= [6 20] [(count painted) (count stops)])
+        (str "witness: the gradients read — the select's arrow, two halves of a square of two stops each, and the striped progress's four of four stops: " [(count painted) (count stops)]))
+    (is (= 411 (count bearing)) (str "witness: the colour-bearing declarations, the kit's 339 (0.5.0's 119; the striped progress with no value 2; K9's 42 outline, 4 link, 6 pressed (one hovered) and 5 close; K10's 13: touched edges, switch, range, floating label, group text; K11's 19: progress 6, meter 10, spinner 2, placeholder 1; K12's 21: table 5, pager 2, pills 5, list group 9; K13's 12: card nav 4, figure 1, collapse 1, accordion 6; K16's 7: dialog 4, backdrop 1, head and foot lines 2; K17's 10: menu and popover 4, the menu's link 3, the tooltip 3; K18's 9: the toast 5, its kinds 4; K19's 3: the scrollspy link's ink and edge, the current edge; N1's 21: the bar 3, the sticky header's ground 1, the brand 1, the bars' two edges 2, the panel 5, the link 1 and hovered 2, and at each of the three breakpoints the panel's border and shadow taken away 6; then 4 for a dropdown's toggle drawn as a link, its ground and no edge, hovered ink and ground; then the rail design's net 14: 7 in place of the old link rules' 7, then at each breakpoint the inline hover ground, the rail's start edge taken away and its bottom edge, and the current rail's colour, 12, and the caret's two edges in the button's ink, 2; then the inline items' ring drawn inside them, its inset halo at each breakpoint, 3; then the hover ground's net -5: the current item's ground, 1, and the toggle's rail, the neutral hover rail and the inline hover ground taken back gone, the current rail's colour folded into the inline rail, 13 rules out and 7 in; N2's vertical tabs, 6: the column's line and the bottom one taken back, the current one's rail and its shadow taken back, its focus halo, and the pills' line taken back; N2's responsive offcanvas at three breakpoints, its ink, ground, edge and shadow each, 12; N2's dropdown: the header's ink, the divider's line, the disabled item's ink and ground, 4; N3's plaintext field, its clear edge, its ink and its clear ground, 3; then background images read too, 5: the striped progress's four, which were there, and N3's select arrow, one) and the utilities' 72, a count measured once: " (count bearing)))
+    (is (= see-through (set (for [[sels k v] decls :when (re-find #"\btransparent\b" v) s sels] [s k])))
         "transparent is declared where it is named and nowhere else")
-    (is (= [] (for [[sels k v] bearing :when (not (clear? sels k v)) t (tokens v) :when (not (token-ok t))] [sels k t]))
+    (is (= [] (for [[sels k v] bearing t (read k v) :when (not (token-ok t)) :when (not (clear? sels k t))] [sels k t]))
         "a colour is a palette token: no literal, no keyword, nothing else")
     (is (= [] (for [[sels k v] bearing :when (#{"color" "background" "background-color"} k) :when (not (palette-var v)) :when (not (clear? sels k v))] [sels k v]))
         "a colour and a background read one")
