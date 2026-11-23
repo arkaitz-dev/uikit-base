@@ -20,8 +20,8 @@
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='160'%3E%3Crect width='320' height='160' fill='%23888'/%3E%3C/svg%3E")
 
 (def ^:private dict
-  {:en {:gallery {:due "Due %1" :saved "Saved."}}
-   :es {:gallery {:due "Vence el %1" :saved "Guardado."}}})
+  {:en {:gallery {:due "Due %1" :saved "Saved." :needed "Fill this in."}}
+   :es {:gallery {:due "Vence el %1" :saved "Guardado." :needed "Rellena esto."}}})
 
 (defn- fixtures [r]
   [["contents"
@@ -87,7 +87,21 @@
                                          [:input.ui-input {:aria-label "RTL handle" :name "rtlhandle"}])]
       (ui/input-group {:size :lg :before "€" :after (ui/button {:type "button"} "Set") :attrs {:id "g-lg"}}
                       [:input.ui-input {:aria-label "Large price" :name "lgprice"}])
-      (ui/button {:variant :primary} "Save"))]
+      (ui/button {:variant :primary} "Save"))
+    ;; Its own form: a blocked send judges every control in it, and the first form's own
+    ;; required fields would be judged with these.
+    (ui/post-form r "/do" {:id "g-im"}
+      (ui/field r {:id "im-text" :label "Code" :required? true :invalid-message :gallery/needed})
+      (ui/field r {:id "im-notes" :label "Needed notes" :type "textarea" :required? true :invalid-message :gallery/needed})
+      (ui/field r {:id "im-kind" :label "Needed kind" :type "select" :required? true :options [["" "Choose"] ["a" "Alpha"]] :invalid-message :gallery/needed})
+      (ui/field r {:id "im-agree" :label "Needed agreement" :type "checkbox" :required? true :invalid-message :gallery/needed})
+      (ui/field r {:id "im-wifi" :label "Needed switch" :type "switch" :required? true :invalid-message :gallery/needed})
+      (ui/field r {:id "im-plan" :label "Needed plan" :type "radio" :inline? true :required? true :options [["a" "Basic"] ["b" "Team"]] :invalid-message :gallery/needed})
+      (ui/field r {:id "im-price" :label "Needed amount" :before "€" :required? true :invalid-message :gallery/needed})
+      (ui/field r {:id "im-bad" :label "Refused code" :required? true :error :gallery/saved :invalid-message :gallery/needed})
+      (ui/field r {:id "im-ok" :label "Given code" :required? true :value "x" :invalid-message :gallery/needed})
+      (ui/field r {:id "im-mail" :label "Optional address" :type "email" :invalid-message :gallery/needed})
+      (ui/button {:variant :primary :id "im-send"} "Send"))]
    ["feedback"
     (ui/notice :ok "Saved.") (ui/notice :error "Refused.")
     (ui/alert r :warning {:heading "Heads up" :dismiss-href "/"} "Something to read.")

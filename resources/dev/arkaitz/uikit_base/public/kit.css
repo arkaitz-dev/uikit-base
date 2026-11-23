@@ -185,19 +185,20 @@
     /* Forced colours drop a gradient, which would leave no arrow: the native one comes back
      * there, where the engines that force colours honour a select's padding. */
     @media (forced-colors: active) { select.ui-input:not([multiple]):not([size]) { appearance: auto; } }
-    .ui-field__error { color: var(--ui-danger-ink); font-size: var(--ui-font-size-sm); }
+    .ui-field__error, .ui-field__invalid { color: var(--ui-danger-ink); font-size: var(--ui-font-size-sm); }
+    .ui-field:not(:has(:user-invalid)) > .ui-field__invalid { display: none; }
     .ui-field__hint { color: var(--ui-text-muted); font-size: var(--ui-font-size-sm); }
     .ui-field__req { color: var(--ui-danger-ink); margin-inline-start: var(--ui-spacing-xxs); }
     .ui-field--inline { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: var(--ui-spacing-sm); }
     .ui-field--check { grid-template-columns: auto 1fr; align-items: baseline; gap: var(--ui-spacing-sm); }
     .ui-field--check .ui-field__label { font-weight: normal; }
-    .ui-field--check .ui-field__error { grid-column: 1 / -1; }
+    .ui-field--check :is(.ui-field__error, .ui-field__invalid) { grid-column: 1 / -1; }
     .ui-field--check .ui-field__hint { grid-column: 2; }
     .ui-field--group { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
     .ui-field--group > .ui-field__label { padding: 0; margin-block-end: var(--ui-spacing-xs); }
     .ui-field__choice { display: flex; align-items: baseline; gap: var(--ui-spacing-sm); }
     .ui-field--group.ui-field--inline { display: flex; flex-wrap: wrap; column-gap: var(--ui-spacing-md); row-gap: var(--ui-spacing-xs); }
-    .ui-field--group.ui-field--inline > :is(.ui-field__hint, .ui-field__error) { flex-basis: 100%; }
+    .ui-field--group.ui-field--inline > :is(.ui-field__hint, .ui-field__error, .ui-field__invalid) { flex-basis: 100%; }
     /* A checkbox and a radio drawn by the kit, as the switch is: a native check takes no edge
      * colour in either engine, so a refused one could not show its danger edge. Every mark,
      * the switch's knob too, is a border, which forced colours keep where they take every

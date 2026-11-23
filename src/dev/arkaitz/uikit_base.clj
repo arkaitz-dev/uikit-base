@@ -270,11 +270,18 @@
                (throw (ex-info "uikit-base: a field's error is translated by web-base; the request carries no :wb/tr" {})))]
     (if (vector? w) (tr (first w) (vec (rest w))) (tr w []))))
 
+(defn- client-message
+  "The message a field shows once the browser judges it invalid after the person touched it.
+  No `aria-describedby` names it: a description is read even while hidden, so it would be
+  announced before anything was wrong. A screen reader hears the browser's own message."
+  [request m]
+  [:span.ui-field__invalid (word request m)])
+
 (defn- radio-group
   "`field`'s \"radio\": a fieldset named by its legend, one radio per option, each marked
   and described like any refused control — the group's error, then its hint, then the
   caller's — since the focus lands on a radio, never on the group."
-  [request {:keys [id label value error hint required? attrs options inline?]}]
+  [request {:keys [id label value error hint required? attrs options inline? invalid-message]}]
   (let [attrs     (normalised attrs)
         base      (or (:id attrs) id)
         error-id  (str base "-error")
@@ -294,7 +301,8 @@
                                          (seq described) (assoc :aria-describedby described))]
                                [:label.ui-field__choice [:input own] l]))
                            options))
-        (conj (when error [:span.ui-field__error {:id error-id} (word request error)])))))
+        (conj (when error [:span.ui-field__error {:id error-id} (word request error)]))
+        (cond-> (some? invalid-message) (conj (client-message request invalid-message))))))
 
 (defn sentence
   "`(sentence request k & parts)` → word `k` of the host's dictionary with `parts` — any
@@ -393,8 +401,14 @@
   the person does. A checkbox, a radio and a switch are drawn by the kit in its palette,
   alike in every engine and kept under forced colours; refused, or left invalid once
   touched, a check's edge and its label are in danger, and a ticked or indeterminate one's
-  ground too. `attrs` go on the control, `:class` joined to the kit's."
-  [request {:keys [id label type value error hint required? attrs options inline? size before after floating? multiple? plaintext?] :as opts}]
+  ground too. `:invalid-message`, a word of the host's dictionary like `error`, is shown
+  under the control once the person has left it invalid, or tried to send its form so —
+  no script; one message for every way it can be invalid, since a stylesheet cannot tell
+  which constraint failed. It is no description of the control, which a screen reader
+  would read before anything went wrong: it hears the browser's own message instead. It
+  is apart from `error`, so a refused field touched invalid again shows both.
+  `attrs` go on the control, `:class` joined to the kit's."
+  [request {:keys [id label type value error hint required? attrs options inline? size before after floating? multiple? plaintext? invalid-message] :as opts}]
   (when (and multiple? (not= "select" type))
     (throw (ex-info "uikit-base: :multiple? is a select's; a file's or an email's own multiple goes in its attrs" {:type type})))
   (when plaintext?
@@ -464,7 +478,8 @@
             (or check? inline? floating?) (conj {:class (str/join " " (cond-> [] check? (conj "ui-field--check") inline? (conj "ui-field--inline")
                                                                           floating? (conj "ui-field--floating")))}))
           (into (remove nil? (cond check? [control label hint] floating? [control label hint] :else [label hint control])))
-          (conj (when error [:span.ui-field__error {:id error-id} (word request error)])))))))
+          (conj (when error [:span.ui-field__error {:id error-id} (word request error)]))
+          (cond-> (some? invalid-message) (conj (client-message request invalid-message))))))))
 
 (def ^:private notice-roles
   "A refusal is an alert, read out at once; an outcome or a note waits its turn."

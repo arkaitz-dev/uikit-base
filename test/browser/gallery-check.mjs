@@ -743,6 +743,86 @@ for (const [mode, init] of Object.entries(modes)) {
     if (s.errs.length) failed.push('errors');
     return { ...s, failed };
   }, s => s.failed.length === 0);
+  // N3g: a field's own message, shown by the stylesheet once the browser judges the field.
+  await check('field: its own message once the browser judges it — none at first, none for a server\'s refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one\'s after a blocked send beside a server\'s error, a radio group\'s and a wrapped control\'s too, each on a row of its own the field\'s width, and no control described by it', async () => {
+    // A danger ink of the page's own, so the message cannot pass in another token that happens to equal it.
+    const [q, errs, tok] = await checkPage({ 'danger-ink': 'rgb(180, 0, 150)' }); const s = {}; const failed = [];
+    const ids = ['im-text', 'im-notes', 'im-kind', 'im-agree', 'im-wifi', 'im-plan-0', 'im-price', 'im-bad', 'im-ok', 'im-mail'];
+    // Which messages have a box: display none leaves a colour to read but no box.
+    const boxed = () => q.evaluate((ids) => ids.filter(id => {
+      const m = document.getElementById(id).closest('.ui-field').querySelector(':scope > .ui-field__invalid');
+      return m && m.getClientRects().length > 0; }), ids);
+    const judged = (id) => q.evaluate((id) => document.getElementById(id).matches(':user-invalid'), id);
+    // The gallery's words in the page's language, which the browser negotiated.
+    const words = { en: ['Fill this in.', 'Saved.'], es: ['Rellena esto.', 'Guardado.'] };
+    try {
+      s.lang = await q.evaluate(() => document.documentElement.lang);
+      const [needed, saved] = words[s.lang] || ['?', '?'];
+      s.text = await q.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--ui-text)'; document.body.append(d);
+        const c = getComputedStyle(d).color.match(/[\d.]+/g).slice(0, 3).map(Number); d.remove(); return c; });
+      s.present = await q.evaluate(([ids, needed]) => ids.filter(id => {
+        const f = document.getElementById(id).closest('.ui-field'), m = f.querySelectorAll(':scope > .ui-field__invalid');
+        return m.length === 1 && m[0].textContent === needed && m[0] === f.lastElementChild; }), [ids, needed]);
+      s.needed = needed; s.saved = saved;
+      s.inForm = await q.evaluate(() => document.querySelectorAll('#g-im .ui-field__invalid').length);
+      s.load = { invalid: await q.evaluate(() => document.getElementById('im-text').matches(':invalid')), judged: await judged('im-text'),
+        refused: await q.evaluate(() => document.getElementById('im-bad').getAttribute('aria-invalid')), boxed: await boxed() };
+      // A person types and deletes, then leaves the field.
+      await q.locator('#im-text').click(); await q.keyboard.type('a'); await q.keyboard.press('Backspace'); await q.keyboard.press('Tab');
+      s.left = { judged: await judged('im-text'), boxed: await boxed(),
+        ink: await q.evaluate(() => getComputedStyle(document.querySelector('#im-text ~ .ui-field__invalid')).color.match(/[\d.]+/g).slice(0, 3).map(Number)) };
+      await q.locator('#im-text').click(); await q.keyboard.type('x'); await q.keyboard.press('Tab');
+      s.mended = { judged: await judged('im-text'), boxed: await boxed() };
+      // Not missing but mistyped: an address the person leaves malformed, in a field nobody requires.
+      await q.locator('#im-mail').click(); await q.keyboard.type('a'); await q.keyboard.press('Tab');
+      s.mistyped = { judged: await q.evaluate(() => { const e = document.getElementById('im-mail'); return e.matches(':user-invalid') && e.validity.typeMismatch && !e.required; }),
+        boxed: await boxed() };
+      const at = q.url(); await q.locator('#im-send').click();
+      s.send = { stayed: q.url() === at, judged: await Promise.all(['im-plan-0', 'im-wifi', 'im-kind', 'im-price'].map(judged)), boxed: await boxed() };
+      // Where each shown message sits: a row of its own, below everything else in its field, as
+      // wide as the field's content — not squeezed into a check's box column, not beside the radios.
+      s.place = await q.evaluate((ids) => Object.fromEntries(ids.map(id => {
+        const f = document.getElementById(id).closest('.ui-field'), m = f.querySelector(':scope > .ui-field__invalid');
+        if (!m || !m.getClientRects().length) return [id, null];
+        const c = getComputedStyle(f), fw = f.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), r = m.getBoundingClientRect();
+        const above = Math.max(...[...f.children].filter(e => e !== m && e.getClientRects().length).map(e => e.getBoundingClientRect().bottom));
+        return [id, { w: r.width, fw, below: r.top >= above - 0.5 }]; })), ids);
+      s.bothShown = await q.evaluate(() => document.getElementById('im-bad-error').getClientRects().length > 0);
+      // What each control is described by, as aria-describedby names it, and whether a message has an id to be named by.
+      s.describes = await q.evaluate((ids) => Object.fromEntries(ids.map(id => {
+        const c = document.getElementById(id), t = (c.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)
+          .map(r => document.getElementById(r)?.textContent ?? '').join(' ');
+        return [id, t + (c.getAttribute('aria-description') || '')]; })), ids);
+      s.ids = await q.evaluate(() => [...document.querySelectorAll('#g-im .ui-field__invalid')].filter(m => m.id).length);
+      s.errs = errs;
+    } finally { await q.close(); }
+    const same = (a, b) => a.join() === b.join();
+    // Witnesses: the fixtures, the ink told apart, and the browser's judgement at each step.
+    if (!words[s.lang]) failed.push('lang');
+    for (const id of ids) if (!s.present.includes(id)) failed.push('present:' + id);
+    if (s.inForm !== 10) failed.push('inForm');
+    if (!(cdist(tok['danger-ink'], tok.danger) > 108 && cdist(tok['danger-ink'], tok['danger-border']) > 108 && cdist(tok['danger-ink'], s.text) > 108)) failed.push('distinct');
+    if (!s.load.invalid || s.load.judged || s.load.refused !== 'true') failed.push('judged:load');
+    if (!s.left.judged) failed.push('judged:left');
+    if (s.mended.judged) failed.push('judged:mended');
+    if (!s.mistyped.judged) failed.push('judged:mistyped');
+    if (!s.send.stayed || !s.send.judged.every(Boolean)) failed.push('judged:send');
+    // The invariant: a message has a box iff its own field holds a control the browser judged invalid.
+    if (s.load.boxed.length) failed.push('load');
+    if (s.load.boxed.includes('im-bad') || s.send.boxed.includes('im-ok')) failed.push('refusedOrValid');
+    if (!same(s.left.boxed, ['im-text'])) failed.push('left');
+    if (!same(s.left.ink, tok['danger-ink'])) failed.push('ink');
+    if (s.mended.boxed.length) failed.push('mended');
+    if (!same(s.mistyped.boxed, ['im-mail'])) failed.push('mistyped');
+    if (!same(s.send.boxed, ['im-notes', 'im-kind', 'im-agree', 'im-wifi', 'im-plan-0', 'im-price', 'im-bad', 'im-mail'])) failed.push('send');
+    for (const [id, pl] of Object.entries(s.place)) if (pl && !(pl.below && Math.abs(pl.w - pl.fw) <= 1)) failed.push('place:' + id);
+    // A refused field the browser judged too shows the server's error beside its own message.
+    if (!s.bothShown) failed.push('both');
+    // Never a description: the refused one's description is its error alone, the positive control.
+    if (s.describes['im-bad'] !== s.saved || Object.values(s.describes).some(d => d.includes(s.needed)) || s.ids) failed.push('describes');
+    if (s.errs.length) failed.push('errors');
+    return { ...s, failed };
+  }, s => s.failed.length === 0);
   await check('plaintext: no ground and no edge at rest or hovered, its value in the kit\'s ink, level with the field above; a refused one keeps its danger edge', async () => {
     const look = async (sel) => p.evaluate((sel) => {
       const e = document.querySelector(sel), c = getComputedStyle(e), r = e.getBoundingClientRect();

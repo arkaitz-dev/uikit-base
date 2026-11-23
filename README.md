@@ -290,6 +290,13 @@ else wins, except what correctness needs, which no attribute changes:
   indeterminate checkbox is not checked, so there it looks off while it still sends its
   value — leave a switch's `indeterminate` alone. Under forced colours every mark, and
   the switch's knob, keeps the system's ink, and printing keeps their grounds.
+  `:invalid-message`, a word of your dictionary like `:error`, is shown under the control,
+  with no script, once the browser judges it: left invalid after the person touched it, or
+  a send it blocked. It is one message for every way the field can be invalid, since a
+  stylesheet cannot tell which constraint failed, so say what the field wants. It describes
+  no control — a description is read even while hidden — so a screen reader hears the
+  browser's own message instead. It is apart from `:error`: a refused field the person
+  leaves invalid again shows both.
 - `input-group` holds one control or several, which share its width, with one part or a
   sequence of them `:before` and `:after` — a vector is one part when it is Hiccup, its first
   a keyword. Its `:size` sizes every control, text and button in it alike, and a field with

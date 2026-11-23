@@ -811,6 +811,50 @@
            (radio {}))
         "a plain group")))
 
+(deftest a-field-says-in-the-hosts-words-what-the-browser-refused-and-describes-nothing-with-it
+  (let [M "<span class=\"ui-field__invalid\">tr::m/x:[]</span>"
+        f #(html (ui/field req (merge {:id "a" :label "A" :invalid-message :m/x} %)))]
+    (is (= (str "<div class=\"ui-field\"><label class=\"ui-field__label\" for=\"a\">A</label>"
+                "<input class=\"ui-input\" id=\"a\" name=\"a\" type=\"text\" />" M "</div>")
+           (f {}))
+        "text: last, translated, with no id, and the control neither described nor marked invalid by it")
+    (is (= (str "<div class=\"ui-field\"><label class=\"ui-field__label\" for=\"a\">A</label><span class=\"ui-field__hint\" id=\"a-hint\">H</span>"
+                "<input aria-describedby=\"a-error a-hint\" aria-invalid=\"true\" class=\"ui-input\" id=\"a\" name=\"a\" type=\"text\" />"
+                "<span class=\"ui-field__error\" id=\"a-error\">tr::e:[]</span><span class=\"ui-field__invalid\">tr::m/min:[3]</span></div>")
+           (f {:error :e :hint "H" :invalid-message [:m/min 3]}))
+        "after the server's error, with its arguments, and out of the description the error and the hint make")
+    (is (= (str "<div class=\"ui-field\"><label class=\"ui-field__label\" for=\"a\">A</label><textarea class=\"ui-input\" id=\"a\" name=\"a\"></textarea>" M "</div>")
+           (f {:type "textarea"}))
+        "textarea")
+    (is (= (str "<div class=\"ui-field\"><label class=\"ui-field__label\" for=\"a\">A</label><select class=\"ui-input\" id=\"a\" name=\"a\"><option value=\"k\">K</option></select>" M "</div>")
+           (f {:type "select" :options [["k" "K"]]}))
+        "select")
+    (is (= (str "<div class=\"ui-field ui-field--check\"><input class=\"ui-check\" id=\"a\" name=\"a\" type=\"checkbox\" value=\"on\" />"
+                "<label class=\"ui-field__label\" for=\"a\">A</label>" M "</div>")
+           (f {:type "checkbox"}))
+        "checkbox: after its label")
+    (is (= (str "<div class=\"ui-field ui-field--check\"><input class=\"ui-check ui-switch\" id=\"a\" name=\"a\" role=\"switch\" type=\"checkbox\" value=\"on\" />"
+                "<label class=\"ui-field__label\" for=\"a\">A</label>" M "</div>")
+           (f {:type "switch"}))
+        "switch")
+    (is (= (str "<fieldset class=\"ui-field ui-field--group\"><legend class=\"ui-field__label\">R</legend>"
+                (R 0 1 "One" "") (R 1 2 "Two" "") (R 2 3 "Three" "") M "</fieldset>")
+           (radio {:invalid-message :m/x}))
+        "a radio group: once, after its radios")
+    (is (= (str "<fieldset class=\"ui-field ui-field--group\"><legend class=\"ui-field__label\">R</legend>"
+                "<label class=\"ui-field__choice\"><input aria-describedby=\"r-error\" aria-invalid=\"true\" class=\"ui-check\" id=\"r-0\" name=\"r\" type=\"radio\" value=\"1\" />One</label>"
+                "<label class=\"ui-field__choice\"><input aria-describedby=\"r-error\" aria-invalid=\"true\" class=\"ui-check\" id=\"r-1\" name=\"r\" type=\"radio\" value=\"2\" />Two</label>"
+                "<label class=\"ui-field__choice\"><input aria-describedby=\"r-error\" aria-invalid=\"true\" class=\"ui-check\" id=\"r-2\" name=\"r\" type=\"radio\" value=\"3\" />Three</label>"
+                "<span class=\"ui-field__error\" id=\"r-error\">tr::e:[]</span>" M "</fieldset>")
+           (radio {:error :e :invalid-message :m/x}))
+        "a refused radio group: after its error, out of every radio's description")
+    (is (= "<div class=\"ui-field\"><label class=\"ui-field__label\" for=\"a\">A</label><input class=\"ui-input\" id=\"a\" name=\"a\" type=\"text\" /></div>"
+           (f {:invalid-message nil}))
+        "nil adds nothing")
+    (is (= [:div.ui-field [:label.ui-field__label {:for "a"} "A"] [:input {:type "text", :value nil, :id "a", :name "a", :class "ui-input"}] nil]
+           (ui/field req {:id "a" :label "A"}))
+        "absent, the Hiccup is the one a plain field always answered")))
+
 (deftest an-inline-radio-group-says-so-in-its-class-and-nowhere-else
   (let [w "aria-describedby=\"r-error r-hint\" aria-invalid=\"true\" "]
     (is (= (str "<fieldset class=\"ui-field ui-field--group ui-field--inline\"><legend class=\"ui-field__label\">R<span aria-hidden=\"true\" class=\"ui-field__req\">*</span></legend>"

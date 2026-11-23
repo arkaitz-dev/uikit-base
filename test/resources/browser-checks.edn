@@ -2,11 +2,11 @@
 ;; tree: the kit's behaviour no JVM test can see. browser_checks_test holds that every check
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
-{:checked "2026-11-22"
- :files {"kit.css" "2fa0a1e5acae7a9a44077daed505b3c1afdf358b204231093da96f51177f6733"
+{:checked "2026-11-23"
+ :files {"kit.css" "8cc0fa4f430521356ff37d143b580654aacf987d85bec44e5262ad2921d5e3a8"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "42fa1be04a61eb954bf85a6a23f057900adf6e350f8dd29a03b8ffaecc698274"
-         "gallery-check.mjs" "753644a0fec6421c4c2a9ba9f08c647a150364682f4d5efdf42808d973024206"
+         "gallery-check.mjs" "d1dfb23a2fbc3e2a040041a2aa4d565f571f49eb320e1566f7518a24022a52fe"
          "wb.css" "551519f3b5b3de5eb2cdf9487e111dfd3f1bdf7d3d22337ed82b2fd9ad090595"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -39,6 +39,7 @@
      "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
      "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
      "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
+     "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
      "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
@@ -109,6 +110,7 @@
      "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
      "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
      "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
+     "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
      "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
@@ -181,6 +183,7 @@
      "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
      "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
      "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
+     "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
      "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
@@ -251,6 +254,7 @@
      "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
      "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
      "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
+     "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
      "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
@@ -321,6 +325,7 @@
      "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
      "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
      "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
+     "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
      "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
      "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
      "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
