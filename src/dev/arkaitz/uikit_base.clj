@@ -406,7 +406,9 @@
   no script; one message for every way it can be invalid, since a stylesheet cannot tell
   which constraint failed. It is no description of the control, which a screen reader
   would read before anything went wrong: it hears the browser's own message instead. It
-  is apart from `error`, so a refused field touched invalid again shows both.
+  is apart from `error`, so a refused field touched invalid again shows both. A \"file\"
+  field's button is the kit's plain button inside the control, at its start; a \"color\"
+  field is a swatch as tall as a text control of its size.
   `attrs` go on the control, `:class` joined to the kit's."
   [request {:keys [id label type value error hint required? attrs options inline? size before after floating? multiple? plaintext? invalid-message] :as opts}]
   (when (and multiple? (not= "select" type))
@@ -423,7 +425,7 @@
   (when (and (or (some? before) (some? after)) (checks type))
     (throw (ex-info "uikit-base: an input-group holds a text control, a select or a file" {:type type})))
   (when floating?
-    (when (#{"file" "checkbox" "switch" "radio" "range"} type)
+    (when (#{"file" "color" "checkbox" "switch" "radio" "range"} type)
       (throw (ex-info "uikit-base: a floating label floats over a text control, a textarea or a select" {:type type})))
     (when (or (some? before) (some? after))
       (throw (ex-info "uikit-base: a floating label floats over its control alone, never an input-group" {})))

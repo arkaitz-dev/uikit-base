@@ -1067,7 +1067,7 @@
   (doseq [a [nil {} {:placeholder " "} {:placeholder nil}]]
     (is (= ["uikit-base: a floating label needs a placeholder: it floats when the placeholder is not shown" {:id "e"}]
            (refusal #(ui/field req {:id "e" :label "E" :floating? true :attrs a}))) (pr-str a)))
-  (doseq [t ["file" "checkbox" "switch" "radio" "range"]]
+  (doseq [t ["file" "checkbox" "switch" "radio" "range" "color"]]
     (is (= ["uikit-base: a floating label floats over a text control, a textarea or a select" {:type t}]
            (refusal #(ui/field req {:id "e" :label "E" :type t :floating? true :attrs {:placeholder "p"}}))) t))
   (is (= ["uikit-base: a floating label floats over its control alone, never an input-group" {}]

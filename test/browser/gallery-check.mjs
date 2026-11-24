@@ -529,8 +529,8 @@ for (const [mode, init] of Object.entries(modes)) {
   }, s => s.failed.length === 0);
   // N3f: the kit draws the checkbox and the radio, as it draws the switch. Read from pixels at
   // four device pixels to one, against tokens resolved apart from the kit's rules.
-  const checkPage = async (tokens = {}) => {
-    const q = await fresh(true, { deviceScaleFactor: 4 }); const errs = []; q.on('pageerror', e => errs.push(String(e)));
+  const checkPage = async (tokens = {}, opts = {}) => {
+    const q = await fresh(true, { deviceScaleFactor: 4, ...opts }); const errs = []; q.on('pageerror', e => errs.push(String(e)));
     await q.goto(url); await q.mouse.move(0, 0);
     await q.evaluate((tokens) => { for (const [t, v] of Object.entries(tokens)) document.documentElement.style.setProperty('--ui-' + t, v); }, tokens);
     const tok = await q.evaluate(() => {
@@ -820,6 +820,134 @@ for (const [mode, init] of Object.entries(modes)) {
     if (!s.bothShown) failed.push('both');
     // Never a description: the refused one's description is its error alone, the positive control.
     if (s.describes['im-bad'] !== s.saved || Object.values(s.describes).some(d => d.includes(s.needed)) || s.ids) failed.push('describes');
+    if (s.errs.length) failed.push('errors');
+    return { ...s, failed };
+  }, s => s.failed.length === 0);
+  // N3h: a file's button and a colour's swatch, read from pixels at four device pixels to one.
+  await check('file and colour: a file\'s button flush with its control\'s edges at its start — the end under rtl — at every size, its corners clipped, a line at its end, hovered on its own ground and disabled with the control; a colour a 3rem swatch as tall as a text control of its size, the colour filling it inside its padding, rounded, and faded when disabled', async () => {
+    // The button's ground and its hover ground get colours of the page's own, which nothing
+    // else on a control paints, so a run of them is the button and nothing else.
+    const yellow = [255, 200, 0], cyan = [0, 200, 255], value = [47, 111, 79];
+    // Read at rest with reduced motion: the token change would start the button's ground
+    // transition, which no screenshot fast-forwards on a pseudo-element (measured in both
+    // engines), and the kit stops it there. The hover is read with motion, below.
+    const [q, errs] = await checkPage({ 'surface-alt': 'rgb(255, 200, 0)', 'surface-hover': 'rgb(0, 200, 255)' }, { reducedMotion: 'reduce' }); const s = {}; const failed = [];
+    // The toasts sit fixed over the page's inline end, over the rtl control's button.
+    await q.evaluate(() => document.querySelectorAll('.ui-toast').forEach(t => t.remove()));
+    const box = (img, c) => { let x0 = img.w, x1 = -1, y0 = img.h, y1 = -1, n = 0;
+      for (let y = img.y0; y <= img.y1; y++) for (let x = img.x0; x <= img.x1; x++) if (closeTo(pxAt(img, x, y), c)) { n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      return { n, x0, x1, y0, y1 }; };
+    try {
+      s.tok = await q.evaluate(() => { const probe = (p, v) => { const d = document.createElement('div'); d.style.setProperty(p, v); document.body.append(d);
+          const c = getComputedStyle(d)[p]; d.remove(); return p === 'opacity' ? Number(c) : c.match(/[\d.]+/g).slice(0, 3).map(Number); };
+        return { strong: probe('color', 'var(--ui-border-strong)'), disabledBg: probe('color', 'var(--ui-disabled-bg)'), surface: probe('color', 'var(--ui-surface)'),
+          alpha: probe('opacity', 'var(--ui-opacity-disabled)') }; });
+      // The button's inline padding at each size, in CSS px, read apart from the kit's rules.
+      s.pad = await q.evaluate(() => Object.fromEntries(['sm', 'md', 'lg'].map(k => { const d = document.createElement('div');
+        d.style.paddingLeft = `var(--ui-spacing-${k})`; document.body.append(d); const v = parseFloat(getComputedStyle(d).paddingLeft); d.remove(); return [k, v]; })));
+      s.heights = await q.evaluate(() => Object.fromEntries([['upload', 'name'], ['uploadsm', 'small'], ['uploadlg', 'large'], ['tint', 'name'], ['tintsm', 'small'], ['tintlg', 'large']]
+        .map(([c, t]) => [c, [document.getElementById(c).getBoundingClientRect().height, document.getElementById(t).getBoundingClientRect().height]])));
+      s.widths = await q.evaluate(() => ['tint', 'tintsm', 'tintlg', 'tintgroup'].map(id => document.getElementById(id).getBoundingClientRect().width));
+      s.file = {};
+      const run = (img, x, y, dx, dy, c) => { let n = 0; while (x >= 0 && y >= 0 && x < img.w && y < img.h && closeTo(pxAt(img, x, y), c)) { n++; x += dx; y += dy; } return n; };
+      const near1 = (img, x, y, d, dx, dy, c) => { for (let k = -d; k <= d; k++) if (closeTo(pxAt(img, x + k * dx, y + k * dy), c)) return [x + k * dx, y + k * dy]; return null; };
+      // The fields carry their size on the control, the bare groups on the group alone. In a group
+      // the control's corners are square, so only a field on its own is read for a clipped corner.
+      for (const [id, size, rtl, alone] of [['upload', 'md', false, true], ['uploadsm', 'sm', false, true], ['uploadlg', 'lg', false, true], ['uploadrtl', 'md', true, true],
+                                            ['upgroup', 'md', false, false], ['upgroupsm', 'sm', false, false], ['upgrouplg', 'lg', false, false],
+                                            ['uprawsm', 'sm', false, false], ['uprawlg', 'lg', false, false]]) {
+        // Cut on whole CSS pixels around the control, so where its box falls in the image is known;
+        // everything is then read from the control's own border lines, not from the crop's edge,
+        // which in a group holds the neighbouring text on the button's ground.
+        // Centred, so the cut stays inside the viewport a page screenshot is limited to.
+        const el = q.locator('#' + id); await el.evaluate(e => e.scrollIntoView({ block: 'center' })); const r = await el.boundingBox();
+        const ox = Math.floor(r.x) - 3, oy = Math.floor(r.y) - 3;
+        const img = pixels(await q.screenshot({ clip: { x: ox, y: oy, width: Math.ceil(r.width) + 6, height: Math.ceil(r.height) + 6 } }));
+        const xs = Math.round((r.x - ox) * 4), xe = Math.round((r.x + r.width - ox) * 4) - 1, ys = Math.round((r.y - oy) * 4), ye = Math.round((r.y + r.height - oy) * 4) - 1;
+        const dir = rtl ? -1 : 1, ym = Math.round((ys + ye) / 2), f = { size, alone, rtl, want: s.pad[size] * 4 };
+        // Witness: the button's ground settled, read inside the control's own box only, since in a
+        // group the neighbouring text paints that ground too.
+        f.settled = box(Object.assign(img, { x0: xs + 5, x1: xe - 5, y0: ys + 5, y1: ye - 5 }), yellow).n > 0;
+        // The control's start border where its box begins, then the first column inside it.
+        const e = near1(img, rtl ? xe : xs, ym, 2, dir, 0, s.tok.strong);
+        f.edge = e ? run(img, e[0], ym, dir, 0, s.tok.strong) : 0;
+        const b0 = e ? e[0] + f.edge * dir : null;
+        if (b0 !== null) {
+          f.inline = closeTo(pxAt(img, b0, ym), yellow);
+          // Top and bottom against the control's own lines, 8 CSS px into the button: past the
+          // control's 6px corner radius, where its edge is straight.
+          const bx = b0 + 32 * dir, t = near1(img, bx, ys, 2, 0, 1, s.tok.strong), u = near1(img, bx, ye, 2, 0, -1, s.tok.strong);
+          const tEnd = t ? t[1] + run(img, bx, t[1], 0, 1, s.tok.strong) : null, uTop = u ? u[1] - run(img, bx, u[1], 0, -1, s.tok.strong) : null;
+          // Within half a CSS pixel, the policy the heights hold to: WebKit's large file control
+          // stands 0.39px taller than its button, which leaves that sliver at its top.
+          const within = (y, dy) => [0, 1, 2].some(k => closeTo(pxAt(img, bx, y + k * dy), yellow));
+          f.top = tEnd !== null && within(tEnd, 1);
+          f.bottom = uTop !== null && within(uTop, -1);
+          // The separator: the button's ground along a row of its top padding, from where the
+          // control's edge is straight, then the line.
+          const rowT = tEnd === null ? ym : tEnd + 4, ground = 32 + run(img, bx, rowT, dir, 0, yellow);
+          f.line = pxAt(img, b0 + (ground + 1) * dir, rowT);
+          // Where the button's words begin, from its first column, in the middle rows: its inline
+          // padding, unless a margin that cancels more than the control's padding clipped part of it.
+          const band = Math.round((ye - ys) / 8); f.text = null;
+          for (let k = 0; k < ground && f.text === null; k++) for (let y = ym - band; y <= ym + band; y++) if (cdist(pxAt(img, b0 + k * dir, y), yellow) > 3 * 60 ** 2) { f.text = k; break; }
+        }
+        f.corner = pxAt(img, (rtl ? xe : xs) + 5 * dir, ys + 5);
+        s.file[id] = f;
+      }
+      await q.emulateMedia({ reducedMotion: 'no-preference' });
+      await q.locator('#upload').hover({ position: { x: 12, y: 12 } });
+      s.hovered = await q.evaluate(() => document.getElementById('upload').matches(':hover'));
+      // Chromium's screenshot does not fast-forward a pseudo-element's transition: read until it
+      // ends, within a bound far past the kit's duration, and keep the last reading either way.
+      for (let i = 0; i < 20; i++) { const hov = await shotOf(q, '#upload'); s.hover = { cyan: box(hov, cyan).n, yellow: box(hov, yellow).n, reads: i + 1 };
+        if (s.hover.cyan > 400) break; await q.waitForTimeout(100); }
+      await q.mouse.move(0, 0);
+      const off = await shotOf(q, '#uploadoff'), row = off.y0 + 8; let line = 0;
+      for (let x = off.x0 + 8; x <= off.x1 - 8; x++) if (closeTo(pxAt(off, x, row), s.tok.strong)) line++;
+      s.off = { yellow: box(off, yellow).n, ground: pxAt(off, off.x0 + 10, row), line };
+      s.swatch = {};
+      for (const id of ['tint', 'tintsm', 'tintlg']) {
+        const img = await shotOf(q, '#' + id), b = box(img, value), pad = await q.evaluate((id) => parseFloat(getComputedStyle(document.getElementById(id)).paddingTop), id);
+        s.swatch[id] = { found: b.n > 0, inset: [b.x0 - img.x0, img.x1 - b.x1, b.y0 - img.y0, img.y1 - b.y1], want: (1 + pad) * 4,
+          centre: pxAt(img, (img.x0 + img.x1) / 2, (img.y0 + img.y1) / 2), corner: b.n > 0 ? pxAt(img, b.x0, b.y0) : null };
+      }
+      const toff = await shotOf(q, '#tintoff');
+      s.faded = { centre: pxAt(toff, (toff.x0 + toff.x1) / 2, (toff.y0 + toff.y1) / 2),
+        want: value.map((v, i) => Math.round(s.tok.alpha * v + (1 - s.tok.alpha) * s.tok.disabledBg[i])) };
+      s.errs = errs;
+    } finally { await q.close(); }
+    const near = (a, b) => Math.abs(a - b) <= 2;
+    // Witnesses: the colours told apart, the hover reached, a fade that shows.
+    if (!(cdist(yellow, s.tok.surface) > 108 && cdist(s.tok.strong, yellow) > 108 && cdist(s.tok.strong, s.tok.surface) > 108)) failed.push('distinct');
+    if (!s.hovered) failed.push('hovered');
+    if (!(s.tok.alpha < 1 && cdist(s.faded.want, value) > 108)) failed.push('fadeShows');
+    // Height: WebKit floors a text control's line box and not a file's, measured 0.39px apart at lg; half a pixel is the policy.
+    for (const [id, [a, t]] of Object.entries(s.heights)) if (!(Math.abs(a - t) < 0.5)) failed.push('height:' + id);
+    if (!s.widths.every(w => w === 48)) failed.push('width');
+    for (const [id, f] of Object.entries(s.file)) {
+      // Witnesses first: the ground settled, and the control's own 1px start line found where its
+      // box begins (four device pixels, one either side for the grid's snapping).
+      if (!f.settled) { failed.push('settled:' + id); continue; }
+      if (!(f.edge >= 3 && f.edge <= 5)) { failed.push(`edge:${id} (the start line ${f.edge} device px wide, 4 expected)`); continue; }
+      for (const side of ['inline', 'top', 'bottom']) if (!f[side]) failed.push(`flush-${side}:${id}`);
+      // A glyph starts after its pen position by its side bearing: measured 1 to 4 device pixels here.
+      if (!(f.text !== null && f.text - f.want >= -1 && f.text - f.want <= 8)) failed.push('padding:' + id);
+      if (!closeTo(f.line, s.tok.strong)) failed.push('line:' + id);
+      if (f.alone && closeTo(f.corner, yellow)) failed.push('corner:' + id);
+    }
+    if (!(s.hover.cyan > 400 && s.hover.yellow === 0)) failed.push(`hover (${s.hover.reads} reads, ${s.hover.cyan} cyan, ${s.hover.yellow} yellow)`);
+    if (s.off.yellow !== 0) failed.push('disabled-live-ground');
+    if (!closeTo(s.off.ground, s.tok.disabledBg)) failed.push('disabled-ground');
+    if (!(s.off.line >= 3)) failed.push('disabled-line');
+    for (const [id, w] of Object.entries(s.swatch)) {
+      // Witness: a swatch of the value is there to be measured at all.
+      if (!w.found) { failed.push('swatch:' + id); continue; }
+      if (!w.inset.every(i => near(i, w.want))) failed.push('fills:' + id);
+      if (!closeTo(w.centre, value)) failed.push('value:' + id);
+      if (closeTo(w.corner, value)) failed.push('rounded:' + id);
+    }
+    if (!closeTo(s.faded.centre, s.faded.want)) failed.push('faded');
     if (s.errs.length) failed.push('errors');
     return { ...s, failed };
   }, s => s.failed.length === 0);

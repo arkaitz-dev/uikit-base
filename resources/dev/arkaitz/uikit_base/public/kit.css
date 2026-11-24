@@ -185,6 +185,42 @@
     /* Forced colours drop a gradient, which would leave no arrow: the native one comes back
      * there, where the engines that force colours honour a select's padding. */
     @media (forced-colors: active) { select.ui-input:not([multiple]):not([size]) { appearance: auto; } }
+    /* A file's button is the kit's plain button inside the control, at its start: its margins
+     * cancel the control's padding at each size, so it meets the edges, and the control clips
+     * its corners to its own radius. Its words are the browser's, which no stylesheet changes.
+     * Chromium will not shrink one below its button and its words together, which at a phone's
+     * width pushed the page sideways (measured at 320px: a 485px column). */
+    .ui-input[type="file"] { overflow: hidden; min-inline-size: 0; }
+    .ui-input::file-selector-button {
+      margin-block: calc(-1 * var(--ui-spacing-sm)); margin-inline: calc(-1 * var(--ui-spacing-sm)) var(--ui-spacing-sm);
+      padding: var(--ui-spacing-sm) var(--ui-spacing-md); font: inherit; color: var(--ui-on-surface-alt); background: var(--ui-surface-alt);
+      border: 0; border-inline-end: 1px solid var(--ui-border-strong); border-radius: 0; cursor: pointer;
+      transition: background-color var(--ui-duration-normal);
+    }
+    .ui-input:enabled::file-selector-button:hover { color: var(--ui-on-surface); background: var(--ui-surface-hover); }
+    .ui-input:disabled::file-selector-button { color: var(--ui-disabled-fg); background: var(--ui-disabled-bg); cursor: not-allowed; }
+    :is(.ui-input--sm, .ui-input-group--sm > .ui-input)::file-selector-button {
+      margin-block: calc(-1 * var(--ui-spacing-xs)); margin-inline: calc(-1 * var(--ui-spacing-xs)) var(--ui-spacing-xs); padding: var(--ui-spacing-xs) var(--ui-spacing-sm);
+    }
+    :is(.ui-input--lg, .ui-input-group--lg > .ui-input)::file-selector-button {
+      margin-block: calc(-1 * var(--ui-spacing-md)); margin-inline: calc(-1 * var(--ui-spacing-md)) var(--ui-spacing-md); padding: var(--ui-spacing-md) var(--ui-spacing-lg);
+    }
+    /* A colour is a swatch as tall as a text control of its size, the colour filling it. An
+     * engine's swatch pseudo-element is unknown to the other, so each has a rule of its own. */
+    .ui-input[type="color"] { inline-size: 3rem; block-size: calc(1.25em + 2 * var(--ui-spacing-sm) + 2px); padding: var(--ui-spacing-xs); cursor: pointer; }
+    :is(.ui-input--sm, .ui-input-group--sm > .ui-input)[type="color"] { block-size: calc(1.25em + 2 * var(--ui-spacing-xs) + 2px); padding: var(--ui-spacing-xxs); }
+    :is(.ui-input--lg, .ui-input-group--lg > .ui-input)[type="color"] { block-size: calc(1.25em + 2 * var(--ui-spacing-md) + 2px); }
+    /* In a group too: a group shares its width among its controls, and a swatch stretched across
+     * it would read as a bar of colour, not a choice of one. */
+    .ui-input-group > .ui-input[type="color"] { flex: 0 0 auto; inline-size: 3rem; }
+    .ui-input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    .ui-input[type="color"]::-webkit-color-swatch { border: 0; border-radius: var(--ui-radius-sm); }
+    .ui-input[type="color"]::-moz-color-swatch { border: 0; border-radius: var(--ui-radius-sm); }
+    /* A disabled swatch fades as a disabled check does: its colour is the person's, which no
+     * disabled token can stand for, and at full strength it would read as one to pick. */
+    .ui-input[type="color"]:disabled { cursor: not-allowed; }
+    .ui-input[type="color"]:disabled::-webkit-color-swatch { opacity: var(--ui-opacity-disabled); }
+    .ui-input[type="color"]:disabled::-moz-color-swatch { opacity: var(--ui-opacity-disabled); }
     .ui-field__error, .ui-field__invalid { color: var(--ui-danger-ink); font-size: var(--ui-font-size-sm); }
     .ui-field:not(:has(:user-invalid)) > .ui-field__invalid { display: none; }
     .ui-field__hint { color: var(--ui-text-muted); font-size: var(--ui-font-size-sm); }
@@ -943,7 +979,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       .ui-btn, .ui-switch::before, .ui-field--floating > .ui-field__label, .ui-dialog,
-      .ui-dropdown__menu, .ui-popover, .ui-tooltip, .ui-toast { transition: none; }
+      .ui-dropdown__menu, .ui-popover, .ui-tooltip, .ui-toast, .ui-input::file-selector-button { transition: none; }
       .ui-navbar .ui-navbar__items > li > a, .ui-navbar .ui-navbar__items > li > .ui-dropdown > .ui-btn, .ui-navbar .ui-navbar__items > li > a::after, .ui-dropdown > .ui-btn::before { transition: none; }
       .ui-carousel__rotate { display: none; }
       .ui-progress--animated::-webkit-progress-value { animation: none; }

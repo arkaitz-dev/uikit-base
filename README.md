@@ -296,7 +296,10 @@ else wins, except what correctness needs, which no attribute changes:
   stylesheet cannot tell which constraint failed, so say what the field wants. It describes
   no control — a description is read even while hidden — so a screen reader hears the
   browser's own message instead. It is apart from `:error`: a refused field the person
-  leaves invalid again shows both.
+  leaves invalid again shows both. A `"file"` field's button is the kit's plain button,
+  inside the control at its start and flush with its edges at every `:size`, its words the
+  browser's; a `"color"` field is a 3rem swatch as tall as a text control of its size, faded
+  when disabled.
 - `input-group` holds one control or several, which share its width, with one part or a
   sequence of them `:before` and `:after` — a vector is one part when it is Hiccup, its first
   a keyword. Its `:size` sizes every control, text and button in it alike, and a field with
