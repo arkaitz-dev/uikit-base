@@ -125,7 +125,11 @@
     [:p.ui-position-relative "Inbox" (ui/badge :danger {:corner? true :label "new"} 9)]
     (ui/progress {:value 0.4 :label "Upload"}) (ui/progress {:label "Working" :striped? true :animated? true})
     (ui/meter {:value 7 :max 10 :low 3 :high 8 :optimum 10 :label "Places taken"})
-    (ui/spinner r) (ui/placeholder r {:lines 2})]
+    (ui/spinner r) (ui/placeholder r {:lines 2 :id "g-ph"})
+    [:p (ui/spinner r {:size :sm :id "g-spin-sm"}) " " (ui/spinner r {:size :lg :id "g-spin-lg"}) " "
+     (ui/spinner r {:grow? true :id "g-grow"}) " " (ui/spinner r {:grow? true :size :lg :id "g-grow-lg"})]
+    (ui/placeholder r {:widths [100 50 100] :id "g-ph-w"})
+    (ui/placeholder r {:size :xs :id "g-ph-xs"}) (ui/placeholder r {:size :sm :id "g-ph-sm"}) (ui/placeholder r {:size :lg :id "g-ph-lg"})]
    ["lists"
     (ui/list-group {:items [["/" "Home"] ["/l" "List" {:id "g-row-list" :data-row "list"}] [nil "Plain"]] :current "/"})
     (ui/rows (ui/row "A row") (ui/row "Another"))

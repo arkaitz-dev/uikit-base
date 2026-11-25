@@ -484,12 +484,25 @@
       border-radius: var(--ui-radius-full); animation: ui-spin 0.75s linear infinite;
     }
     @keyframes ui-spin { to { transform: rotate(1turn); } }
+    .ui-spinner--sm { inline-size: 1rem; block-size: 1rem; border-width: 0.15em; }
+    .ui-spinner--lg { inline-size: 2.5rem; block-size: 2.5rem; border-width: 0.25em; }
+    /* The dot is whole between its frames, so a reader who stopped the motion sees it. */
+    .ui-spinner--grow { border: 0; background-color: var(--ui-primary-border); animation: ui-grow 0.75s linear infinite; }
+    @keyframes ui-grow { 0% { transform: scale(0); } 50% { opacity: 1; transform: none; } 100% { opacity: 0; } }
     .ui-placeholders { position: relative; display: grid; gap: var(--ui-spacing-xs); }
     .ui-placeholder {
       display: block; block-size: 1em; border-radius: var(--ui-radius-sm); background-color: var(--ui-border);
       animation: ui-glow 2s ease-in-out infinite;
     }
     .ui-placeholder:last-child { inline-size: 60%; }
+    /* Each width is written twice so it wins over the last bar's shorter one. */
+    .ui-placeholder--w25, .ui-placeholder--w25:last-child { inline-size: 25%; }
+    .ui-placeholder--w50, .ui-placeholder--w50:last-child { inline-size: 50%; }
+    .ui-placeholder--w75, .ui-placeholder--w75:last-child { inline-size: 75%; }
+    .ui-placeholder--w100, .ui-placeholder--w100:last-child { inline-size: 100%; }
+    .ui-placeholders--xs > .ui-placeholder { block-size: 0.6em; }
+    .ui-placeholders--sm > .ui-placeholder { block-size: 0.8em; }
+    .ui-placeholders--lg > .ui-placeholder { block-size: 1.2em; }
     @keyframes ui-glow { 50% { opacity: var(--ui-opacity-muted); } }
 
     /* Empty states, description lists, page headings. */

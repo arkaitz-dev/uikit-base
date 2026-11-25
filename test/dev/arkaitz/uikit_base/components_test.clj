@@ -323,6 +323,8 @@
                             (ui/badge :info {:corner? true} "1")
                             (ui/progress {:label "p" :animated? true}) (ui/meter {:label "m" :value 1})
                             (ui/spinner req) (ui/placeholder req)
+                            (ui/spinner req {:grow? true :size :sm}) (ui/spinner req {:size :lg})
+                            (ui/placeholder req {:widths [25 50 75 100] :size :xs}) (ui/placeholder req {:size :sm}) (ui/placeholder req {:size :lg})
                             (ui/list-group {:items [["/a" "A"] [nil "B"]] :flush? true})
                             (ui/table {:rows [["a"]] :striped? true :hover? true :bordered? true :compact? true})
                             (ui/pager req {:pages [["/a" 1]] :size :sm}) (ui/pager req {:next "/a" :size :lg})
@@ -333,7 +335,7 @@
                             (ui/collapse {:summary "s"} "b") (ui/accordion {:items [["a" "b"]]})
                             (ui/scroller {:label "s"} "a")))
         classes (set (mapcat #(str/split % #" ") (map second (re-seq #"class=\"([^\"]*)\"" markup))))]
-    (is (= 115 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two — a count measured once: " (sort classes)))
+    (is (= 125 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two; N5a's grown and two sized spinners, four bar widths and three bar heights — a count measured once: " (sort classes)))
     (is (= [] (remove #(re-find (re-pattern (str "(?m)(^\\s*|[,{}]\\s*)\\." % "\\s*[,{>]")) kit) classes))
         "each is the whole selector of a rule of kit.css: a class the kit does not style is a component nobody styled")))
 
@@ -1191,6 +1193,29 @@
   (is (str/includes? (html (ui/placeholder {:wb/tr (tr-for :es)})) "<span class=\"ui-sr-only\">Cargando…</span>"))
   (doseq [n [0 -1 1.5 "2" nil]]
     (is (= ["uikit-base: a placeholder's :lines is a whole number from 1" {:lines n}] (refusal #(ui/placeholder {} {:lines n}))) (pr-str n))))
+
+;; N5a: what a spinner and a placeholder take, each a class, never an attribute.
+(deftest a-spinner-grows-and-sizes-and-a-placeholder-sets-its-bars-widths-and-height
+  (is (= "<span class=\"ui-spinner ui-spinner--grow ui-spinner--lg\" role=\"status\"><span class=\"ui-sr-only\">Loading…</span></span>"
+         (html (ui/spinner {} {:grow? true :size :lg}))))
+  (is (= "<span class=\"ui-spinner ui-spinner--sm\" role=\"status\"><span class=\"ui-sr-only\">Loading…</span></span>"
+         (html (ui/spinner {} {:size :sm}))))
+  (is (= (html (ui/spinner {})) (html (ui/spinner {} {:grow? false}))) "not grown is the ring")
+  (doseq [v [:xs :md "sm"]]
+    (is (= ["uikit-base: a spinner's :size is :sm or :lg" {:size v}] (refusal #(ui/spinner {} {:size v}))) (pr-str v)))
+  (is (= (str "<div aria-busy=\"true\" class=\"ui-placeholders ui-placeholders--xs\"><span class=\"ui-sr-only\">Loading…</span>"
+              "<span aria-hidden=\"true\" class=\"ui-placeholder ui-placeholder--w100\"></span>"
+              "<span aria-hidden=\"true\" class=\"ui-placeholder ui-placeholder--w25\"></span></div>")
+         (html (ui/placeholder {} {:widths [100 25] :size :xs})))
+      "a bar per width, in their order, and their number is the widths'")
+  (is (= 2 (count (re-seq #"ui-placeholder--w" (html (ui/placeholder {} {:lines 2 :widths [50 75]}))))) "lines beside widths, the same number")
+  (doseq [w [[] [60] [25 nil] #{25} 25 "25"]]
+    (is (= ["uikit-base: a placeholder's :widths are one or more of 25, 50, 75 and 100" {:widths w}]
+           (refusal #(ui/placeholder {} {:widths w}))) (pr-str w)))
+  (is (= ["uikit-base: a placeholder's :lines is the number of its :widths" {:lines 3 :widths [25 50]}]
+         (refusal #(ui/placeholder {} {:lines 3 :widths [25 50]}))))
+  (doseq [v [:md :xl "sm"]]
+    (is (= ["uikit-base: a placeholder's :size is :xs, :sm or :lg" {:size v}] (refusal #(ui/placeholder {} {:size v}))) (pr-str v))))
 
 ;; --- K12: lists, tables, navigation -----------------------------------------------------
 

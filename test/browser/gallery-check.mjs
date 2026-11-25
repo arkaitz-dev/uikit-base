@@ -463,6 +463,66 @@ for (const [mode, init] of Object.entries(modes)) {
     await c.locator('.ui-carousel__next').click(); await c.locator('.ui-carousel__next').click(); await p.waitForTimeout(1300);
     return { shown, before, stopped, from, n, to: (await at())[0] };
   }, s => s.shown && s.before && s.stopped && s.to === (s.from + 2) % s.n);
+  await check('spinner and placeholder: a bar takes its width over the last bar\'s shorter one and its size\'s height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped', async () => {
+    const failed = [];
+    // LayoutUnit is 1/64 px in both engines: a width or a height is exact to that.
+    const near = (a, b) => Math.abs(a - b) <= 1 / 64;
+    const ph = await p.evaluate(() => Object.fromEntries(['g-ph', 'g-ph-w', 'g-ph-xs', 'g-ph-sm', 'g-ph-lg'].map(id => {
+      const e = document.getElementById(id);
+      return [id, { w: e ? e.getBoundingClientRect().width : 0, em: e ? parseFloat(getComputedStyle(e).fontSize) : 0,
+        bars: e ? [...e.querySelectorAll('.ui-placeholder')].map(b => { const r = b.getBoundingClientRect(); return [r.width, r.height]; }) : [] }];
+    })));
+    const want = { 'g-ph': [[1, 1], [0.6, 1]], 'g-ph-w': [[1, 1], [0.5, 1], [1, 1]],
+      'g-ph-xs': [[1, 0.6], [1, 0.6], [0.6, 0.6]], 'g-ph-sm': [[1, 0.8], [1, 0.8], [0.6, 0.8]], 'g-ph-lg': [[1, 1.2], [1, 1.2], [0.6, 1.2]] };
+    for (const [id, bars] of Object.entries(want)) {
+      const got = ph[id];
+      if (got.w === 0 || got.bars.length !== bars.length) { failed.push(`${id}:found (${got.bars.length} bars, ${got.w}px)`); continue; }
+      bars.forEach(([fw, fh], i) => {
+        const [w, h] = got.bars[i];
+        if (!near(w, fw * got.w)) failed.push(`${id}:bar${i}:width (${w}, ${fw * got.w} wanted)`);
+        if (!near(h, fh * got.em)) failed.push(`${id}:bar${i}:height (${h}, ${fh * got.em} wanted)`);
+      });
+    }
+    const spin = async (q) => q.evaluate(() => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      return Object.fromEntries(['g-spin-sm', 'g-spin-lg', 'g-grow', 'g-grow-lg'].map(id => {
+        const e = document.getElementById(id); if (!e) return [id, null];
+        // The layout box: a bounding rectangle is the turned ring's or the swelling dot's.
+        const c = getComputedStyle(e);
+        return [id, { size: [e.offsetWidth / rem, e.offsetHeight / rem], anim: c.animationName, opacity: c.opacity, transform: c.transform, border: c.borderTopWidth }];
+      }));
+    });
+    const sizes = { 'g-spin-sm': 1, 'g-spin-lg': 2.5, 'g-grow': 1.5, 'g-grow-lg': 2.5 };
+    const moving = await spin(p);
+    for (const [id, rem] of Object.entries(sizes)) {
+      const s = moving[id]; if (!s) { failed.push(id + ':found'); continue; }
+      if (!(near(s.size[0], rem) && near(s.size[1], rem))) failed.push(`${id}:size (${s.size})`);
+    }
+    // The control: where motion was not stopped, the dot runs its own frames, from nothing to whole.
+    for (const id of ['g-grow', 'g-grow-lg']) {
+      const s = moving[id]; if (!s) continue;
+      if (s.anim !== 'ui-grow' || s.border !== '0px') failed.push(`${id}:moving (${s.anim}, ${s.border})`);
+    }
+    const frames = await p.evaluate(() => {
+      const a = document.getElementById('g-grow')?.getAnimations()[0]; if (!a) return null;
+      a.pause(); const e = document.getElementById('g-grow'), at = (t) => { a.currentTime = t; const c = getComputedStyle(e); return [c.transform, c.opacity]; };
+      const r = { start: at(0), half: at(375) }; a.play(); return r;
+    });
+    if (!frames || frames.start[0] !== 'matrix(0, 0, 0, 0, 0, 0)' || frames.half[0] !== 'none' || frames.half[1] !== '1') failed.push(`frames (${JSON.stringify(frames)})`);
+    const q = await fresh(true, { reducedMotion: 'reduce' }); await q.goto(url);
+    const still = await spin(q);
+    const fill = await q.evaluate(() => { const d = document.createElement('div'); d.style.setProperty('background-color', 'var(--ui-primary-border)'); document.body.append(d);
+      const c = getComputedStyle(d).backgroundColor.match(/\d+/g).slice(0, 3).join(','); d.remove(); return c; });
+    for (const id of ['g-grow', 'g-grow-lg']) {
+      const s = still[id]; if (!s) { failed.push(id + ':still:found'); continue; }
+      if (s.anim !== 'none' || s.opacity !== '1' || s.transform !== 'none') failed.push(`${id}:still (${s.anim}, ${s.opacity}, ${s.transform})`);
+      const el = q.locator('#' + id); await el.scrollIntoViewIfNeeded();
+      const img = pixels(await el.screenshot()), mid = img.at(Math.floor(img.w / 2), Math.floor(img.h / 2));
+      if (mid !== fill) failed.push(`${id}:still:painted (${mid}, ${fill} wanted)`);
+    }
+    await q.close();
+    return { failed };
+  }, s => s.failed.length === 0);
   await check('toasts: the timed one goes after its time, the x removes the other', async () => {
     await p.mouse.move(5, 5); await p.waitForTimeout(8500);
     const timed = await p.locator('.ui-toast[data-timeout-ms]').count();

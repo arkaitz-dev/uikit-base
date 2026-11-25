@@ -914,25 +914,47 @@
 (defn spinner
   "`(spinner request opts?)` → a turning ring that says something is loading: a `status`
   whose text, the kit's word `:uikit-base/loading` in the reader's language or `:label`,
-  a screen reader reads and the eye does not. It stops turning where the reader asked for
-  reduced motion. The rest of `opts` are its attributes; its role is its own."
+  a screen reader reads and the eye does not. `:grow? true` draws a dot that swells and
+  fades instead of a ring; `:size`, `:sm` or `:lg`, sizes either. It stops where the
+  reader asked for reduced motion, the dot shown whole. The rest of `opts` are its
+  attributes; its role is its own."
   [request & [opts]]
-  [:span (with-attrs {:class "ui-spinner" :role "status"} (dissoc opts :label) [:role])
-   [:span.ui-sr-only (kit-word request (:label opts) :uikit-base/loading)]])
+  (let [{:keys [grow? size]} opts]
+    (when-not (or (nil? size) (sizes size))
+      (throw (ex-info "uikit-base: a spinner's :size is :sm or :lg" {:size size})))
+    [:span (with-attrs {:class (cond-> "ui-spinner" grow? (str " ui-spinner--grow") size (str " ui-spinner--" (name size))) :role "status"}
+                       (dissoc opts :label :grow? :size) [:role])
+     [:span.ui-sr-only (kit-word request (:label opts) :uikit-base/loading)]]))
+
+(def ^:private placeholder-widths #{25 50 75 100})
+(def ^:private placeholder-sizes #{:xs :sm :lg})
 
 (defn placeholder
   "`(placeholder request opts?)` → what stands in for content still loading: `:lines`
   bars (three unless given), hidden from a screen reader, in a container that is
   `aria-busy` and says the kit's word `:uikit-base/loading` (or `:label`) to it instead.
-  The bars glow, except where the reader asked for reduced motion. The rest of `opts` are
-  the container's attributes; that it is busy is its own."
+  The last bar is shorter, unless `:widths` — 25, 50, 75 or 100, a percentage per bar —
+  sets each one, and then gives their number: `:lines` beside it is the same number or
+  the call is refused. `:size`, `:xs`, `:sm` or `:lg`, sets the bars' height. The bars
+  glow, except where the reader asked for reduced motion. The rest of `opts` are the
+  container's attributes; that it is busy is its own."
   [request & [opts]]
-  (let [n (get opts :lines 3)]
-    (when-not (and (int? n) (pos? n))
-      (throw (ex-info "uikit-base: a placeholder's :lines is a whole number from 1" {:lines n})))
-    (into [:div (with-attrs {:class "ui-placeholders" :aria-busy "true"} (dissoc opts :lines :label) [:aria-busy])
-           [:span.ui-sr-only (kit-word request (:label opts) :uikit-base/loading)]]
-          (repeat n [:span {:class "ui-placeholder" :aria-hidden "true"}]))))
+  (let [{:keys [widths size]} opts]
+    (when-not (or (nil? widths) (and (sequential? widths) (seq widths) (every? placeholder-widths widths)))
+      (throw (ex-info "uikit-base: a placeholder's :widths are one or more of 25, 50, 75 and 100" {:widths widths})))
+    (let [n (get opts :lines (if (some? widths) (count widths) 3))]
+      (when-not (and (int? n) (pos? n))
+        (throw (ex-info "uikit-base: a placeholder's :lines is a whole number from 1" {:lines n})))
+      (when (and (some? widths) (not= n (count widths)))
+        (throw (ex-info "uikit-base: a placeholder's :lines is the number of its :widths" {:lines n :widths widths})))
+      (when-not (or (nil? size) (placeholder-sizes size))
+        (throw (ex-info "uikit-base: a placeholder's :size is :xs, :sm or :lg" {:size size})))
+      (into [:div (with-attrs {:class (cond-> "ui-placeholders" size (str " ui-placeholders--" (name size))) :aria-busy "true"}
+                              (dissoc opts :lines :label :widths :size) [:aria-busy])
+             [:span.ui-sr-only (kit-word request (:label opts) :uikit-base/loading)]]
+            (if (some? widths)
+              (for [w widths] [:span {:class (str "ui-placeholder ui-placeholder--w" w) :aria-hidden "true"}])
+              (repeat n [:span {:class "ui-placeholder" :aria-hidden "true"}]))))))
 
 (defn empty
   "`(empty attrs? & body)` → what a list says when it has nothing to list: \"No orders

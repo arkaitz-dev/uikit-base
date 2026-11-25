@@ -129,7 +129,7 @@ Use them in your own CSS and they follow the brand.
 | `ui-pager`, `ui-pager__where`, `ui-pager__pages`, `ui-pager--sm` `--lg` | the links to the page before and after, where the reader is, the numbered pages |
 | `ui-badge`, `ui-badge--success` `--danger` `--warning` `--info`, `ui-badge--corner` | a status as a label; one on its container's corner |
 | `ui-progress`, `ui-progress--striped` `--animated`, `ui-meter` | the platform's progress and meter |
-| `ui-spinner`, `ui-placeholders`, `ui-placeholder` | something loading; bars standing in for content |
+| `ui-spinner`, `ui-spinner--grow`, `ui-placeholders`, `ui-placeholder` | something loading, a ring or a growing dot; bars standing in for content, each sized |
 | `ui-card`, `ui-card__head`, `ui-card__foot`, `ui-card__img`, `ui-card__nav`, `ui-card-group` | a raised surface, its heading, footer, image and nav; cards joined side by side |
 | `ui-figure`, `ui-figure__img` `__caption` | an image and what it is |
 | `ui-collapse`, `ui-collapse__summary` `__body`, `ui-accordion`, `ui-accordion__item` `__summary` `__body` | details that open and close; a column of them |
@@ -236,6 +236,8 @@ Since 0.6.0, with no script:
 (ui/progress {:value 0.4 :label "Upload"})               ; :striped? :animated?
 (ui/meter {:value 7 :max 10 :low 3 :high 8 :optimum 10 :label "Places taken"})
 (ui/spinner request) (ui/placeholder request {:lines 2})
+(ui/spinner request {:grow? true :size :sm})              ; a dot that swells and fades; :sm or :lg
+(ui/placeholder request {:widths [100 75 50] :size :lg})  ; a bar per width (25, 50, 75, 100); :xs, :sm or :lg
 (ui/list-group {:items [["/" "Home"] [nil "Plain"]] :current "/"})        ; :flush?
 (ui/list-group {:items (for [c courses] [(path c) (:title c) {:id (str "course-" (:id c)) :data-course (:id c)}])})
 (ui/table {:rows rows :striped? true :hover? true})       ; :bordered? :compact?

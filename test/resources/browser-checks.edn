@@ -2,11 +2,11 @@
 ;; tree: the kit's behaviour no JVM test can see. browser_checks_test holds that every check
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
-{:checked "2026-11-25"
- :files {"kit.css" "0bca4053b14c774755ff6a0aef520372abacfc5b89d467611c5864d404cb7818"
+{:checked "2026-11-26"
+ :files {"kit.css" "eca663dfcf0a6426abbdaae53256b2b1f756f9d06693bcc183afc65e06a46866"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "e7904eb41dbe42352c02990e73da210f60ae6b038aa6f37614689ff8596218b9"
-         "gallery-check.mjs" "d62a2d7696595a80892c4bce860a95eca72f1811c67520aa539de3375d357bfe"
+         "gallery-check.mjs" "350766643fe29d5a0c42dd51e600aee847a58574434138068bbe08a32d2f2854"
          "wb.css" "551519f3b5b3de5eb2cdf9487e111dfd3f1bdf7d3d22337ed82b2fd9ad090595"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -30,6 +30,7 @@
      "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
      "carousel: no scrollbar of its own once its buttons drive it, one without them" true
      "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
+     "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
      "toasts: the timed one goes after its time, the x removes the other" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
@@ -104,6 +105,7 @@
      "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
      "carousel: no scrollbar of its own once its buttons drive it, one without them" true
      "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
+     "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
      "toasts: the timed one goes after its time, the x removes the other" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
@@ -180,6 +182,7 @@
      "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
      "carousel: no scrollbar of its own once its buttons drive it, one without them" true
      "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
+     "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
      "toasts: the timed one goes after its time, the x removes the other" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
@@ -254,6 +257,7 @@
      "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
      "carousel: no scrollbar of its own once its buttons drive it, one without them" true
      "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
+     "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
      "toasts: the timed one goes after its time, the x removes the other" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
@@ -328,6 +332,7 @@
      "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
      "carousel: no scrollbar of its own once its buttons drive it, one without them" true
      "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
+     "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
      "toasts: the timed one goes after its time, the x removes the other" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
