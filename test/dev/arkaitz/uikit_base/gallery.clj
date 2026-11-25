@@ -159,7 +159,7 @@
     [:div.ui-cluster
      (ui/dialog-button {:dialog "g-dialog" :variant :primary} "Open a dialog")
      (ui/dialog-button {:dialog "g-static"} "Open a static dialog")
-     (ui/dialog-button {:dialog "g-start"} "Open a sheet at the start")
+     (ui/dialog-button {:dialog "g-start" :id "g-start-open"} "Open a sheet at the start")
      (ui/dialog-button {:dialog "g-end"} "Open a sheet at the end")
      (ui/dropdown {:id "g-menu" :label "Actions" :items [["/" "Home"] ["/open" "Open items"] [nil (ui/action r "/do" {:label "Archive" :subject "the gallery"})]]})
      (ui/popover {:id "g-pop" :label "What is this?" :title "The gallery"} [:p "Every component of the kit on one page."])
@@ -180,7 +180,21 @@
     (ui/dialog r {:id "g-dialog" :title "Rename" :footer (ui/button {:type "button" :commandfor "g-dialog" :command "close"} "Cancel")}
       (ui/post-form r "/do" {:class "ui-form"} (ui/field r {:id "g-name" :label "Name"}) (ui/button {:variant :primary} "Save")))
     (ui/dialog r {:id "g-static" :title "Answer first" :static? true :scrollable? true :size :sm}
-      (for [i (range 1 13)] [:p "Paragraph " i "."]))]
+      (for [i (range 1 13)] [:p "Paragraph " i "."]))
+    (ui/dialog-button {:dialog "g-xl" :id "g-xl-open"} "Open an extra large dialog")
+    (ui/dialog r {:id "g-xl" :title "Wide" :size :xl} [:p "As wide as a wide screen allows."])
+    (for [bp [:sm :md :lg]]
+      (list (ui/dialog-button {:dialog (str "g-fs-" (name bp)) :id (str "g-fs-" (name bp) "-open")} (str "Full screen below " (name bp)))
+            (ui/dialog r {:id (str "g-fs-" (name bp)) :title (str "Below " (name bp)) :fullscreen bp :align :top} [:p "A step of a form."])))
+    (ui/dialog-button {:dialog "g-first" :id "g-first-open"} "Open the first step")
+    (ui/dialog r {:id "g-first" :title "First step" :footer (ui/dialog-button {:dialog "g-second" :replace? true :id "g-next"} "Next")}
+      [:p "The first of two."])
+    (ui/dialog r {:id "g-second" :title "Second step"} [:p "The second of two."])
+    (ui/dialog-button {:dialog "g-host" :id "g-host-open"} "Open the steps from another dialog")
+    (ui/dialog r {:id "g-host" :title "Steps from here"} (ui/dialog-button {:dialog "g-first" :id "g-host-first"} "Open the first step"))
+    (ui/dialog-button {:dialog "g-top-tall" :id "g-top-tall-open"} "Open a long dialog at the top")
+    (ui/dialog r {:id "g-top-tall" :title "Long" :align :top :scrollable? true :footer (ui/button {:type "button" :commandfor "g-top-tall" :command "close"} "Done")}
+      (for [i (range 1 41)] [:p "Paragraph " i "."]))]
    ["motion"
     (ui/carousel r {:label "Featured" :interval-ms 5000 :slides [(ui/card {:title "One"} "The first slide.") (ui/card {:title "Two"} "The second slide.")
                                                                  (ui/card {:title "Three"} "The third slide.")]})

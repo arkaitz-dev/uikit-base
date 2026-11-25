@@ -2,11 +2,11 @@
 ;; tree: the kit's behaviour no JVM test can see. browser_checks_test holds that every check
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
-{:checked "2026-11-24"
- :files {"kit.css" "446cb39752d039d1c646f772d409082732a8395c12c2e7f0ed1bdda36d62ac48"
+{:checked "2026-11-25"
+ :files {"kit.css" "0bca4053b14c774755ff6a0aef520372abacfc5b89d467611c5864d404cb7818"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
-         "ui.js" "42fa1be04a61eb954bf85a6a23f057900adf6e350f8dd29a03b8ffaecc698274"
-         "gallery-check.mjs" "9483ba879ce015a1caeb10cca52211b4fd8d5941a818db2ce16dfa508c064abf"
+         "ui.js" "e7904eb41dbe42352c02990e73da210f60ae6b038aa6f37614689ff8596218b9"
+         "gallery-check.mjs" "d62a2d7696595a80892c4bce860a95eca72f1811c67520aa539de3375d357bfe"
          "wb.css" "551519f3b5b3de5eb2cdf9487e111dfd3f1bdf7d3d22337ed82b2fd9ad090595"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -16,6 +16,8 @@
      "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
      "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
+     "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
+     "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
      "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
      "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
      "button-group: an open confirm leaves its neighbours their own height" true
@@ -88,6 +90,8 @@
      "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
      "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
+     "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
+     "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
      "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
      "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
      "button-group: an open confirm leaves its neighbours their own height" true
@@ -162,6 +166,8 @@
      "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
      "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
+     "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
+     "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
      "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
      "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
      "button-group: an open confirm leaves its neighbours their own height" true
@@ -234,6 +240,8 @@
      "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
      "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
+     "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
+     "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
      "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
      "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
      "button-group: an open confirm leaves its neighbours their own height" true
@@ -306,6 +314,8 @@
      "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
      "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
+     "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
+     "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
      "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
      "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
      "button-group: an open confirm leaves its neighbours their own height" true

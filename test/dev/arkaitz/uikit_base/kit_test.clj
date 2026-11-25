@@ -145,9 +145,10 @@
                   ;; Widths in em only, as the kit writes them: a media query's em is the
                   ;; browser's default font size, 16px in every environment here. A query
                   ;; in px or rem is not the kit's, and the model refuses it by name.
-                  (if-let [[_ f n] (re-matches #"\((min|max)-width:\s*([\d.]+)em\)" part)]
+                  (if-let [[_ f n] (or (re-matches #"\((min|max)-width:\s*([\d.]+)em\)" part)
+                                       (when-let [[_ n] (re-matches #"\(width\s*<\s*([\d.]+)em\)" part)] [nil "lt" n]))]
                     (let [px (* (Double/parseDouble n) 16)]
-                      (if (= f "min") (>= (:width env) px) (<= (:width env) px)))
+                      (case f "min" (>= (:width env) px) "max" (<= (:width env) px) "lt" (< (:width env) px)))
                     (if-let [[_ f v] (re-matches #"\((prefers-color-scheme|prefers-reduced-motion):\s*([a-z-]+)\)" part)]
                       (= v (name (if (= f "prefers-color-scheme") (:scheme env) (:motion env))))
                       ;; No environment of the sweep forces its colours, so the kit's palette is
@@ -228,6 +229,7 @@
   (is (= [[false true] [true false]] [(mapv #(holds? "@media (min-width:48em)" {:width %}) [767 768])
                                       (mapv #(holds? "@media (max-width: 40em)" {:width %}) [640 641])])
       "an em is sixteen px of viewport, the default the environments assume, both edges inclusive")
+  (is (= [true false] (mapv #(holds? "@media (width < 40em)" {:width %}) [639 640])) "below a breakpoint is strictly below: its own width is not")
   (is (= [{:condition "(min-width: 768px)"} {:condition "(max-width: 40rem)"}]
          (for [q ["@media (min-width: 768px)" "@media (max-width: 40rem)"]]
            (try (holds? q (first environments)) nil (catch clojure.lang.ExceptionInfo e (ex-data e)))))
@@ -366,6 +368,10 @@
      :misses  (vec (for [[env bp px v] cases :let [[want got] (f (@env-rules env) env bp px v)] :when (not= want got)]
                      [(:width env) bp v :want want :got got]))}))
 
+(def ^:private width-query
+  "A width query the kit writes: a breakpoint's min or max in whole em, or strictly below one."
+  #"\((?:(min|max)-width:\s*(\d+)em|width\s*<\s*(\d+)em)\)")
+
 (deftest the-breakpoints-are-basakus-own
   ;; Every width query, read from the parsed conditions whatever its unit, so one left in px
   ;; or rem is an offender rather than a query a unit-bound regex never sees.
@@ -374,12 +380,12 @@
                                part (str/split (str/trim (str/replace c #"^@media" "")) #"\s+and\s+") :when (str/includes? part "width")]
                            (str/trim part)))
         read     (fn [p] (let [ps (distinct (parts p))]
-                           {:offenders (vec (remove #(re-matches #"\((min|max)-width:\s*(\d+)em\)" %) ps))
-                            :widths    (set (keep #(when-let [[_ f n] (re-matches #"\((min|max)-width:\s*(\d+)em\)" %)] [f (Long/parseLong n)]) ps))}))
-        preludes (fn [text] (count (re-seq #"@media[^{]*-width" text)))]
-    (is (= [7 5 6] (mapv preludes [css utilities-css colors])) "witness: the width queries each file holds, counted in its text — the kit's 4, then N2's responsive offcanvas at sm, md and lg, 3")
-    (is (= {:offenders [] :widths #{["min" 40] ["min" 48] ["min" 64] ["max" 40]}} (read kit-parsed))
-        "the kit's own queries: its navbar's three and the page head's, all in whole em")
+                           {:offenders (vec (remove #(re-matches width-query %) ps))
+                            :widths    (set (keep #(when-let [[_ f n g] (re-matches width-query %)] (if f [f (Long/parseLong n)] ["below" (Long/parseLong g)])) ps))}))
+        preludes (fn [text] (count (re-seq #"@media[^{]*(-width|\(width)" text)))]
+    (is (= [10 5 6] (mapv preludes [css utilities-css colors])) "witness: the width queries each file holds, counted in its text — the kit's 4, then N2's responsive offcanvas at sm, md and lg, 3, then N4's dialog full screen below sm, md and lg, 3")
+    (is (= {:offenders [] :widths #{["min" 40] ["min" 48] ["min" 64] ["max" 40] ["below" 40] ["below" 48] ["below" 64]}} (read kit-parsed))
+        "the kit's own queries: its navbar's three, the page head's and a dialog's three below a breakpoint, all in whole em")
     (is (= {:offenders [] :widths #{["min" 40] ["min" 48] ["min" 64] ["min" 80] ["min" 96]}} (read utilities-parsed))
         "every query of the utilities is one of the five, in whole em")
     (is (= {:offenders [] :widths #{["min" 40] ["min" 64]}} (read (parse-css colors)))

@@ -142,6 +142,146 @@ for (const [mode, init] of Object.entries(modes)) {
     await p.locator('#g-static .ui-close').click();
     return { pop, held, stacked, still };
   }, s => s.pop && s.held && s.stacked && s.still);
+  // N4: an extra large dialog, one full screen below its breakpoint only, at the top above it.
+  const tokenPx = (q, t) => q.evaluate((t) => { const d = document.createElement('div'); d.style.setProperty('inline-size', `var(--ui-spacing-${t})`);
+    document.body.append(d); const w = d.getBoundingClientRect().width; d.remove(); return w; }, t);
+  const shown = async (q, id) => { await q.locator(`#${id}-open`).evaluate(b => b.scrollIntoView({ block: 'center' })); await q.locator(`#${id}-open`).click();
+    const seen = await q.evaluate((id) => { const d = document.getElementById(id), r = d.getBoundingClientRect(), c = getComputedStyle(d);
+      const foot = d.querySelector(':scope > .ui-dialog__foot')?.getBoundingClientRect();
+      return { open: d.open, x: r.x, y: r.y, w: r.width, h: r.height, border: c.borderTopWidth, radius: c.borderTopLeftRadius, vw: innerWidth, vh: innerHeight,
+        footBottom: foot ? foot.bottom : null }; }, id);
+    await q.keyboard.press('Escape'); return seen; };
+  await check('dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit\'s room on a phone', async () => {
+    const q = await fresh(true); const s = { xl: {}, fs: {} }; const failed = [];
+    try {
+      // 360 and 1024 are where the window, not 71.25rem, bounds it: the user agent's own cap on a
+      // modal (100% less 6px and 2em) would win there unless the kit lifts it.
+      for (const width of [360, 1024, 1280, 1536]) {
+        await q.setViewportSize({ width, height: 740 }); await q.goto(url);
+        s.xl[width] = { ...(await shown(q, 'g-xl')), md: await tokenPx(q, 'md') };
+      }
+      for (const width of [360, 639, 640, 767, 768, 1023, 1024]) {
+        await q.setViewportSize({ width, height: 740 }); await q.goto(url);
+        const xl = await tokenPx(q, 'xl'), md = await tokenPx(q, 'md');
+        for (const bp of ['sm', 'md', 'lg']) s.fs[`${bp}@${width}`] = { bp, width, xl, md, ...(await shown(q, `g-fs-${bp}`)) };
+      }
+      // A long dialog at the top keeps its foot on the screen; a side sheet takes the kit's room
+      // at a phone's width, not the user agent's cap on a modal.
+      for (const width of [360, 1024]) {
+        await q.setViewportSize({ width, height: 740 }); await q.goto(url);
+        s[`tall@${width}`] = { xl: await tokenPx(q, 'xl'), md: await tokenPx(q, 'md'), ...(await shown(q, 'g-top-tall')) };
+      }
+      await q.setViewportSize({ width: 360, height: 740 }); await q.goto(url);
+      s.side = { xl: await tokenPx(q, 'xl'), ...(await shown(q, 'g-start')) };
+    } finally { await q.close(); }
+    const below = { sm: 640, md: 768, lg: 1024 };
+    for (const width of [360, 1024]) {
+      const t = s[`tall@${width}`];
+      if (!t.open || t.vw !== width) { failed.push(`tall-setup@${width}`); continue; }
+      // Witness: as tall as it may be, so the bound is what is read.
+      if (Math.abs(t.y - t.xl) > 0.5) failed.push(`tallTop@${width} (${t.y})`);
+      if (Math.abs(t.y + t.h - (t.vh - t.md)) > 0.5) failed.push(`tallBottom@${width} (bottom ${t.y + t.h}, ${t.vh - t.md} wanted)`);
+      // The foot itself on the screen: its bottom is the dialog's, less its 1px edge, not scrolled away.
+      if (t.footBottom === null || Math.abs(t.footBottom - (t.y + t.h - 1)) > 0.5) failed.push(`foot@${width} (${t.footBottom})`);
+    }
+    if (!s.side.open || Math.abs(s.side.w - Math.min(384, s.side.vw - s.side.xl)) > 0.5) failed.push(`side@360 (${s.side.w})`);
+    for (const [w, x] of Object.entries(s.xl)) {
+      // Witnesses: the window is the width asked, and the dialog opened.
+      if (x.vw !== Number(w) || !x.open) { failed.push(`xl-setup@${w}`); continue; }
+      if (Math.abs(x.w - Math.min(1140, x.vw - 2 * x.md)) > 0.5) failed.push(`xl@${w} (${x.w})`);
+    }
+    for (const [k, f] of Object.entries(s.fs)) {
+      if (f.vw !== f.width || !f.open) { failed.push(`fs-setup:${k}`); continue; }
+      const full = f.width < below[f.bp];
+      if (full) {
+        if (!(f.x === 0 && f.y === 0 && f.w === f.vw && f.h === f.vh && f.border === '0px' && f.radius === '0px')) failed.push(`full:${k}`);
+      } else {
+        // Full screen where it should be boxed is named as such, before the height witness.
+        if (f.x === 0 && f.w === f.vw) { failed.push(`fullAbove:${k}`); continue; }
+        // Witness: short enough that "not in the middle" means something.
+        if (!(f.h < f.vh - 2 * f.xl)) { failed.push(`tall:${k}`); continue; }
+        if (Math.abs(f.w - Math.min(512, f.vw - 2 * f.md)) > 0.5 || f.border !== '1px') failed.push(`boxed:${k}`);
+        if (Math.abs(f.y - f.xl) > 0.5) failed.push(`top:${k} (${f.y}, ${f.xl} wanted)`);
+      }
+    }
+    return { ...s, failed };
+  }, s => s.failed.length === 0);
+  // N4: a button that replaces its dialog, natively and where invoker commands are missing.
+  await check('dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal', async () => {
+    const q = await fresh(true); const s = { runs: [] }; const failed = [];
+    try {
+      await q.goto(url);
+      s.native = await q.evaluate(() => 'commandForElement' in HTMLButtonElement.prototype);
+      // Whether the button a click lands on already holds the focus: WebKit's mouse rounds are
+      // the ones only the script can answer, and only while that stays false (asserted below).
+      await q.evaluate(() => window.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) window.__focusedAtClick = document.activeElement === b; }, true));
+      // Opened from the keyboard, the engine itself hands the focus back in both (the first's
+      // close restores it to the opener before the second's showModal records it). Opened by a
+      // mouse click, WebKit never focused the button, so only the script's record of who opened
+      // the first can give it back: those rounds are what the script's lines answer for. The
+      // host rounds open the first from inside another modal, which must stay open and keep
+      // the focus's way back: the first's opener is inside it. They run first, so the last round
+      // leaves a visible opener behind for the scripted probe below to be lured by.
+      const rounds = [['esc', 'mouse', 'host'], ['close', 'key', 'host'], ['esc', 'key'], ['close', 'key'], ['esc', 'mouse'], ['close', 'mouse']];
+      for (const [how, by, host] of rounds) {
+       const name = `${how}/${by}${host ? '/host' : ''}`;
+       try {
+        // A round that left a dialog open would make the next round's opener inert and its click
+        // wait out Playwright's timeout, a red that names nothing: each round starts with none
+        // open, and what the last one left is already in its own labels. The close events of
+        // the leftovers are awaited, bounded, so none lands in the new round's record.
+        await q.evaluate(() => Promise.race([Promise.all([...document.querySelectorAll('dialog[open]')].map(d => {
+          const p = new Promise(r => d.addEventListener('close', r, { once: true })); d.close(); return p; })), new Promise(r => setTimeout(r, 2000))]));
+        await q.evaluate(() => { window.__closed = []; ['g-host', 'g-first', 'g-second'].forEach(id => document.getElementById(id).addEventListener('close', () => window.__closed.push(id), { once: true })); });
+        await q.evaluate(() => { document.activeElement?.blur(); window.__focusedAtClick = null; });
+        if (host) { const h = q.locator('#g-host-open'); await h.evaluate(b => b.scrollIntoView({ block: 'center' })); await h.focus(); await q.keyboard.press('Enter'); }
+        const openerId = host ? 'g-host-first' : 'g-first-open';
+        const opener = q.locator(`#${openerId}`); await opener.evaluate(b => b.scrollIntoView({ block: 'center' }));
+        if (by === 'key') { await opener.focus(); await q.keyboard.press('Enter'); } else await opener.click({ timeout: 2000 });
+        const focusedAtClick = await q.evaluate(() => window.__focusedAtClick);
+        const first = await q.evaluate(() => document.getElementById('g-first').open);
+        await q.locator('#g-next').click({ timeout: 2000 });
+        // The first's close event is a queued task, and the focus is handed back after it: wait
+        // for it, bounded, then read. DELIBERATE: a timeout is not thrown here but read below,
+        // where firstStays and secondCloses name it.
+        await q.waitForFunction(() => window.__closed.includes('g-first'), null, { timeout: 2000 }).catch(() => {});
+        const after = await q.evaluate(() => ({ first: document.getElementById('g-first').open, second: document.getElementById('g-second').open, host: document.getElementById('g-host').open,
+          modals: document.querySelectorAll(':modal').length, inside: document.getElementById('g-second').contains(document.activeElement) }));
+        if (how === 'esc') await q.keyboard.press('Escape'); else await q.locator('#g-second .ui-close').click({ timeout: 2000 });
+        await q.waitForFunction(() => window.__closed.includes('g-second'), null, { timeout: 2000 }).catch(() => {});
+        const end = await q.evaluate((id) => ({ second: document.getElementById('g-second').open, host: document.getElementById('g-host').open,
+          back: document.activeElement === document.getElementById(id),
+          focus: document.activeElement?.id || document.activeElement?.tagName, closed: window.__closed.slice() }), openerId);
+        s.runs.push({ how: name, by, host: !!host, focusedAtClick, first, after, end });
+       } catch (e) { s.runs.push({ how: name, stuck: String(e.message).split('\n')[0] }); }
+      }
+      // A dialog the page opens by script, after a round through the buttons, names no opener:
+      // its close must not send the focus to the button of a dialog closed long before.
+      s.scripted = await q.evaluate(() => new Promise((resolve) => {
+        document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.activeElement?.blur();
+        const d = document.getElementById('g-second'); d.showModal();
+        d.addEventListener('close', () => setTimeout(() => resolve({ focus: document.activeElement?.id || document.activeElement?.tagName }), 0), { once: true });
+        d.close(); setTimeout(() => resolve({ focus: 'timeout' }), 2000); }));
+      s.cmd = await q.evaluate(() => window.__cmd ?? null);
+    } finally { await q.close(); }
+    for (const r of s.runs) {
+      if (r.stuck) { failed.push(`stuck:${r.how} (${r.stuck})`); continue; }
+      if (!r.first) { failed.push(`opened:${r.how}`); continue; }
+      if (engine === 'webkit' && r.by === 'mouse' && r.focusedAtClick !== false) failed.push(`mouse-setup:${r.how} (focused at click: ${r.focusedAtClick})`);
+      if (r.after.first) failed.push(`firstStays:${r.how}`);
+      if (!(r.after.second && r.after.modals === (r.host ? 2 : 1) && r.after.inside)) failed.push(`second:${r.how} (${r.after.modals} modal)`);
+      if (r.host && !(r.after.host && r.end.host)) failed.push(`hostStays:${r.how}`);
+      if (r.end.second || !r.end.closed.includes('g-second')) failed.push(`secondCloses:${r.how}`);
+      if (!r.end.back) failed.push(`focusBack:${r.how} (on ${r.end.focus})`);
+    }
+    if (s.scripted.focus === 'g-first-open' || s.scripted.focus === 'timeout') failed.push(`scripted (on ${s.scripted.focus})`);
+    // Witnesses of the path taken: where the commands are missing, the script did the work;
+    // elsewhere both engines have them (measured), so the native listener is what ran. They
+    // name the path, not each line's part in it: the mutants measure that.
+    if (mode === 'older-floor' && !(s.cmd > 0 && !s.native)) failed.push('polyfill');
+    if (mode !== 'older-floor' && !s.native) failed.push('native');
+    return { ...s, failed };
+  }, s => s.failed.length === 0);
   await check('forms: fields apart by the kit\'s spacing without ui-form, a form of only a button left inline', async () => {
     // Measured in the user's Chrome: a post-form without ui-form drew its fields touching (0px).
     return await p.evaluate(() => {

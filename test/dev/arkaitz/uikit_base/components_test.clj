@@ -1400,10 +1400,36 @@
            (refusal #(ui/dialog {} {:id id :title "T"}))) (pr-str id)))
   (doseq [t [nil "" "  "]]
     (is (= ["uikit-base: a dialog has a title, which names it" {:id "d"}] (refusal #(ui/dialog {} {:id "d" :title t}))) (pr-str t)))
-  (is (= ["uikit-base: a dialog's :size is :sm or :lg" {:size :md}] (refusal #(ui/dialog {} {:id "d" :title "T" :size :md}))))
+  (is (= ["uikit-base: a dialog's :size is :sm, :lg or :xl" {:size :md}] (refusal #(ui/dialog {} {:id "d" :title "T" :size :md}))))
   (doseq [f [nil "" " " [] () [nil] (list nil " ") [nil ""]]]
     (is (not (str/includes? (html (ui/dialog {} {:id "d" :title "T" :footer f} "b")) "ui-dialog__foot")) (str "a footer of nothing draws no foot " (pr-str f))))
   (is (str/includes? (html (ui/dialog {} {:id "d" :title "T" :footer 0} "b")) "<div class=\"ui-dialog__foot\">0</div>") "witness: a footer of something is drawn"))
+
+(deftest a-dialog-is-extra-large-full-screen-below-a-breakpoint-or-at-the-top-and-refuses-the-rest
+  (let [tag #(re-find #"<dialog[^>]*>" (html (ui/dialog {} (merge {:id "d" :title "T"} %) "b")))]
+    (is (= "<dialog aria-labelledby=\"d-title\" class=\"ui-dialog\" closedby=\"any\" id=\"d\">" (tag {})) "witness: a plain dialog's class is the kit's alone")
+    (is (= "<dialog aria-labelledby=\"d-title\" class=\"ui-dialog ui-dialog--xl ui-dialog--top ui-dialog--fullscreen-md ui-dialog--scrollable\" closedby=\"any\" id=\"d\">"
+           (tag {:size :xl :align :top :fullscreen :md :scrollable? true}))
+        "each option its class")
+    (doseq [bp [:sm :md :lg]]
+      (is (= (str "<dialog aria-labelledby=\"d-title\" class=\"ui-dialog ui-dialog--fullscreen-" (name bp) "\" closedby=\"any\" id=\"d\">") (tag {:fullscreen bp})) (name bp))))
+  (doseq [v [:xl true "sm" :xs]]
+    (is (= ["uikit-base: a dialog's :fullscreen is :sm, :md or :lg, the breakpoint it fills the screen below" {:fullscreen v}]
+           (refusal #(ui/dialog {} {:id "d" :title "T" :fullscreen v}))) (pr-str v)))
+  (is (= ["uikit-base: a dialog fills the screen always (:fullscreen? true) or below a breakpoint (:fullscreen), not both" {}]
+         (refusal #(ui/dialog {} {:id "d" :title "T" :fullscreen? true :fullscreen :md}))))
+  (doseq [v [:center :bottom "top"]]
+    (is (= ["uikit-base: a dialog's :align is :top, or none for the middle of the screen" {:align v}]
+           (refusal #(ui/dialog {} {:id "d" :title "T" :align v}))) (pr-str v))))
+
+(deftest a-replacing-dialog-button-says-so-whatever-the-attrs-and-a-plain-one-does-not
+  (is (= "<button class=\"ui-btn\" command=\"show-modal\" commandfor=\"b\" data-ui-replace=\"data-ui-replace\" type=\"button\">x</button>"
+         (html (ui/dialog-button {:dialog "b" :replace? true :data-ui-replace false "DATA-UI-REPLACE" nil} "x")))
+      "the mark ui.js closes its dialog by, which no attribute of the caller's removes")
+  (is (= "<button class=\"ui-btn\" command=\"show-modal\" commandfor=\"b\" type=\"button\">x</button>"
+         (html (ui/dialog-button {:dialog "b"} "x"))
+         (html (ui/dialog-button {:dialog "b" :replace? false} "x")))
+      "without it, or false, nothing of it"))
 
 (deftest a-dialog-button-opens-its-dialog-by-the-platforms-invoker-command
   (is (= "<button class=\"ui-btn ui-btn--primary ui-btn--sm x\" command=\"show-modal\" commandfor=\"edit\" type=\"button\">Open <b>it</b></button>"

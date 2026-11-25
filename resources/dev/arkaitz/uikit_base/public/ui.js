@@ -14,24 +14,37 @@
   function closedBy(node) { return node instanceof HTMLDialogElement && node.open && node.getAttribute("closedby"); }
 
   // Invoker commands where missing: open or close a dialog, and give the focus back on close.
+  // A button that replaces its dialog (data-ui-replace) closes it before the command opens the
+  // next, which hands the focus back, when it closes, to what opened the first: WebKit restores
+  // none after a mouse click (measured), so the opener is kept here in either browser. Only a
+  // replacing button inherits it: one that stacks a dialog over its own hands the focus back to
+  // itself, since its dialog is still open around it. The replaced dialog gives up its opener:
+  // its close event lands after the next has opened, and WebKit lets a button beneath that
+  // modal take the focus (measured).
   var invokers = new WeakMap();
+  function opened(d, b) {
+    var replaced = "uiReplace" in b.dataset && b.closest("dialog");
+    invokers.set(d, replaced && invokers.get(replaced) || b);
+    if (replaced) invokers.delete(replaced);
+  }
   if (!nativeCommand) {
     on("click", function (event) {
       var button = event.target.closest("button[commandfor]");
       var dialog = button && document.getElementById(button.getAttribute("commandfor"));
       if (!(dialog instanceof HTMLDialogElement)) return;
       var command = button.getAttribute("command");
-      if (command === "show-modal" && !dialog.open) { invokers.set(dialog, button); dialog.showModal(); }
+      if (command === "show-modal" && !dialog.open) { opened(dialog, button); dialog.showModal(); }
       // request-close closes a closedby=none dialog too, as the native command does (measured):
       // closedby governs the person's own close requests, never the page's.
       if ((command === "close" || command === "request-close") && dialog.open) dialog.close();
     });
-    on("close", function (event) {
-      var button = invokers.get(event.target);
-      invokers.delete(event.target);
-      if (button && button.isConnected) button.focus();
-    }, true);
-  }
+  } else on("command", (event) => event.command === "show-modal" && opened(event.target, event.source), true);
+  on("click", (event) => event.target.closest("button[data-ui-replace]")?.closest("dialog[open]")?.close(), true);
+  on("close", function (event) {
+    var button = invokers.get(event.target);
+    invokers.delete(event.target);
+    if (button && button.isConnected) button.focus();
+  }, true);
 
   // A dialog's closedby where missing: "none" refuses Esc — its keydown too, since a browser
   // that lacks closedby may not let a second cancel be refused — and "any" closes on a press

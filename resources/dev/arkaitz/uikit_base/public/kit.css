@@ -568,6 +568,9 @@
      * dims the page, and holds nothing. */
     .ui-dialog {
       inline-size: min(32rem, calc(100% - 2 * var(--ui-spacing-md))); max-block-size: calc(100% - 2 * var(--ui-spacing-md));
+      /* The user agent's own cap on a modal's width (100% less 6px and 2em) would otherwise win
+       * over each size's room: measured 986px for an extra large one at 1024, 322 at 360. */
+      max-inline-size: none;
       padding: 0; color: var(--ui-on-surface); background: var(--ui-surface);
       border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-lg);
       transition: opacity var(--ui-duration-normal);
@@ -576,8 +579,32 @@
     .ui-dialog::backdrop { background-color: var(--ui-overlay); opacity: var(--ui-opacity-scrim-medium); }
     .ui-dialog--sm { inline-size: min(20rem, calc(100% - 2 * var(--ui-spacing-md))); }
     .ui-dialog--lg { inline-size: min(50rem, calc(100% - 2 * var(--ui-spacing-md))); }
+    .ui-dialog--xl { inline-size: min(71.25rem, calc(100% - 2 * var(--ui-spacing-md))); }
+    /* At the top, a gap below the screen's edge: a dialog that grows as it is answered then grows
+     * downwards, and its head stays under the eye; it is no taller than the room left below that
+     * gap, so a long one keeps its foot on the screen. Before the full-screen rules, which win. */
+    .ui-dialog--top {
+      margin-block-start: var(--ui-spacing-xl); max-block-size: calc(100% - var(--ui-spacing-xl) - var(--ui-spacing-md));
+    }
     .ui-dialog--fullscreen {
       inline-size: 100%; block-size: 100%; max-inline-size: none; max-block-size: none; margin: 0; border-width: 0; border-radius: 0;
+    }
+    /* Full screen below a breakpoint only: strictly below, so a width never holds both this and
+     * the breakpoint's own min-width rules, and none falls between the two. */
+    @media (width < 40em) {
+      .ui-dialog--fullscreen-sm {
+        inline-size: 100%; block-size: 100%; max-inline-size: none; max-block-size: none; margin: 0; border-width: 0; border-radius: 0;
+      }
+    }
+    @media (width < 48em) {
+      .ui-dialog--fullscreen-md {
+        inline-size: 100%; block-size: 100%; max-inline-size: none; max-block-size: none; margin: 0; border-width: 0; border-radius: 0;
+      }
+    }
+    @media (width < 64em) {
+      .ui-dialog--fullscreen-lg {
+        inline-size: 100%; block-size: 100%; max-inline-size: none; max-block-size: none; margin: 0; border-width: 0; border-radius: 0;
+      }
     }
     .ui-dialog__head {
       display: flex; align-items: center; justify-content: space-between; gap: var(--ui-spacing-sm);

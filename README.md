@@ -134,7 +134,7 @@ Use them in your own CSS and they follow the brand.
 | `ui-figure`, `ui-figure__img` `__caption` | an image and what it is |
 | `ui-collapse`, `ui-collapse__summary` `__body`, `ui-accordion`, `ui-accordion__item` `__summary` `__body` | details that open and close; a column of them |
 | `ui-scroller`, `ui-scroller__list` `__item` | one line that scrolls sideways and snaps |
-| `ui-dialog`, `ui-dialog__head` `__title` `__body` `__foot`, `ui-dialog--sm` `--lg` `--fullscreen` `--scrollable` | a modal dialog |
+| `ui-dialog`, `ui-dialog__head` `__title` `__body` `__foot`, `ui-dialog--sm` `--lg` `--xl` `--fullscreen` `--fullscreen-sm` `-md` `-lg` `--top` `--scrollable` | a modal dialog |
 | `ui-offcanvas`, `ui-offcanvas--start` `--end` | a dialog drawn as a sheet along one side |
 | `ui-dropdown`, `ui-dropdown__menu` `__items` `__item`, `ui-popover-wrap`, `ui-popover`, `ui-popover__head` | a menu of links and actions; a box beside its button |
 | `ui-tooltip-wrap`, `ui-tooltip` | a control and the text that describes it |
@@ -254,7 +254,7 @@ And with `ui.js` for what a browser lacks:
 ```clojure
 (ui/dialog-button {:dialog "rename" :variant :primary} "Rename")
 (ui/dialog request {:id "rename" :title "Rename" :footer (ui/button {:type "button" :commandfor "rename" :command "close"} "Cancel")}
-  (ui/post-form request "/rename" {:class "ui-form"} …))                ; :size :fullscreen? :scrollable? :static?
+  (ui/post-form request "/rename" {:class "ui-form"} …))                ; :size :fullscreen? :fullscreen :align :scrollable? :static?
 (ui/offcanvas request {:id "nav" :title "Navigation" :side :start} …)
 (ui/dropdown {:id "more" :label "Actions" :items [["/open" "Open"] [nil (ui/action request "/archive" {:label "Archive"})]]})
 (ui/popover {:id "what" :label "What is this?" :title "Orders"} [:p "…"])
@@ -332,8 +332,12 @@ else wins, except what correctness needs, which no attribute changes:
   a label you must give; a `card`'s or `figure`'s image has an alt unless `:decorative?
   true`; a `figure` has a caption.
 - A `dialog` is named by its title and opened by its button, never by `open`; Esc and a
-  backdrop click close it unless `:static? true`. A `dropdown` holds links and forms,
-  never an ARIA menu.
+  backdrop click close it unless `:static? true`. `:size :xl` widens it to 71.25rem, the
+  window's room less a gap bounding it; `:fullscreen :sm`, `:md` or `:lg` fills the screen
+  below that breakpoint only; `:align :top` sets it near the top, so one that grows as it is
+  answered grows downwards. Inside it, a `dialog-button` with `:replace? true` goes on to
+  another: its own closes as the next opens, and the focus returns, when that one closes, to
+  the button that opened the first (`ui.js`). A `dropdown` holds links and forms, never an ARIA menu.
 - A `tooltip` describes a trigger that is named already; one Tab cannot reach is refused.
 - A `toast`'s timer stops while it is hovered or focused, and a toast is never the only
   copy of a message. `toasts` belongs in the page's frame: a toast is read out only when
@@ -348,7 +352,8 @@ loads, it detects invoker commands (`commandfor`), a dialog's `closedby`, and CS
 positioning with `anchor-scope`; where one is missing it stands in for it: it opens and
 closes dialogs and returns the focus, refuses Esc on a static dialog and closes the others
 on a backdrop press, and places dropdowns, popovers and tooltips. A browser that has them
-gets the platform's own. It also shows tooltips, times and closes toasts, turns carousels
+gets the platform's own. In every browser it closes a dialog its replacing button leaves and
+hands the focus back across the two. It also shows tooltips, times and closes toasts, turns carousels
 and marks the scrollspy, and it runs again after every htmx swap.
 
 It writes no markup and no text: the server rendered both, escaped. It writes no inline

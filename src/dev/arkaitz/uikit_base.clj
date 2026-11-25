@@ -1104,7 +1104,7 @@
     (throw (ex-info (str "uikit-base: " component "'s " k " is one word, a letter first, that an element carries as its id") {k id})))
   id)
 
-(def ^:private dialog-sizes #{:sm :lg})
+(def ^:private dialog-sizes #{:sm :lg :xl})
 
 (defn- sheet
   "The `<dialog>` a `dialog` and an `offcanvas` share: `class` its look, named by its title."
@@ -1127,32 +1127,45 @@
   as its `h2` beside a `close-button` that closes it. Esc closes it, and so does a click on
   the backdrop, unless `:static? true`, for a dialog that must be answered: then only its
   own buttons do. The focus goes into it when it opens and back to the button that opened
-  it when it closes. `:size`, `:sm` or `:lg`, narrows or widens it; `:fullscreen? true`
-  fills the screen; `:scrollable? true` keeps its head and foot in view and scrolls its
+  it when it closes. `:size`, `:sm`, `:lg` or `:xl`, narrows or widens it; `:fullscreen? true`
+  fills the screen, and `:fullscreen`, `:sm`, `:md` or `:lg`, fills it below that breakpoint
+  only; `:align :top` sets it near the top of the screen rather than in its middle, so one that
+  grows as it is answered grows downwards; `:scrollable? true` keeps its head and foot in view and scrolls its
   body, which the keyboard then reaches. `:footer` is drawn under the body — its buttons.
   A form inside is a `post-form`, whose token holds as on any page; a button that only
   closes it is `(button {:type \"button\" :commandfor id :command \"close\"} …)`. `:attrs`
   go on the dialog, never `open`: a dialog is opened by its button, modal. It needs the
   plugin's `/ui/ui.js` where the browser has no invoker commands or no `closedby`."
-  [request {:keys [id size fullscreen?] :as opts} & body]
+  [request {:keys [id size fullscreen? fullscreen align] :as opts} & body]
   (when-not (or (nil? size) (dialog-sizes size))
-    (throw (ex-info "uikit-base: a dialog's :size is :sm or :lg" {:size size})))
+    (throw (ex-info "uikit-base: a dialog's :size is :sm, :lg or :xl" {:size size})))
+  (when-not (or (nil? fullscreen) (expands fullscreen))
+    (throw (ex-info "uikit-base: a dialog's :fullscreen is :sm, :md or :lg, the breakpoint it fills the screen below" {:fullscreen fullscreen})))
+  (when (and fullscreen? fullscreen)
+    (throw (ex-info "uikit-base: a dialog fills the screen always (:fullscreen? true) or below a breakpoint (:fullscreen), not both" {})))
+  (when-not (contains? #{nil :top} align)
+    (throw (ex-info "uikit-base: a dialog's :align is :top, or none for the middle of the screen" {:align align})))
   (sheet request "a dialog"
-         (str/join " " (cond-> ["ui-dialog"] size (conj (str "ui-dialog--" (name size)))
-                         fullscreen? (conj "ui-dialog--fullscreen") (:scrollable? opts) (conj "ui-dialog--scrollable")))
+         (str/join " " (cond-> ["ui-dialog"] size (conj (str "ui-dialog--" (name size))) (= :top align) (conj "ui-dialog--top")
+                         fullscreen? (conj "ui-dialog--fullscreen") fullscreen (conj (str "ui-dialog--fullscreen-" (name fullscreen)))
+                         (:scrollable? opts) (conj "ui-dialog--scrollable")))
          opts body))
 
 (defn dialog-button
   "`(dialog-button opts & body)` → a button that opens the `dialog` whose id is
-  `:dialog`, by the platform's invoker command (`commandfor`, `command=show-modal`). Its
-  `:variant`, `:size` and `:block?` are `button`'s, refused alike; the rest of `opts` are
-  its attributes. Its type, target and command are its own."
+  `:dialog`, by the platform's invoker command (`commandfor`, `command=show-modal`). Inside
+  an open dialog, `:replace? true` makes it go from that dialog to its own: the one it is in
+  closes as the other opens, and the focus goes back, when the other closes, to the button
+  that opened the first (with the plugin's `/ui/ui.js`). Its `:variant`, `:size` and `:block?` are
+  `button`'s, refused alike; the rest of `opts` are its attributes. Its type, target and
+  command are its own."
   [& more]
   (let [[opts body] (split-attrs more)
-        {:keys [dialog variant size block?]} opts]
+        {:keys [dialog variant size block? replace?]} opts]
     (id! "a dialog-button" :dialog dialog)
-    (into [:button (with-attrs {:type "button" :class (btn-class variant size block?) :commandfor dialog :command "show-modal"}
-                               (dissoc opts :dialog :variant :size :block?) [:type :commandfor :command])]
+    (into [:button (with-attrs (cond-> {:type "button" :class (btn-class variant size block?) :commandfor dialog :command "show-modal"}
+                                 replace? (assoc :data-ui-replace true))
+                               (dissoc opts :dialog :variant :size :block? :replace?) [:type :commandfor :command :data-ui-replace])]
           body)))
 
 (defn offcanvas
