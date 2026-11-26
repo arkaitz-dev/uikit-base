@@ -16,9 +16,11 @@
 
 (def ^:private raised-to-aaa
   "The text pairs held to AAA rather than basaku's AA (user decision 2026-11-26: AAA for
-  every text the kit paints): body text on every canvas, and the inverse surface's."
+  every text the kit paints): body text on every canvas, the inverse surface's, and muted
+  text on the grounds the kit paints it on."
   (set (concat (for [bg [:surface :surface-low :surface-mid :surface-high :surface-hover]] [bg :on-surface])
-               [[:background :on-background] [:surface-alt :on-surface-alt] [:surface-inverse :on-surface-inverse]])))
+               [[:background :on-background] [:surface-alt :on-surface-alt] [:surface-inverse :on-surface-inverse]]
+               (for [bg [:background :surface :surface-alt]] [bg :text-muted]))))
 
 (def pairs
   "`[background foreground rule]`, every pair of default_pairs (wcag_audit.zig:57-144),

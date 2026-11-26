@@ -79,16 +79,16 @@
    :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
  [:success-ink :dark] {:decision :consequence :covered-by [:audited]
    :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
- [:text-muted :dark] {:decision :consequence :covered-by [:audited]
-   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
- [:text-muted-strong :dark] {:decision :consequence :covered-by [:audited]
-   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:text-muted :dark] {:decision :aaa :covered-by [:text-ladder :audited]
+   :reason "the muted ladder at AAA, muted < body < emphasis each apart (user decision 2026-11-26)"}
+ [:text-muted-strong :dark] {:decision :aaa :covered-by [:text-ladder :audited]
+   :reason "the muted ladder at AAA, muted < body < emphasis each apart (user decision 2026-11-26)"}
  [:warning-border :dark] {:decision :consequence :covered-by [:audited]
    :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
  [:warning-ink :dark] {:decision :consequence :covered-by [:audited]
    :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
  [:surface-high :dark] {:decision :aaa :covered-by [:dark-tiers :audited]
-   :reason "white reached 6.89 on it and the kit paints body text there (a pressed button): lowered until white reads it at 7:1"}
+   :reason "the kit paints body text on it (a pressed button): lowered until dark body text, a step under the top of the range, reads it at 7:1 (user decision 2026-11-26: compress the dark tiers)"}
  [:on-background :light] {:decision :aaa :covered-by [:audited]
    :reason "body text at AAA, from basaku's 5.5, against the kit's worst ground for it (user decision 2026-11-26)"}
  [:on-surface :light] {:decision :aaa :covered-by [:audited]
@@ -98,7 +98,17 @@
  [:on-surface-inverse :light] {:decision :aaa :covered-by [:audited]
    :reason "the inverse surface's text at AAA, from basaku's 5.5 (user decision 2026-11-26)"}
  [:on-surface-inverse :dark] {:decision :aaa :covered-by [:audited]
-   :reason "the inverse surface's text at AAA, from basaku's 5.5 (user decision 2026-11-26)"}}
+   :reason "the inverse surface's text at AAA, from basaku's 5.5 (user decision 2026-11-26)"}
+ [:text-muted :light] {:decision :aaa :covered-by [:text-ladder :audited]
+   :reason "the muted ladder at AAA, muted < body < emphasis each apart (user decision 2026-11-26)"}
+ [:text-muted-strong :light] {:decision :aaa :covered-by [:text-ladder :audited]
+   :reason "the muted ladder at AAA, muted < body < emphasis each apart (user decision 2026-11-26)"}
+ [:surface-low :dark] {:decision :aaa :covered-by [:dark-tiers]
+   :reason "shrunk in proportion with the highest dark tier, so the tiers keep their order (user decision 2026-11-26)"}
+ [:surface-mid :dark] {:decision :aaa :covered-by [:dark-tiers]
+   :reason "shrunk in proportion with the highest dark tier, so the tiers keep their order (user decision 2026-11-26)"}
+ [:surface-hover :dark] {:decision :aaa :covered-by [:audited]
+   :reason "lowered until dark body text, a step under the top of the range, reads it at 7:1 (user decision 2026-11-26)"}}
  :raised-to-aaa
  { [:background :on-background] "body text at AAA on every canvas the kit paints it on (user decision 2026-11-26)"
  [:surface :on-surface] "body text at AAA on every canvas the kit paints it on (user decision 2026-11-26)"
@@ -107,4 +117,7 @@
  [:surface-mid :on-surface] "body text at AAA on every canvas the kit paints it on (user decision 2026-11-26)"
  [:surface-high :on-surface] "body text at AAA on every canvas the kit paints it on (user decision 2026-11-26)"
  [:surface-hover :on-surface] "body text at AAA on every canvas the kit paints it on (user decision 2026-11-26)"
- [:surface-inverse :on-surface-inverse] "the inverse surface's text at AAA (user decision 2026-11-26)"}}
+ [:surface-inverse :on-surface-inverse] "the inverse surface's text at AAA (user decision 2026-11-26)"
+ [:background :text-muted] "muted text at AAA on the grounds the kit paints it on (user decision 2026-11-26)"
+ [:surface :text-muted] "muted text at AAA on the grounds the kit paints it on (user decision 2026-11-26)"
+ [:surface-alt :text-muted] "muted text at AAA on the grounds the kit paints it on (user decision 2026-11-26)"}}

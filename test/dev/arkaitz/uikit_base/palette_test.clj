@@ -30,6 +30,7 @@
 (def covers
   {:state-steps (set (for [f families s ["" "-hover" "-active"] [sch _] schemes] [(tok f s) sch]))
    :audited     (set (for [[bg fg _] audit/pairs t [bg fg] sch [:light :dark]] [t sch]))
+   :text-ladder (set (for [t [:text-muted :on-surface :on-background :on-surface-alt :text-muted-strong] sch [:light :dark]] [t sch]))
    :dark-tiers  #{[:surface-low :dark] [:surface-mid :dark] [:surface-high :dark]}
    :state-inks  (set (for [f families s ["" "-hover" "-active" "on-"] [sch _] schemes]
                        [(if (= s "on-") (keyword (str "on-" (name f))) (tok f s)) sch]))})
@@ -63,18 +64,18 @@
     (is (= (conj (set families) :surface) read)
         "the kit paints a hover or an active of these fills and the canvas, and of nothing else")))
 
-(deftest in-the-dark-scheme-white-reads-the-highest-tier-at-aaa-and-the-tiers-keep-their-order
-  ;; The kit paints body text on the highest tier (a pressed button), so white, the
-  ;; lightest text there can be, must read it at 7:1; and elevation stays a ladder.
+(deftest in-the-dark-scheme-body-text-reads-the-highest-tier-at-aaa-and-the-tiers-keep-their-order
+  ;; The kit paints body text on the highest tier (a pressed button); and elevation stays
+  ;; a ladder once compressed for it.
   (let [L #(first (o/oklab %))
         cases (for [[opts t] @corpus/option-themes :when (not= :flat (:elevation opts))] [opts t])
         losers (for [[opts t] cases
-                     :let [[su lo mi hi] (map #(get-in t [% 1]) [:surface :surface-low :surface-mid :surface-high])
-                           r (o/contrast "#ffffff" hi)]
-                     :when (or (< r 7.0) (not (< (L su) (L lo) (L mi) (L hi)))) ]
+                     :let [[su lo mi hi body] (map #(get-in t [% 1]) [:surface :surface-low :surface-mid :surface-high :on-surface])
+                           r (o/contrast body hi)]
+                     :when (or (< r 7.0) (not (< (L su) (L lo) (L mi) (L hi))))]
                  [opts (format "%.2f" r) [su lo mi hi]])]
     (is (= 144 (count cases)) "witness: the option cases with a tonal elevation, :normal named or by default (measured)")
-    (is (= [] (take 5 losers)) "white reads the highest tier at 7:1, and surface < low < mid < high")))
+    (is (= [] (take 5 losers)) "body text reads the highest tier at 7:1, and surface < low < mid < high")))
 
 (deftest every-corpus-palette-holds-every-audited-pair-measured-by-the-oracle
   ;; basaku's audit, its pairs and rules as audit.clj states them, over every brand of the
@@ -89,3 +90,25 @@
     (is (< 100 (count audit/pairs)) "witness: the audit's pairs were read")
     (is (= #{:aa :aaa :ui :ring :below-aa :muted-band} (set (map last audit/pairs))) "witness: every rule the oracle reads is one the audit states")
     (is (= [] (take 8 losers)) "every corpus palette clears every audited pair")))
+
+;; The muted ladder (user decision 2026-11-26): muted < body < emphasis, each at AAA. A
+;; perceptible step apart (the states' ΔE_OK 0.10) in light; in dark, where body text sits
+;; a step under the top of the range, muted is held only to stand visibly apart from body
+;; (the user's choice), at CSS Color 4's ΔE_OK just-noticeable difference, 0.02.
+(deftest muted-body-and-emphasis-read-at-aaa-in-that-order-each-apart-from-the-next
+  (let [floors {[:light :muted->body] 0.10 [:light :body->emphasis] 0.10 [:dark :muted->body] 0.02 [:dark :body->emphasis] 0.10}
+        losers (for [[who t] (all-themes) [sch i] schemes
+                     :let [g #(get-in t [% i]) m (g :text-muted) b (g :on-surface) e (g :text-muted-strong)]
+                     ground [:background :surface :surface-alt]
+                     :let [[cm cb ce] (map #(o/contrast % (g ground)) [m b e])
+                           dm (o/delta-e m b) de (o/delta-e b e)]
+                     :when (or (< cm 7.0) (not (< cm cb ce))
+                               (< dm (floors [sch :muted->body])) (< de (floors [sch :body->emphasis])))]
+                 [who sch ground (format "%.2f < %.2f < %.2f, ΔE %.3f %.3f" cm cb ce dm de)])]
+    (is (= [] (take 6 losers)) "muted reads 7:1, below body, below emphasis, each step apart")))
+
+(deftest no-stylesheet-paints-text-muted-subtle
+  ;; Kept as basaku's, outside the AAA set, because nothing paints it (measured): the day
+  ;; something does, it must be decided.
+  (doseq [f ["resources/dev/arkaitz/uikit_base/public/kit.css" "resources/dev/arkaitz/uikit_base/public/ui-utilities.css"]]
+    (is (not (re-find #"--ui-text-muted-subtle" (slurp f))) f)))

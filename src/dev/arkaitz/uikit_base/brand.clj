@@ -329,15 +329,37 @@
 (def ^:private aaa 7.0)
 
 (defn- tiers-for-aaa
-  "Elevation's dark tiers, improved from basaku (user decision 2026-11-26, AAA text): the
-  highest is lowered, from basaku's delta in steps of 0.005, until white text reads it at
-  7:1 — the kit paints body text on it (a pressed button) and white reached 6.89 there
-  (measured). It stays above the middle one, which white already reads at 7:1 (measured
-  over the corpus; palette_test holds the order)."
-  [{:keys [high] :as tonal} ^double base-l cc h]
-  (let [reads? (fn [d] (>= (c/contrast white (c/rgb-at (+ base-l (double d)) cc h)) aaa))]
-    (assoc tonal :high (or (first (filter reads? (map #(- (double high) (* 0.005 %)) (range (inc (Math/round (/ (double high) 0.005)))))))
-                           0.0))))
+  "Elevation's dark tiers, improved from basaku (user decision 2026-11-26, AAA text with its
+  hierarchy kept, the dark tiers compressed for it): the kit paints body text on the
+  highest tier (a pressed button), and dark body text stands a perceptible step below the
+  emphasis at the top of the range, so the highest is lowered, from basaku's delta in steps
+  of 0.005, until that body text `ref` reads it at 7:1. The lower two shrink by the same
+  ratio, so the tiers keep their order and their proportions."
+  [{:keys [low mid high]} base-l cc h ref]
+  (let [reads? (fn [d] (>= (c/contrast ref (c/rgb-at (+ (double base-l) (double d)) cc h)) aaa))
+        high'  (or (first (filter reads? (map #(- (double high) (* 0.005 %)) (range (inc (Math/round (/ (double high) 0.005)))))))
+                   0.0)
+        k      (if (pos? (double high)) (/ high' (double high)) 1.0)]
+    {:low (* k (double low)) :mid (* k (double mid)) :high high'}))
+
+(defn- ground-for-aaa
+  "The dark hover ground, lowered from basaku's lightness in steps of 0.005 until the dark
+  body text `ref` reads it at 7:1, never below the surface it is the hover of."
+  [l floor-l cc h ref]
+  (or (first (for [i (range 0 200) :let [x (- (double l) (* 0.005 i))] :while (>= x (double floor-l))
+                   :let [t (c/rgb-at x cc h)] :when (>= (c/contrast ref t) aaa)] t))
+      (throw (ex-info "uikit-base: no dark hover ground reads body text at 7:1 above its surface" {:l l}))))
+
+(defn- stronger
+  "A tone of `h` and `chroma` a perceptible step (`state-delta-e`) from `tone` in lightness
+  direction `sign`, or the end of the tone range when there is no such step."
+  [tone h chroma sign]
+  (let [L (double (first (c/srgb->oklab tone)))]
+    (or (first (for [i (range 1 201) :let [l (+ L (* sign 0.005 i))] :while (<= 0.0 l 1.0)
+                     :let [t (c/rgb-at l chroma h)] :when (>= (distance tone t) state-delta-e)] t))
+        (c/rgb-at (if (pos? sign) 1.0 0.0) chroma h))))
+
+(defn- darker [a b] (min-key c/luminance a b))
 
 (defn- seed-of [k hex]
   (or (c/parse-hex hex) (throw (ex-info (str "the " (name k) " must be a #rrggbb colour") {k hex}))))
@@ -359,10 +381,16 @@
         bg       (v (c/rgb-at (- bg-l-light dl) cc-l hp) (c/rgb-at (- bg-l-dark dd) cc-d hp))
         surface  (v (c/rgb-at (- su-l-light dl) (* cc-l 1.05) hp) (c/rgb-at (- su-l-dark dd) cc-d hp))
         surf-alt (v (c/rgb-at (- sa-l-light dl) (* cc-l 1.10) hp) (c/rgb-at (- sa-l-dark dd) (* cc-d 1.05) hp))
-        surf-hov (v (c/rgb-at (- sh-l-light dl) (* cc-l 1.15) hp) (c/rgb-at (- sh-l-dark dd) (* cc-d 1.05) hp))
+        ;; Dark text from the top of the range down (user decision 2026-11-26): emphasis at
+        ;; the top, body text a perceptible step below it; the grounds body text is painted
+        ;; on are fitted to it.
+        emph-d   (c/rgb-at 1.0 0.03 hp)
+        body-ref (stronger emph-d hp 0.015 -1.0)
+        surf-hov (v (c/rgb-at (- sh-l-light dl) (* cc-l 1.15) hp)
+                    (ground-for-aaa (- sh-l-dark dd) (- su-l-dark dd) (* cc-d 1.05) hp body-ref))
         bg-l (:light bg) bg-d (:dark bg) su-d (:dark surface)
         sa-l (:light surf-alt) sh-l (:light surf-hov) su-light (:light surface)
-        {:keys [low mid high]} (tiers-for-aaa tonal (- su-l-dark dd) cc-d hp)
+        {:keys [low mid high]} (tiers-for-aaa tonal (- su-l-dark dd) cc-d hp body-ref)
         tier-low-d  (c/rgb-at (+ (- su-l-dark dd) low) cc-d hp)
         tier-mid-d  (c/rgb-at (+ (- su-l-dark dd) mid) cc-d hp)
         tier-high-d (c/rgb-at (+ (- su-l-dark dd) high) cc-d hp)
@@ -372,13 +400,17 @@
         st-borders (status-against surfaces-l surfaces-d boundary-target)
         st-inks    (status-against surfaces-l surfaces-d ink-target)
 
-        ;; AAA (user decision 2026-11-26), from basaku's 5.5: against the kit's worst ground
-        ;; for body text, the darkest light one and the lightest dark one — the highest
-        ;; tier, or the hover ground when the tiers are flat (measured: 5.89 there).
-        worst-d   (max-key c/luminance tier-high-d (:dark surf-hov))
-        on-canvas (v (c/tone-for-contrast hp 0.03 sh-l aaa :lightest 0.22)
-                     (verified (c/tone-for-contrast hp 0.015 worst-d aaa :darkest 0.92) worst-d aaa
-                               #(c/tone-for-contrast hp 0.0 worst-d aaa :darkest 0.95)))
+        ;; The muted ladder, improved from basaku (user decision 2026-11-26: AAA for every
+        ;; text the kit paints, muted included). Muted text reads 7:1 on the grounds the kit
+        ;; paints it on — background, surface, surface-alt — at its weakest; body text is
+        ;; a perceptible step stronger, and never below its own AAA; emphasis
+        ;; (text-muted-strong) a step stronger still: basaku's 4.8 < 5.5 < 7.2, kept in
+        ;; order. In the dark scheme the ladder is built from the top (emph-d, body-ref).
+        tm    (v (c/tone-for-contrast hp 0.045 sa-l aaa :lightest 0.40)
+                 (c/tone-for-contrast hp 0.035 (max-key c/luminance bg-d su-d (:dark surf-alt)) aaa :darkest 0.74))
+        on-canvas (v (darker (stronger (:light tm) hp 0.03 -1.0) (c/tone-for-contrast hp 0.03 sh-l aaa :lightest 0.22))
+                     body-ref)
+        tms   (v (stronger (:light on-canvas) hp 0.04 -1.0) emph-d)
         si    (v (c/rgb-at 0.20 (+ cc-l 0.01) hp) (c/rgb-at 0.95 cc-l hp))
         si-l  (:light si) si-d (:dark si)
         on-si (v (c/tone-for-contrast hp 0.02 si-l aaa :darkest 0.92)
@@ -405,12 +437,6 @@
                               #(c/tone-for-contrast hp 0.02 tier-high-d 4.6 :darkest 0.95)))
         link-inv (v (c/tone-for-contrast hp cp si-l 4.7 :darkest 0.72)
                     (c/tone-for-contrast hp cp si-d 4.7 :lightest 0.40))
-        tms   (v (c/tone-for-contrast hp 0.04 sa-l 7.2 :lightest 0.30)
-                 (verified (c/tone-for-contrast hp 0.03 tier-high-d 7.2 :darkest 0.85) tier-high-d 7.2
-                           #(c/tone-for-contrast hp 0.015 tier-high-d 4.8 :darkest 0.95)))
-        tm    (v (c/tone-for-contrast hp 0.045 sa-l 4.8 :lightest 0.40)
-                 (verified (c/tone-for-contrast hp 0.035 tier-high-d 4.8 :darkest 0.74) tier-high-d 4.8
-                           #(c/tone-for-contrast hp 0.015 tier-high-d 4.6 :darkest 0.95)))
         tmsub (v (c/tone-in-band hp 0.04 bg-l sa-l 2.6 4.4)
                  (c/tone-in-band hp 0.035 bg-d su-d 2.6 4.4))
 
