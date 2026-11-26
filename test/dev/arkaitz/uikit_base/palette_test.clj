@@ -36,6 +36,7 @@
    :text-ladder (set (concat (for [t [:text-muted :on-surface :on-background :on-surface-alt :text-muted-strong] sch [:light :dark]] [t sch])
                              (for [g [:background :surface :surface-alt :surface-hover] sch [:light :dark]] [g sch])))
    :dark-tiers  #{[:surface-low :dark] [:surface-mid :dark] [:surface-high :dark]}
+   :canvas-states #{[:surface-hover :light] [:surface-hover :dark] [:surface-active :light] [:surface-active :dark]}
    :status-family (set (for [f [:success :danger :warning :info] sch [:light :dark]] [f sch]))
    :state-inks  (set (for [f families s ["" "-hover" "-active" "on-"] [sch _] schemes]
                        [(if (= s "on-") (keyword (str "on-" (name f))) (tok f s)) sch]))})
@@ -398,6 +399,31 @@
     (is (= [(get-in basaku-status [:light 2]) (get-in basaku-status [:dark 2])] (:warning t))
         "#2563eb, opposite amber, leaves warning as it is")
     (is (not= (get-in basaku-status [:light 1]) (get-in t [:danger 0])) "witness: and turns danger")))
+
+(deftest the-canvas-states-are-perceptible-and-the-pressed-one-sinks
+  ;; User decisions 2026-11-26, from sample pages: a plain control's hover stands ΔE 0.05 from
+  ;; its rest (surface-alt), away from the ink — darker in light, lighter in dark — and its
+  ;; active a further 0.05, sinking: the darkest of the three in both schemes.
+  (let [L #(first (o/oklab %))
+        rows (for [[who t] (all-themes) [sch i] schemes
+                   :let [[r h a] (map #(get-in t [% i]) [:surface-alt :surface-hover :surface-active])]]
+               [who sch [r h a] (o/delta-e r h) (o/delta-e h a) (o/delta-e r a)
+                (if (= sch :light) (< (L h) (L r)) (> (L h) (L r))) (< (L a) (min (L r) (L h)))])]
+    (is (= (* 291 2) (count rows)) "witness: every theme, both schemes")
+    (is (= [] (take 6 (for [[who sch hexes d1 d2 d3 away? sinks?] rows
+                            :when (not (and (>= d1 0.05) (>= d2 0.05) (>= d3 0.05) away? sinks?))]
+                        [who sch hexes (format "%.3f %.3f %.3f" d1 d2 d3) away? sinks?])))
+        "rest, hover and active a step apart, the hover away from the ink, the active the deepest")
+    ;; The active is its source — the hover in light, the rest in dark — moved in lightness
+    ;; only, its hue and chroma kept: then its ΔE from the source is the lightness it moved.
+    ;; Measured 0.0011 light and 0.0063 dark (the gamut trims a little chroma low down),
+    ;; held at 0.002 and 0.0075.
+    (is (= [] (take 6 (for [[who t] (all-themes) [sch i] schemes
+                            :let [src (get-in t [(if (= sch :light) :surface-hover :surface-alt) i]) a (get-in t [:surface-active i])
+                                  off (Math/abs (- (o/delta-e src a) (Math/abs (- (L a) (L src)))))]
+                            :when (> off (if (= sch :light) 0.002 0.0075))]
+                        [who sch src a (format "%.4f" off)])))
+        "the active keeps its source's hue and chroma")))
 
 (deftest no-stylesheet-paints-text-muted-subtle
   ;; Kept as basaku's, outside the AAA set, because nothing paints it (measured): the day

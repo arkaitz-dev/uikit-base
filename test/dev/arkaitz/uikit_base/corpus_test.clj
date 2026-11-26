@@ -11,5 +11,5 @@
   (is (every? (set corpus/seeds) (concat corpus/golden-seeds corpus/adversarial-seeds)) "none lost to the merge")
   (is (= 201 (count corpus/option-cases)) "witness: basaku's option cases were read")
   (is (= (set corpus/seeds) (set (keys @corpus/themes))) "a theme for every seed")
-  (is (= #{72} (set (map count (vals @corpus/themes)))) "each of the 72 tokens")
+  (is (= #{73} (set (map count (vals @corpus/themes)))) "each of the 73 tokens: basaku's 72 and :surface-active")
   (is (= 201 (count @corpus/option-themes))))

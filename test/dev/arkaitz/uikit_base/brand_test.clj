@@ -18,6 +18,7 @@
 ;; basaku's hex in each scheme unless `improved-tokens.edn` registers that token in that
 ;; scheme, with the decision behind it and the properties that hold it instead.
 (def ^:private registry (:improved (edn/read-string (slurp (io/file "test/resources/improved-tokens.edn")))))
+(def ^:private added-tokens (:added-tokens (edn/read-string (slurp (io/file "test/resources/improved-tokens.edn")))))
 (def ^:private schemes [[:light 0] [:dark 1]])
 
 (defn- unfaithful
@@ -37,11 +38,12 @@
 (deftest every-unregistered-token-of-every-seed-is-basakus-own-hex--light-and-dark
   (is (= 19 (count (:seeds goldens))) "witness: basaku's eleven adversarial seeds and the eight chosen for coverage")
   (is (= 220 (count golden-cases)) "witness: the 19 seeds and basaku's 201 option cases")
-  (is (= #{72} (set (map (comp count second) golden-cases))) "witness: 72 tokens each")
+  (is (= #{72} (set (map (comp count second) golden-cases))) "witness: basaku's 72 tokens each")
   (doseq [[opts expected] golden-cases]
     (testing (pr-str opts)
       (let [actual (brand/theme opts) wrong (unfaithful expected actual)]
-        (is (= (set (keys expected)) (set (keys actual))) "the same 72 token names, no more, no fewer")
+        (is (= (into (set (keys expected)) (keys added-tokens)) (set (keys actual)))
+            "basaku's 72 token names and the registered additions, no more, no fewer")
         (is (= {} wrong) (str (count wrong) " token-schemes differ from basaku and are not registered as improved"))))))
 
 (deftest every-colour-option-passes-the-audit
@@ -52,10 +54,11 @@
   (let [names (set (keys (brand/theme {:primary "#2563eb"})))]
     (is (= [] (remove (fn [[t s]] (and (names t) (#{:light :dark} s))) (keys registry))) "a key is [token scheme], a token of the palette")
     (is (= [] (remove (fn [[_ {:keys [decision reason covered-by]}]]
-                        (and (#{:aaa :perceptible-states :harmonized-status :consequence} decision)
+                        (and (#{:aaa :perceptible-states :harmonized-status :canvas-states :consequence} decision)
                              (string? reason) (seq reason) (seq covered-by)))
                       registry))
         "each says which decision, why, and which properties hold it instead")
+    (is (every? (fn [[_ why]] (and (string? why) (seq why))) added-tokens) "each added token says why it exists")
     (is (= [] (for [[k {:keys [covered-by]}] registry p covered-by :when (not (contains? (get properties/covers p) k))] [k p]))
         "each property it names exists and holds that token in that scheme")
     (is (= [] (for [[k _] registry
@@ -87,17 +90,16 @@
 (deftest a-status-colour-kept-is-basakus-own-hex
   ;; The registry frees the status colours for every case, as they turn with the brand;
   ;; where the rule keeps a scheme's families, each must still be the family basaku's
-  ;; anchors give — fill, ink, hover and active — and its light border and ink basaku's own
-  ;; hex (the dark ones moved with the dark tiers, C4).
+  ;; anchors give — fill, ink, hover and active. Their borders and inks are solved against
+  ;; the canvases, which moved for AAA text (dark, C4) and perceptible states (light, C12),
+  ;; so they are consequences, registered, and held by the audit.
   (let [anchors (#'brand/status-of @#'brand/status-seeds)
         fams    [:success :danger :warning :info]
         rows (for [[opts expected] golden-cases :let [t (brand/theme opts)] [sch i] [[:light 0] [:dark 1]]
                    :when (= :kept (get-in (meta t) [:status sch :how]))
                    k (range 4) :let [fam (fams k) n (name fam)]
-                   [tok want] (concat (for [[part key] [["" :base] ["on-" :on] ["-hover" :hover] ["-active" :active]]]
-                                        [(keyword (if (= part "on-") (str "on-" n) (str n part))) (c/hex (get-in anchors [k key sch]))])
-                                      (when (= sch :light)
-                                        (for [part ["-border" "-ink"] :let [tok (keyword (str n part))]] [tok (get-in expected [tok i])])))]
+                   [tok want] (for [[part key] [["" :base] ["on-" :on] ["-hover" :hover] ["-active" :active]]]
+                                [(keyword (if (= part "on-") (str "on-" n) (str n part))) (c/hex (get-in anchors [k key sch]))])]
                [opts sch tok want (get-in t [tok i])])]
     (is (< 50 (count rows)) "witness: golden cases where a scheme's status is kept")
     (is (= [] (take 6 (for [[o sch tok want got] rows :when (not= want got)] [o sch tok want got])))

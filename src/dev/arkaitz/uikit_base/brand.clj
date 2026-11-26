@@ -624,19 +624,25 @@
   just-noticeable difference (user decision 2026-11-26: a smaller muted→body step in dark)."
   0.02)
 
+(def ^:private canvas-step
+  "How far a canvas control's hover stands from its rest, and its active from its hover
+  (user decision 2026-11-26, from a sample page): half a fill's state step, as a ground the
+  size of a page region reads a smaller change."
+  0.05)
+
 (defn- dark-canvas-at
   "The dark canvases and muted text with every canvas lowered by `k` from basaku's lightness,
   when they hold the ladder — muted text reads 7:1 on the lightest of background, surface,
   surface-alt and the hover ground, and stands `muted-step-dark` below body text
-  `body-ref` — else nil. The hover ground keeps its place above the surface, lowered only
-  where body text needs it."
+  `body-ref`, and the hover ground stands `canvas-step` from surface-alt — else nil. The
+  hover ground keeps its place above the surface, lowered only where body text needs it."
   [k cc h body-ref]
   (let [k  (double k)
         bg (c/rgb-at (- bg-l-dark k) cc h)
         su (c/rgb-at (- su-l-dark k) cc h)
         sa (c/rgb-at (- sa-l-dark k) (* cc 1.05) h)
         sh (ground-for-aaa (- sh-l-dark k) (- su-l-dark k) (* cc 1.05) h body-ref)]
-    (when sh
+    (when (and sh (>= (distance sa sh) canvas-step))
       (let [worst (max-key c/luminance bg su sa sh)
             tm    (c/tone-for-contrast h 0.035 worst aaa :darkest 0.74)]
         (when (and (>= (c/contrast tm worst) aaa)
@@ -668,7 +674,7 @@
   (or (c/parse-hex hex) (throw (ex-info (str "the " (name k) " must be a #rrggbb colour") {k hex}))))
 
 (defn theme
-  "The 72 tokens of basaku's `brandTheme` for `{:primary \"#rrggbb\"}` and its colour
+  "The 72 tokens of basaku's `brandTheme` and `:surface-active` for `{:primary \"#rrggbb\"}` and its colour
   options — `:secondary`, `:tertiary`, `:presence`, `:elevation` — as keyword →
   `[\"#light\" \"#dark\"]`."
   [{:keys [primary secondary tertiary presence elevation] :or {presence :calm elevation :normal}}]
@@ -691,9 +697,18 @@
         bg       (v (c/rgb-at (- bg-l-light dl) cc-l hp) (:bg dark))
         surface  (v (c/rgb-at (- su-l-light dl) (* cc-l 1.05) hp) (:su dark))
         surf-alt (v (c/rgb-at (- sa-l-light dl) (* cc-l 1.10) hp) (:sa dark))
-        surf-hov (v (c/rgb-at (- sh-l-light dl) (* cc-l 1.15) hp) (:sh dark))
+        ;; the light hover ground, darkened where basaku's stands under `canvas-step` from
+        ;; surface-alt; the active ground sinks: a further step darker than the hover in
+        ;; light, a step darker than the rest in dark (user decision 2026-11-26, as Fluent
+        ;; does: pressed is the deepest state in both schemes, and the dark canvas, where
+        ;; body text is light, needs no darkening for it)
+        hov-l    (let [base (c/rgb-at (- sh-l-light dl) (* cc-l 1.15) hp) sa (:light surf-alt)]
+                   (if (>= (distance sa base) canvas-step) base (stepped base -1.0 canvas-step [sa])))
+        surf-hov (v hov-l (:sh dark))
+        surf-act (v (stepped hov-l -1.0 canvas-step [hov-l])
+                    (stepped (:sa dark) -1.0 canvas-step [(:sa dark) (:sh dark)]))
         bg-l (:light bg) bg-d (:dark bg) su-d (:dark surface)
-        sa-l (:light surf-alt) sh-l (:light surf-hov) su-light (:light surface)
+        sa-l (:light surf-alt) sh-l (:light surf-hov) su-light (:light surface) act-l (:light surf-act)
         {:keys [low mid high]} (tiers-for-aaa tonal su-l-d cc-d hp body-ref)
         tier-low-d  (c/rgb-at (+ su-l-d low) cc-d hp)
         tier-mid-d  (c/rgb-at (+ su-l-d mid) cc-d hp)
@@ -709,7 +724,7 @@
         ;; (text-muted-strong) a step stronger still: basaku's 4.8 < 5.5 < 7.2, kept in
         ;; order. In the dark scheme the ladder is built from the top (emph-d, body-ref).
         tm    (v (c/tone-for-contrast hp 0.045 (min-key c/luminance sa-l sh-l) aaa :lightest 0.40) (:tm dark))
-        on-canvas (v (darker (stronger (:light tm) hp 0.03 -1.0) (c/tone-for-contrast hp 0.03 sh-l aaa :lightest 0.22))
+        on-canvas (v (darker (stronger (:light tm) hp 0.03 -1.0) (c/tone-for-contrast hp 0.03 act-l aaa :lightest 0.22))
                      body-ref)
         tms   (v (stronger (:light on-canvas) hp 0.04 -1.0) emph-d)
         si    (v (c/rgb-at 0.20 (+ cc-l 0.01) hp) (c/rgb-at 0.95 cc-l hp))
@@ -771,7 +786,7 @@
         tokens (merge
                 {:background bg :on-background on-canvas
                  :surface surface :on-surface on-canvas
-                 :surface-hover surf-hov :surface-alt surf-alt :on-surface-alt on-canvas
+                 :surface-hover surf-hov :surface-active surf-act :surface-alt surf-alt :on-surface-alt on-canvas
                  :surface-low (v su-light tier-low-d) :surface-mid (v su-light tier-mid-d)
                  :surface-high (v su-light tier-high-d)
                  :surface-inverse si :on-surface-inverse on-si

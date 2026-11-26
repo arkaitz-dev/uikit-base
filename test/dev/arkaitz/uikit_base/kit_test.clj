@@ -248,7 +248,7 @@
 (deftest every-variable-the-kit-reads-exists
   (let [read     (set (map (comp keyword second) (re-seq #"var\(--ui-([a-z0-9-]+)" both)))
         declared scale-names]
-    (is (= 72 (count palette)) "witness: the palette's 72 tokens")
+    (is (= 73 (count palette)) "witness: the palette's 73 tokens, basaku's 72 and :surface-active")
     (is (< 30 (count read)) "witness: the references were found")
     (is (= 70 (count declared)) "witness: the seventy scales basaku writes, a count measured once")
     (is (= [] (remove (some-fn palette declared) read)) "every variable read is the palette's or a scale the generated file publishes")

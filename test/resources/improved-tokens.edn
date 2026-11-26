@@ -181,6 +181,8 @@
    :reason "the ink of a warning fill that turns with the brand"}
  [:on-warning :dark] {:decision :consequence :covered-by [:audited]
    :reason "the ink of a warning fill that turns with the brand"}
+ [:surface-hover :light] {:decision :canvas-states :covered-by [:canvas-states :audited]
+   :reason "the hover ground a perceptible step (ΔE 0.05) from surface-alt; basaku's stood 0.02 from it (user decision 2026-11-26)"}
  [:surface-hover :dark] {:decision :aaa :covered-by [:audited]
    :reason "lowered until dark body text, a step under the top of the range, reads it at 7:1 (user decision 2026-11-26)"}}
  :raised-to-aaa
@@ -211,6 +213,9 @@
  [:primary-dark :on-primary-dark] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
  [:secondary-light :on-secondary-light] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
  [:secondary-dark :on-secondary-dark] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"}
+ :added-tokens
+ {:surface-active "the canvas's active ground, a step past the hover where a pressed plain button sinks; basaku painted the cards' tier, lighter than the rest in light (user decision 2026-11-26)"}
  :added-pairs
  { [:surface-hover :link :aaa] "a link inside a hovered table row: the kit paints the row's ground under the link's own ink, a pair basaku never audits (measured 4.36 light, 3.96 dark at its AA; user decision 2026-11-26)"
- [:surface-hover :text-muted :aaa] "muted text inside a hovered table row: the kit paints the row's ground under muted text's own ink, a pair basaku never audits (measured 6.53 light, 5.92 dark after the C6 ladder; user decision 2026-11-26)"}}
+ [:surface-hover :text-muted :aaa] "muted text inside a hovered table row: the kit paints the row's ground under muted text's own ink, a pair basaku never audits (measured 6.53 light, 5.92 dark after the C6 ladder; user decision 2026-11-26)"
+ [:surface-active :on-surface :aaa] "a pressed plain button's label on the canvas's active ground, a token basaku does not have (user decision 2026-11-26)"}}
