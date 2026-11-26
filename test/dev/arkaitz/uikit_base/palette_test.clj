@@ -3,7 +3,8 @@
   engine's own arithmetic. Each `covers` entry names the tokens a property holds, so a token
   registered as improved (improved-tokens.edn) can be shown to be held by the property it
   names."
-  (:require [clojure.string :as str]
+  (:require [clojure.edn]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [dev.arkaitz.uikit-base.audit :as audit]
             [dev.arkaitz.uikit-base.brand :as brand]
@@ -34,6 +35,7 @@
    :text-ladder (set (concat (for [t [:text-muted :on-surface :on-background :on-surface-alt :text-muted-strong] sch [:light :dark]] [t sch])
                              (for [g [:background :surface :surface-alt :surface-hover] sch [:light :dark]] [g sch])))
    :dark-tiers  #{[:surface-low :dark] [:surface-mid :dark] [:surface-high :dark]}
+   :status-family (set (for [f [:success :danger :warning :info] sch [:light :dark]] [f sch]))
    :state-inks  (set (for [f families s ["" "-hover" "-active" "on-"] [sch _] schemes]
                        [(if (= s "on-") (keyword (str "on-" (name f))) (tok f s)) sch]))})
 
@@ -211,6 +213,137 @@
     (is (= #{:derived :seeded} (set (map first witnesses))) (str "witness: seeds a solve for states would move, of either kind: " (count witnesses)))
     (is (= [] (take 6 (for [[kind seed sch got still] rows :when (not= got still)] [kind seed sch got still])))
         "the tertiary is the fill with no states solved, never one moved for them")))
+
+;; The status colours by our own rule (user decision 2026-11-26): turned toward the brand,
+;; kept clear of the primary, apart under every vision, each keeping its name; where no
+;; colour holds all of it, basaku's colour and a warning. Measured here apart from the
+;; engine: basaku's anchors and its status fills are written down, the hues are the oracle's.
+(def ^:private status-families [:success :danger :warning :info])
+(def ^:private status-anchors
+  "basaku's four status seeds, light and dark (brand.clj `status-seeds`)."
+  {:light ["#15803d" "#dc2626" "#f59e0b" "#0e7490"] :dark ["#4ade80" "#f87171" "#fbbf24" "#22d3ee"]})
+(def ^:private basaku-status
+  "basaku's status fills, the same for every brand (basaku-goldens.edn, any seed)."
+  (let [t (second (first (:seeds (clojure.edn/read-string (slurp "test/resources/basaku-goldens.edn")))))]
+    (into {} (for [[sch i] schemes] [sch (mapv #(get-in t [% i]) status-families)]))))
+(defn- hue [x] (let [[_ a b] (o/oklab x)] (Math/atan2 b a)))
+(defn- wrap [x] (- (mod (+ x Math/PI) (* 2 Math/PI)) Math/PI))
+
+(deftest every-status-colour-keeps-its-family
+  ;; A family's window is half the half-gap to its nearest other family, around its own
+  ;; anchor in each scheme, plus however far basaku's own fill already stood from it.
+  (let [window (fn [sch k] (let [as (mapv hue (status-anchors sch))]
+                             (* 0.5 0.5 (apply min (for [j (range 4) :when (not= j k)] (Math/abs (wrap (- (as j) (as k)))))))))
+        off    (fn [x sch k] (Math/abs (wrap (- (hue x) (hue ((status-anchors sch) k))))))
+        rows   (for [[who t] (all-themes) [sch i] schemes k (range 4)
+                     :let [f (get-in t [(status-families k) i])
+                           room (+ (window sch k) (off ((basaku-status sch) k) sch k))]]
+                 [who sch (status-families k) f (off f sch k) room])]
+    (is (= (* 291 2 4) (count rows)) "witness: every status colour of the corpus")
+    (is (some (fn [[_ _ _ _ o _]] (> o (Math/toRadians 5))) rows) "witness: some colour turned beyond 5 degrees")
+    (is (= [] (take 6 (for [[who sch f hex o room] rows :when (> o room)]
+                        [who sch f hex (format "%.2f° from its anchor, room %.2f°" (Math/toDegrees o) (Math/toDegrees room))])))
+        "every status colour stays within its family's window")))
+
+(deftest every-status-colour-clears-the-primary-or-the-build-says-so
+  (let [tokens [:primary :primary-hover :primary-active]
+        rows (for [[who t] (all-themes) [sch i] schemes]
+               (let [measured (set (for [k (range 4) token tokens
+                                         :let [f (status-families k)
+                                               d (apply min (for [st ["" "-hover" "-active"]]
+                                                              (o/delta-e (get-in t [(keyword (str (name f) st)) i]) (get-in t [token i]))))]
+                                         :when (< d 0.10)]
+                                     [f token]))
+                     reported (set (map (fn [[f token _]] [f token]) (get-in (meta t) [:status sch :clashes])))]
+                 [who sch measured reported (get-in (meta t) [:status sch :how])]))]
+    (is (some (fn [[_ _ m]] (seq m)) rows) "witness: some brand's status stays near its primary")
+    (is (< 50 (count (filter #(= :harmonized (peek %)) rows))) "witness: many brand-schemes harmonized")
+    (is (= [] (take 6 (for [[who sch m r] rows :when (not= m r)] [who sch :measured m :reported r])))
+        "the status colours near the primary are exactly the ones the build is told of")))
+
+(def ^:private basaku-status-parts
+  "basaku's status fill, border and ink, by scheme and family (basaku-goldens.edn, any seed)."
+  (let [t (second (first (:seeds (clojure.edn/read-string (slurp "test/resources/basaku-goldens.edn")))))]
+    (into {} (for [[sch i] schemes]
+               [sch (mapv (fn [f] (into {} (for [part ["" "-border" "-ink"]] [part (get-in t [(keyword (str (name f) part)) i])])))
+                          status-families)]))))
+
+(defn- rule-turn
+  "The rule's turn of family `k` toward a `brand` hex, written from its statement: half the
+  hue difference from the light anchor, at most 15 degrees and half the narrower window;
+  none for a brand under the just-noticeable chroma or more than 150 degrees away."
+  [brand k]
+  (let [[_ a b] (o/oklab brand) chroma (Math/sqrt (+ (* a a) (* b b)))
+        half (fn [sch] (let [as (mapv hue (status-anchors sch))]
+                         (/ (apply min (for [j (range 4) :when (not= j k)] (Math/abs (wrap (- (as j) (as k)))))) 2)))
+        d (wrap (- (hue brand) (hue ((status-anchors :light) k))))]
+    (if (or (< chroma 0.02) (> (Math/abs d) (Math/toRadians 150)))
+      0.0
+      (* (Math/signum d) (min (* 0.5 (Math/abs d)) (Math/toRadians 15) (* 0.5 (min (half :light) (half :dark))))))))
+
+(defn- turned-hex [hex by]
+  (let [[L a b] (o/oklab hex) ch (Math/sqrt (+ (* a a) (* b b))) h (+ (Math/atan2 b a) by)]
+    (c/hex (c/rgb-at L ch [(Math/cos h) (Math/sin h)]))))
+
+(deftest a-harmonized-status-colour-is-basakus-turned-by-the-rule
+  ;; Where the engine says a family held its harmonized target, the fill must be basaku's
+  ;; turned by the rule as written here — toward the brand, by half the difference, the same
+  ;; in both schemes — and its border and ink turn with it (within the 1.66 degrees the
+  ;; boundary solve was measured to move them, held at 2). A family the search moved stays
+  ;; near its target: measured at most ΔE 0.101, held at 0.12 (declared, with a margin).
+  (let [brand-of (fn [who] (if (map? who) (:primary who) who))
+        rows (for [[who t] (all-themes) [sch i] schemes :let [rep (get-in (meta t) [:status sch])]
+                   :when (#{:harmonized :moved} (:how rep)) k (range 4) :let [f (status-families k)]]
+               (let [turn (if (= :harmonized (:how rep)) (rule-turn (brand-of who) k) 0.0)
+                     base (get-in basaku-status-parts [sch k])]
+                 {:who who :sch sch :f f :moved (contains? (:moved rep) f) :how (:how rep)
+                  :target (turned-hex (base "") turn) :got (get-in t [f i])
+                  :parts (for [part ["-border" "-ink"]]
+                           [part (Math/toDegrees (Math/abs (wrap (- (hue (get-in t [(keyword (str (name f) part)) i])) (hue (base part)) turn))))])}))
+        held  (filter #(and (= :harmonized (:how %)) (not (:moved %))) rows)
+        moved (filter :moved rows)]
+    (is (< 400 (count held)) (str "witness: harmonized families that held their target, " (count held)))
+    (is (some #(> (Math/abs (rule-turn (brand-of (:who %)) (.indexOf status-families (:f %)))) (Math/toRadians 8)) held)
+        "witness: some turned beyond 8 degrees")
+    (is (= [] (take 6 (for [r held :when (not= (:target r) (:got r))] (select-keys r [:who :sch :f :target :got]))))
+        "a family that held its target is basaku's turned by the rule")
+    (is (= [] (take 6 (for [r held [part d] (:parts r) :when (> d 2.0)] [(:who r) (:sch r) (:f r) part (format "%.2f°" d)])))
+        "its border and ink turn with it")
+    (is (= [] (take 6 (for [r rows :when (not= (:moved r) (not= (:target r) (:got r)))] (select-keys r [:who :sch :f :moved :target :got]))))
+        "the engine calls a family moved exactly when it is not its target")
+    (is (< 50 (count moved)) "witness: families the search moved")
+    (is (= [] (take 6 (for [r moved :let [d (o/delta-e (:target r) (:got r))] :when (> d 0.12)] [(:who r) (:sch r) (:f r) (format "%.3f" d)])))
+        "a moved family stays near its target")))
+
+(deftest every-corpus-palette-keeps-its-status-colours-apart-under-every-vision
+  ;; basaku's gate measured here, not asked of it: every pair of the four fills, under each
+  ;; vision (the simulation is anchored on Python-measured rows in brand_test), by the oracle.
+  (let [simulate #'dev.arkaitz.uikit-base.brand/simulate
+        sim (fn [hex v] (c/hex (simulate (c/parse-hex hex) v)))
+        rows (for [[who t] (all-themes) [sch i] schemes]
+               [who sch (apply min (for [a (range 4) b (range (inc a) 4) v [:normal :deuteranopia :protanopia :tritanopia]]
+                                     (o/delta-e (sim (get-in t [(status-families a) i]) v) (sim (get-in t [(status-families b) i]) v))))])]
+    (is (= (* 291 2) (count rows)) "witness: every corpus palette, both schemes")
+    (is (= [] (take 6 (for [[who sch d] rows :when (< d 0.10)] [who sch (format "%.3f" d)])))
+        "four status fills a ramp step apart under the four visions")))
+
+(deftest a-grey-or-an-opposite-brand-turns-no-status-colour
+  ;; A hue under the just-noticeable chroma is not seen; a brand nearly opposite a family
+  ;; turns it neither way.
+  ;; A grey brand's status may still move clear of its primary, never turn toward it.
+  (doseq [grey ["#000000" "#808080" "#ffffff"] :let [t (@corpus/themes grey)] [sch _] schemes]
+    (is (not= :harmonized (get-in (meta t) [:status sch :how])) (str grey " " sch " turns no status colour")))
+  (is (some #(= :harmonized (get-in (meta (@corpus/themes %)) [:status :light :how])) ["#2563eb" "#0a7d3c"])
+      "control: a coloured brand does")
+  ;; The edge, CSS Color 4's just-noticeable chroma 0.02: a slate (0.041) and a cool grey
+  ;; (0.023) are seen and turn; a zinc (0.014) is not, and does not.
+  (doseq [[hex turns?] [["#64748b" true] ["#6b7280" true] ["#71717a" false]]]
+    (is (= turns? (= :harmonized (get-in (meta (brand/theme {:primary hex})) [:status :dark :how])))
+        (str hex (if turns? " is seen, and turns its dark status" " is not seen, and turns nothing"))))
+  (let [t (@corpus/themes "#2563eb")]
+    (is (= [(get-in basaku-status [:light 2]) (get-in basaku-status [:dark 2])] (:warning t))
+        "#2563eb, opposite amber, leaves warning as it is")
+    (is (not= (get-in basaku-status [:light 1]) (get-in t [:danger 0])) "witness: and turns danger")))
 
 (deftest no-stylesheet-paints-text-muted-subtle
   ;; Kept as basaku's, outside the AAA set, because nothing paints it (measured): the day

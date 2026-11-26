@@ -76,6 +76,25 @@
       (is (= "uikit-base: the status colours no longer tell apart under every colour vision"
              (try (build/expected path) nil (catch ExceptionInfo e (ex-message e))))))))
 
+(deftest a-status-colour-left-near-the-primary-is-named-in-the-file-and-on-stderr
+  (let [shop (brand-file "{:primary \"#0f766e\"}")
+        out  (io/file (temp-dir) "c" "ui-colors.css")
+        err  (java.io.StringWriter.)]
+    (binding [*err* err] (build/write! shop (str out)))
+    (is (str/includes? (first (str/split-lines (slurp out)))
+                       "Warning: the light info colour stays 0.031 from the primary-active (OKLab; 0.100 tells apart): the brand sits in its family.")
+        "the header names the family, the scheme, the primary token and the distance")
+    (is (= "uikit-base: warning: the light info colour stays 0.031 from the primary-active (OKLab; 0.100 tells apart): the brand sits in its family\n"
+           (str err)) "and the build says it once, on stderr")
+    (let [quiet (java.io.StringWriter.)]
+      (binding [*err* quiet] (build/write! (brand-file "{:primary \"#2563eb\"}") (str out)))
+      (is (= "" (str quiet)) "control: the default brand stays clear, and says nothing")
+      (is (not (str/includes? (slurp out) "Warning")) "nor in its file")
+      (let [dark (java.io.StringWriter.)]
+        (binding [*err* dark] (build/write! (brand-file "{:primary \"#0a7d3c\"}") (str out)))
+        (is (str/includes? (str dark) "uikit-base: warning: the dark success colour stays ") (str "a dark-scheme clash is said too: " dark))
+        (is (str/includes? (first (str/split-lines (slurp out))) "Warning: the dark success colour stays ") "and written")))))
+
 (deftest write-writes-exactly-what-is-expected
   (let [path (brand-file "{:primary \"#2563eb\"}")
         out  (io/file (temp-dir) "a" "b" "ui-colors.css")]

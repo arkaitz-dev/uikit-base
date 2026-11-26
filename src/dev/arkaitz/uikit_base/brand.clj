@@ -297,6 +297,195 @@
                 (and (= 24 (count ds)) (>= (reduce min ds) status-separability-floor))))
             [0 1])))
 
+;; ── Status harmonized with the brand (user decision 2026-11-26) ──────────
+;; Our own rule, not a look to match: deterministic from the primary, at AAA. Each family is
+;; turned toward the primary's hue, kept clear of the primary's three states and apart from
+;; the other families under every vision; where that cannot hold, the family keeps basaku's
+;; colour and the build says so.
+
+(def ^:private pull-max
+  "The most a status hue turns toward the brand: Material Color Utilities' `Blend.harmonize`
+  cap, with its half-the-difference rule."
+  (Math/toRadians 15.0))
+
+(def ^:private pull-opposite
+  "Beyond this the brand sits nearly opposite the family, where the short way round flips
+  between schemes: no turn."
+  (Math/toRadians 150.0))
+
+(def ^:private seen-chroma
+  "A hue whose chroma is under CSS Color 4's ΔE_OK just-noticeable difference is not seen,
+  so a grey brand turns nothing."
+  0.02)
+
+(def ^:private status-window
+  "How much of its half-gap to the nearest other family a status hue may use: half, so the
+  family keeps its name (user decision 2026-11-26, from the sample pages)."
+  0.5)
+
+(def ^:private status-rounds
+  "The joint search's bound: each round moves one family, and four families never need more
+  than a few; past this the brand is reported instead."
+  12)
+
+(defn- angle ^double [rgb] (let [[_ a b] (c/srgb->oklab rgb)] (Math/atan2 b a)))
+
+(defn- wrap-angle ^double [^double x]
+  (- (mod (+ x Math/PI) (* 2.0 Math/PI)) Math/PI))
+
+(def ^:private anchor-angles
+  "Each family's anchor hue, by scheme: basaku's light and dark seeds differ in hue."
+  {:light (mapv #(angle (:light %)) status-seeds) :dark (mapv #(angle (:dark %)) status-seeds)})
+
+(def ^:private half-gaps
+  "Half the gap from each family's anchor to its nearest other family's, by scheme: its
+  window is a share of this, centred on its own anchor."
+  (update-vals anchor-angles
+               (fn [as] (vec (for [k (range (count as))]
+                               (/ (apply min (for [j (range (count as)) :when (not= j k)]
+                                               (Math/abs (wrap-angle (- (as j) (as k))))))
+                                  2.0))))))
+
+(defn- pull
+  "How far family `k` turns toward a brand whose hue is `brand-angle` and chroma
+  `brand-chroma`: half the difference, within the cap and the family's window; none for a
+  grey brand or one nearly opposite. The same in both schemes: measured from the light
+  anchor, within the narrower of the two windows."
+  ^double [^double brand-angle ^double brand-chroma k]
+  (let [d (wrap-angle (- brand-angle ((:light anchor-angles) k)))]
+    (if (or (< brand-chroma seen-chroma) (> (Math/abs d) pull-opposite))
+      0.0
+      (* (Math/signum d) (min (* 0.5 (Math/abs d)) pull-max
+                              (* status-window (min ((:light half-gaps) k) ((:dark half-gaps) k))))))))
+
+(defn- as-shipped [rgb] (c/parse-hex (c/hex rgb)))
+
+(defn- turned [rgb ^double by]
+  (let [[L a b] (c/srgb->oklab rgb) ch (Math/sqrt (+ (* a a) (* b b))) h (+ (Math/atan2 b a) by)]
+    (c/rgb-at L ch [(Math/cos h) (Math/sin h)])))
+
+(defn- status-family-at
+  "A status family on `fill`: an ink at the status target on either side, as `place-at-slot`
+  takes it, and the states `with-states` solves; nil when the fill has neither."
+  [fill sign]
+  (let [[_ h _] (lab-hue-chroma fill)]
+    (first (for [side [:lightest :darkest]
+                 :let [ink (c/tone-for-contrast h 0.06 fill status-target side 0.5)]
+                 :when (>= (c/contrast fill ink) status-target)
+                 :let [w (try (with-states h fill ink side sign)
+                              (catch clojure.lang.ExceptionInfo _ nil))]
+                 :when w]
+             w))))
+
+(defn- clear-of?
+  "Whether a family's fill, hover and active, as shipped, each stand a perceptible step from
+  every colour of `avoid`."
+  [w avoid]
+  (every? (fn [t] (every? #(>= (distance (as-shipped t) %) state-delta-e) avoid))
+          [(:fill w) (:hover w) (:active w)]))
+
+(defn- apart?
+  "Whether family `k` stands a ramp step from every other under every vision (`cvd-ok?`'s
+  floor), as shipped."
+  [fams k]
+  (every? (fn [j] (every? (fn [v] (>= (distance (simulate (as-shipped (:fill (fams k))) v)
+                                                (simulate (as-shipped (:fill (fams j))) v))
+                                      status-separability-floor))
+                          visions))
+          (remove #{k} (range (count fams)))))
+
+(defn- in-window?
+  "Whether family `k`'s fill, as shipped, keeps its name in `scheme`: its hue no further from
+  that scheme's anchor than its window, plus however far basaku's own fill `today` already
+  stood from it (the ladder and the gamut move a hue a little)."
+  [w k scheme today]
+  (let [a ((scheme anchor-angles) k)
+        off #(Math/abs (wrap-angle (- (angle (as-shipped %)) a)))]
+    (<= (off (:fill w)) (+ (* status-window ((scheme half-gaps) k)) (off today)))))
+
+(defn- candidates
+  "The fills family `k` may take near `target` in `scheme`, nearest first: its hue within
+  its window around that scheme's anchor, lightness within 0.15 in steps of 0.01, chroma
+  down to 70 %."
+  [target k scheme]
+  (let [[L0 a0 b0] (c/srgb->oklab target)
+        C0 (Math/sqrt (+ (* a0 a0) (* b0 b0))) h0 (Math/atan2 b0 a0)]
+    (map second
+         (sort-by first
+                  (for [dh (range -30.0 30.01 2.5)
+                        :let [h (+ h0 (Math/toRadians dh))]
+                        :when (<= (Math/abs (wrap-angle (- h ((scheme anchor-angles) k)))) (* status-window ((scheme half-gaps) k)))
+                        dl (range -0.15 0.1501 0.01) dc [0.0 -0.02 -0.04 -0.06]
+                        :let [L (+ L0 dl) ch (+ C0 dc)]
+                        :when (and (< 0.05 L 0.95) (>= ch (* 0.7 C0)))
+                        :let [rgb (c/rgb-at L ch [(Math/cos h) (Math/sin h)])]]
+                    [(distance rgb target) rgb])))))
+
+(defn- status-solve
+  "The four families nearest `targets` that hold every constraint — each in its window
+  around basaku's fill `today`, clear of the primary, apart from the others — and the names
+  of those the search had to move off their target, by a joint search that
+  moves the first family breaking one to its nearest candidate that holds them, the others
+  fixed, for at most `status-rounds` rounds; nil when none does."
+  [targets today avoid scheme sign]
+  (let [init (mapv #(status-family-at % sign) targets)]
+    (when (every? some? init)
+      (let [bad? (fn [fams k] (not (and (in-window? (fams k) k scheme (today k))
+                                        (clear-of? (fams k) avoid) (apart? fams k))))]
+        (loop [fams init round 0]
+          (let [k (first (filter #(bad? fams %) (range (count fams))))]
+            (cond (nil? k) {:fams fams
+                            :moved (set (for [j (range (count fams))
+                                              :when (not= (c/hex (:fill (fams j))) (c/hex (:fill (init j))))]
+                                          (status-names j)))}
+                  (>= round status-rounds) nil
+                  :else (when-let [w (first (for [rgb (candidates (targets k) k scheme)
+                                                  ;; the fill's own checks first, the states' last: they cost
+                                                  :let [bare {:fill rgb :hover rgb :active rgb}]
+                                                  :when (and (in-window? bare k scheme (today k))
+                                                             (clear-of? bare avoid) (apart? (assoc fams k bare) k))
+                                                  :let [w (status-family-at rgb sign)] :when w
+                                                  :when (not (bad? (assoc fams k w) k))]
+                                              w))]
+                          (recur (assoc fams k w) (inc round))))))))))
+
+(def ^:private status-for
+  "The four status families for a primary, as `status-of` shapes them, and a report of each
+  scheme: `:harmonized` (turned toward the brand), `:moved` (kept near basaku's colours,
+  moved the least to clear the primary), or `:kept` (basaku's, with the primary tokens a
+  family stands too near and how far), and in `:moved` the families the search moved off
+  their target. `primary` is the primary's `{:base :hover :active}`
+  by scheme. Solved once per primary."
+  (memoize
+   (fn [brand-rgb primary]
+     (let [[_ ba bb] (c/srgb->oklab brand-rgb)
+           b-angle (Math/atan2 bb ba) b-chroma (Math/sqrt (+ (* ba ba) (* bb bb)))
+           today (status-of status-seeds)
+           turns (mapv #(pull b-angle b-chroma %) (range (count status-seeds)))
+           solve (fn [scheme sign]
+                   (let [avoid (mapv #(as-shipped (get-in primary [% scheme])) [:base :hover :active])
+                         now   (mapv (fn [f] {:fill (get-in f [:base scheme]) :hover (get-in f [:hover scheme])
+                                              :active (get-in f [:active scheme]) :ink (get-in f [:on scheme])})
+                                     today)
+                         harm  (when (some #(not (zero? %)) turns)
+                                 (status-solve (mapv #(turned (:fill %1) %2) now turns) (mapv :fill now) avoid scheme sign))
+                         moved (when-not harm (status-solve (mapv :fill now) (mapv :fill now) avoid scheme sign))]
+                     (cond harm  {:fams (:fams harm) :how :harmonized :moved (:moved harm)}
+                           moved {:fams (:fams moved) :how (if (empty? (:moved moved)) :kept :moved) :moved (:moved moved)}
+                           :else {:fams now :how :kept
+                                  :clashes (vec (for [k (range (count now)) :when (not (clear-of? (now k) avoid))
+                                                      [token t] (map vector [:primary :primary-hover :primary-active] avoid)
+                                                      :let [d (apply min (map #(distance (as-shipped (% (now k))) t) [:fill :hover :active]))]
+                                                      :when (< d state-delta-e)]
+                                                  [(status-names k) token d]))})))
+           light (solve :light -1.0)
+           dark  (solve :dark 1.0)
+           fam   (fn [k] (let [l ((:fams light) k) d ((:fams dark) k)]
+                           {:base {:light (:fill l) :dark (:fill d)} :on {:light (:ink l) :dark (:ink d)}
+                            :hover {:light (:hover l) :dark (:hover d)} :active {:light (:active l) :dark (:active d)}}))]
+       {:families (mapv fam (range (count status-seeds)))
+        :report {:light (dissoc light :fams) :dark (dissoc dark :fams)}}))))
+
 ;; ── Accent tracks (brand.zig:515-564) ────────────────────────────────────
 (defn- track-states
   "A brand fill's hover and active at AAA under basaku's ink (user decision 2026-11-26). A
@@ -463,9 +652,6 @@
         tier-high-d (c/rgb-at (+ su-l-d high) cc-d hp)
         surfaces-l [bg-l su-light sa-l sh-l]
         surfaces-d [bg-d su-d (:dark surf-alt) (:dark surf-hov) tier-low-d tier-mid-d tier-high-d]
-        st         (status-of status-seeds)
-        st-borders (status-against status-seeds st surfaces-l surfaces-d boundary-target)
-        st-inks    (status-against status-seeds st surfaces-l surfaces-d ink-target)
 
         ;; The muted ladder, improved from basaku (user decision 2026-11-26: AAA for every
         ;; text the kit paints, muted included). Muted text reads 7:1 on the grounds the kit
@@ -485,6 +671,16 @@
 
         tert-h (c/rotate hp -0.8660254037844387 0.5)
         p   (track hp cp lab-l true)
+        harmony    (status-for seed (select-keys p [:base :hover :active]))
+        st         (:families harmony)
+        ;; a family's borders and inks turn as its fill did (by nothing, for an unturned one)
+        st-seeds   (mapv (fn [seed now fam]
+                           (into {} (for [scheme [:light :dark]
+                                          :let [was (get-in now [:base scheme]) is (get-in fam [:base scheme])]]
+                                      [scheme (turned (seed scheme) (wrap-angle (- (angle is) (angle was))))])))
+                         status-seeds (status-of status-seeds) st)
+        st-borders (status-against st-seeds st surfaces-l surfaces-d boundary-target)
+        st-inks    (status-against st-seeds st surfaces-l surfaces-d ink-target)
         s   (if secondary
               (let [[sl sh sc] (lab-hue-chroma (seed-of :secondary secondary))] (track sh sc (double (first sl)) true))
               (track hp (* cp 0.25) lab-l true))
@@ -557,4 +753,5 @@
                                    [(keyword (str n "-border")) border]
                                    [(keyword (str n "-ink")) ink]]]
                            kv)))]
-    (update-vals tokens (fn [{:keys [light dark]}] [(c/hex light) (c/hex dark)]))))
+    (with-meta (update-vals tokens (fn [{:keys [light dark]}] [(c/hex light) (c/hex dark)]))
+      {:status (:report harmony)})))

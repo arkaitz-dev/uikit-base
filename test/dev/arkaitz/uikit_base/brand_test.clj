@@ -84,8 +84,30 @@
     (is (= [0.1716 0.0506 0.132 0.3328] (row [0x3d 0x7a 0xb8] [0x8a 0x3d 0xb8]))
         "a blue | violet pair, which the green and orange samples never reach through the blue cone (an independent implementation of the same published matrices, in Python)")))
 
+(deftest a-status-colour-kept-is-basakus-own-hex
+  ;; The registry frees the status colours for every case, as they turn with the brand;
+  ;; where the rule keeps a scheme's families, each must still be the family basaku's
+  ;; anchors give — fill, ink, hover and active — and its light border and ink basaku's own
+  ;; hex (the dark ones moved with the dark tiers, C4).
+  (let [anchors (#'brand/status-of @#'brand/status-seeds)
+        fams    [:success :danger :warning :info]
+        rows (for [[opts expected] golden-cases :let [t (brand/theme opts)] [sch i] [[:light 0] [:dark 1]]
+                   :when (= :kept (get-in (meta t) [:status sch :how]))
+                   k (range 4) :let [fam (fams k) n (name fam)]
+                   [tok want] (concat (for [[part key] [["" :base] ["on-" :on] ["-hover" :hover] ["-active" :active]]]
+                                        [(keyword (if (= part "on-") (str "on-" n) (str n part))) (c/hex (get-in anchors [k key sch]))])
+                                      (when (= sch :light)
+                                        (for [part ["-border" "-ink"] :let [tok (keyword (str n part))]] [tok (get-in expected [tok i])])))]
+               [opts sch tok want (get-in t [tok i])])]
+    (is (< 50 (count rows)) "witness: golden cases where a scheme's status is kept")
+    (is (= [] (take 6 (for [[o sch tok want got] rows :when (not= want got)] [o sch tok want got])))
+        "a kept status family is the one basaku's anchors give")))
+
 (deftest the-status-fills-stay-a-ramp-step-apart-under-every-vision
-  (is (true? (brand/cvd-ok? (brand/theme {:primary "#2563eb"}))) "basaku's gate: 24 pairs per scheme, every one at least 0.10 apart"))
+  (let [t (brand/theme {:primary "#2563eb"})]
+    (is (true? (brand/cvd-ok? t)) "basaku's gate: 24 pairs per scheme, every one at least 0.10 apart")
+    (is (false? (brand/cvd-ok? (assoc-in t [:info 1] (get-in t [:success 1])))) "two fills alike in one scheme fail it")
+    (is (false? (brand/cvd-ok? (assoc-in t [:danger 0] (get-in t [:warning 0])))) "in either")))
 
 (deftest the-hover-and-active-ladder-moves-the-way-basakus-own-tests-say
   ;; state_colors.zig's four fixtures, ported: properties, not hex, so the direction is

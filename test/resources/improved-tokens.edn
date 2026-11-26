@@ -143,6 +143,44 @@
    :reason "the neutral fill's ink at AAA, from basaku's 4.6 (user decision 2026-11-26)"}
  [:on-selection :light] {:decision :aaa :covered-by [:audited]
    :reason "the selection's ink at AAA, from basaku's 4.6 (user decision 2026-11-26)"}
+ [:success :light] {:decision :harmonized-status :covered-by [:status-family :audited]
+   :reason "the status colours by our own rule: turned toward the brand within the family's window, clear of the primary, apart under every vision; basaku's where no colour holds it all, with a warning (user decision 2026-11-26)"}
+ [:success :dark] {:decision :harmonized-status :covered-by [:status-family :audited]
+   :reason "the status colours by our own rule: turned toward the brand within the family's window, clear of the primary, apart under every vision; basaku's where no colour holds it all, with a warning (user decision 2026-11-26)"}
+ [:danger :light] {:decision :harmonized-status :covered-by [:status-family :audited]
+   :reason "the status colours by our own rule: turned toward the brand within the family's window, clear of the primary, apart under every vision; basaku's where no colour holds it all, with a warning (user decision 2026-11-26)"}
+ [:danger :dark] {:decision :harmonized-status :covered-by [:status-family :audited]
+   :reason "the status colours by our own rule: turned toward the brand within the family's window, clear of the primary, apart under every vision; basaku's where no colour holds it all, with a warning (user decision 2026-11-26)"}
+ [:warning :light] {:decision :harmonized-status :covered-by [:status-family :audited]
+   :reason "the status colours by our own rule: turned toward the brand within the family's window, clear of the primary, apart under every vision; basaku's where no colour holds it all, with a warning (user decision 2026-11-26)"}
+ [:warning :dark] {:decision :harmonized-status :covered-by [:status-family :audited]
+   :reason "the status colours by our own rule: turned toward the brand within the family's window, clear of the primary, apart under every vision; basaku's where no colour holds it all, with a warning (user decision 2026-11-26)"}
+ [:info :light] {:decision :harmonized-status :covered-by [:status-family :audited]
+   :reason "the status colours by our own rule: turned toward the brand within the family's window, clear of the primary, apart under every vision; basaku's where no colour holds it all, with a warning (user decision 2026-11-26)"}
+ [:info :dark] {:decision :harmonized-status :covered-by [:status-family :audited]
+   :reason "the status colours by our own rule: turned toward the brand within the family's window, clear of the primary, apart under every vision; basaku's where no colour holds it all, with a warning (user decision 2026-11-26)"}
+ [:success-border :light] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the status fill, which turns with the brand"}
+ [:danger-border :light] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the status fill, which turns with the brand"}
+ [:warning-border :light] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the status fill, which turns with the brand"}
+ [:info-border :light] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the status fill, which turns with the brand"}
+ [:success-ink :light] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the status fill, which turns with the brand"}
+ [:danger-ink :light] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the status fill, which turns with the brand"}
+ [:warning-ink :light] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the status fill, which turns with the brand"}
+ [:info-ink :light] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the status fill, which turns with the brand"}
+ [:success-border :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the status fill, which turns with the brand"}
+ [:on-warning :light] {:decision :consequence :covered-by [:audited]
+   :reason "the ink of a warning fill that turns with the brand"}
+ [:on-warning :dark] {:decision :consequence :covered-by [:audited]
+   :reason "the ink of a warning fill that turns with the brand"}
  [:surface-hover :dark] {:decision :aaa :covered-by [:audited]
    :reason "lowered until dark body text, a step under the top of the range, reads it at 7:1 (user decision 2026-11-26)"}}
  :raised-to-aaa
