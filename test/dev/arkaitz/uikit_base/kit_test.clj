@@ -10,6 +10,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [dev.arkaitz.uikit-base :as ui]
+            [dev.arkaitz.uikit-base.audit :as audit]
             [dev.arkaitz.uikit-base.brand :as brand]
             [dev.arkaitz.uikit-base.web :as web]
             [dev.arkaitz.web-base :as wb]
@@ -503,6 +504,180 @@
           (if (disabled? p)
             (is (< r 4.5) (str seed " " scheme " " r))
             (is (>= r 4.5) (str seed " " scheme " " [bg fg] " " r))))))))
+
+(def ^:private canvases #{:background :surface :surface-alt})
+
+(def ^:private controls-on-a-raised-ground
+  "The rules that paint a ground beyond the three canvases under a control's own text, which
+  the same rule sets: what a host puts there is the control's label, never other content.
+  Named one by one, so a new raised ground is decided."
+  #{".ui-btn:hover" ".ui-btn:active" ".ui-btn[aria-pressed=\"true\"]" ".ui-btn[aria-pressed=\"true\"]:hover"
+    ".ui-close:hover" ".ui-input:enabled::file-selector-button:hover" ".ui-dropdown__item:hover"
+    ".ui-list-group__action:hover"
+    ".ui-navbar .ui-navbar__items > li > a:hover" ".ui-navbar .ui-navbar__items > li > a:focus-visible"
+    ".ui-navbar .ui-navbar__items > li > a[aria-current=\"page\"]" ".ui-navbar .ui-navbar__items > li > a[aria-current=\"true\"]"
+    ".ui-navbar .ui-navbar__items > li > a[aria-current=\"location\"]"
+    ".ui-navbar .ui-navbar__items > li > .ui-dropdown > .ui-btn:hover"
+    ".ui-navbar .ui-navbar__items > li > .ui-dropdown > .ui-btn:focus-visible"})
+
+(def ^:private content-grounds
+  "The grounds beyond the three canvases the kit paints under content a host puts inside,
+  where a link keeps its own ink: a hovered table row's cells. Named one by one, so a new
+  one is decided (user decision 2026-11-26: the link at AAA on every ground the kit paints
+  it on or under it)."
+  {".ui-table--hover > tbody > tr:hover > *" :surface-hover})
+
+(def ^:private fill-grounds
+  "Every ground the kit paints beyond the canvas family: fills, edges and the inverse
+  surface, each painted under an ink of its own or under no text at all. A link a host
+  puts inside one is the host's to colour, as with Bootstrap's own `text-bg-*`, through
+  the link utilities; so none is a link ground. Named token by token, so a new one is
+  decided. A new rule on one of these tokens that holds content is named either way: with
+  an ink of its own, by the painted-pair count above; with none, by `inkless-grounds`."
+  #{:border :border-strong :disabled-bg :neutral :overlay :surface-inverse
+    :primary :primary-hover :primary-active :primary-border
+    :secondary :secondary-hover :secondary-active
+    :success :success-hover :success-active :success-border
+    :danger :danger-hover :danger-active :danger-border
+    :info :info-hover :info-active
+    :warning :warning-hover :warning-active :warning-border})
+
+(def ^:private inkless-grounds
+  "Every rule that paints a ground under no ink of its own: the canvas utilities, a host's
+  own content on a canvas, and the widgets that hold no text — a check's box, a meter's and
+  a progress bar's parts, a placeholder, a rule, a spinner, the header behind a sticky bar,
+  and a dialog's backdrop.
+  Named one by one, so a box that would hold a host's text on a fill is decided."
+  #{".ui-bg-body" ".ui-bg-body-secondary" ".ui-bg-body-tertiary" ".ui-bg-surface" ".ui-bg-surface-alt"
+    ".ui-check" ".ui-check:checked" ".ui-check:is([aria-invalid=\"true\"], :user-invalid):checked"
+    ".ui-check:is([aria-invalid=\"true\"], :user-invalid):where([type=\"checkbox\"]:not(.ui-switch)):indeterminate"
+    ".ui-check:where([type=\"checkbox\"]:not(.ui-switch)):indeterminate"
+    ".ui-meter" ".ui-meter:-moz-meter-optimum::-moz-meter-bar" ".ui-meter:-moz-meter-sub-optimum::-moz-meter-bar"
+    ".ui-meter:-moz-meter-sub-sub-optimum::-moz-meter-bar" ".ui-meter::-webkit-meter-bar"
+    ".ui-meter::-webkit-meter-even-less-good-value" ".ui-meter::-webkit-meter-optimum-value"
+    ".ui-meter::-webkit-meter-suboptimum-value" ".ui-placeholder"
+    ".ui-progress--animated" ".ui-progress--striped" ".ui-progress--striped::-moz-progress-bar"
+    ".ui-progress--striped::-webkit-progress-bar" ".ui-progress--striped::-webkit-progress-value"
+    ".ui-progress--striped:indeterminate" ".ui-progress--striped:indeterminate::-webkit-progress-bar"
+    ".ui-spinner--grow" ".ui-vr" ".wb-header:has(> .ui-navbar--sticky)" ".ui-dialog::backdrop"})
+
+(def ^:private link-painters
+  "Every rule whose own text the cascade colours as the link, and the ground the same
+  cascade gives it: nil where the rule paints none, so the link sits on whichever canvas
+  holds it."
+  {".ui-btn--outline-primary" :surface ".ui-btn--link" :background ".ui-btn--link:hover" :background
+   ".ui-btn--link:active" :background ".ui-pager a" nil ".ui-crumbs a" nil ".ui-tabs a" nil
+   ".ui-list-group__action" nil ".ui-collapse__summary" nil ".ui-dropdown__item" nil
+   ".ui-scrollspy a" nil ".ui-prose a" nil ".ui-link-primary" nil ".ui-text-primary" nil})
+
+(deftest every-ground-the-kit-paints-the-link-on-or-under-is-held-at-aaa-by-the-audit
+  ;; The audit's pairs are where the palette is held (palette_test measures each over the
+  ;; corpus); this ties them to the stylesheet, so the day the kit paints the link on a new
+  ;; ground the audit is not left measuring the old ones. What the model cannot see is a
+  ;; host's composition beyond the grounds named here.
+  (let [per-env  (for [env environments :let [rules (in-env (leaf-rules) env)]] rules)
+        painters (into {} (for [rules per-env [sels decls] rules s sels
+                                :when (contains? decls "color")
+                                :when (= :link (resolved rules s ["color"]))]
+                            [s (resolved rules s backgrounds)]))
+        raised   (distinct (for [rules per-env [sels decls] rules s sels
+                                 :when (some #(contains? decls %) backgrounds)
+                                 :let [g (resolved rules s backgrounds)]
+                                 :when (and (palette g) (str/starts-with? (name g) "surface") (not (canvases g)) (not= :surface-inverse g))]
+                             s))
+        others   (set (for [rules per-env [sels decls] rules s sels
+                                :when (some #(contains? decls %) backgrounds)
+                                :let [g (resolved rules s backgrounds)]
+                                :when (and (palette g) (not (canvases g)) (not (str/starts-with? (name g) "surface")))]
+                            g))
+        inkless  (set (for [rules per-env [sels decls] rules s sels
+                            :when (some #(contains? decls %) backgrounds)
+                            :when (palette (resolved rules s backgrounds))
+                            ;; Its own ink, never an ancestor's: an ancestor's ink on a fill is
+                            ;; the very box this names (`.w { color } .w > .x { fill }`).
+                            :when (nil? (palette-var (cascaded rules s ["color"])))]
+                        s))
+        grounds  (into (set (vals content-grounds)) (mapcat #(if % [%] canvases) (vals painters)))
+        rule-of  (fn [pair] (set (for [[bg fg rule] audit/pairs :when (= pair [bg fg])] rule)))]
+    (is (= 21.0 (o/contrast "#000000" "#ffffff")) "witness: the test's WCAG")
+    (is (= link-painters painters) "the rules that colour their text as the link, each on its ground")
+    (is (= (set (concat controls-on-a-raised-ground (keys content-grounds))) (set raised))
+        "every raised ground the kit paints is a control's own or a named content ground")
+    (is (= (disj fill-grounds :surface-inverse) others) "every ground beyond the canvas family is a named fill")
+    (is (some #(= :surface-inverse (resolved % ".ui-tooltip" backgrounds)) per-env) "witness: the inverse surface is painted, as a fill")
+    (is (= inkless-grounds inkless) "every ground painted under no ink of its own is a named canvas utility or a widget that holds no text")
+    (doseq [[s g] content-grounds]
+      (is (= g (some #(resolved % s backgrounds) per-env)) (str s " still paints " g)))
+    (is (= #{:background :surface :surface-alt :surface-hover} grounds) "witness: the grounds the link is painted on or under")
+    (doseq [g grounds]
+      (is (= #{:aaa} (rule-of [g :link])) (str [g :link] " is held at AAA by the audit")))
+    (is (= #{:aa} (rule-of [:surface-high :link])) "control: the dark tiers, which the kit never paints the link on, keep basaku's AA")
+    (doseq [f [both]]
+      (is (not (re-find #"--ui-link-inverse" f)) "nothing paints the inverse link: the day something does, it is decided"))))
+
+(def ^:private undecorated-link-controls
+  "The link-coloured rules that take the underline off: navigation controls, each a block of
+  its own, never a word inside running text, where WCAG F73 asks a link for a cue beyond
+  colour that a 7:1 link cannot get from colour alone (measured: 2:1 against body text).
+  Named one by one, so a new one is decided."
+  #{".ui-btn--outline-primary"
+    ".ui-tabs a" ".ui-tabs a:focus-visible" ".ui-tabs a[aria-current=\"page\"]" ".ui-tabs a[aria-current=\"page\"]:focus-visible"
+    ".ui-tabs--pills a" ".ui-tabs--vertical a" ".ui-tabs--vertical a[aria-current=\"page\"]"
+    ".ui-tabs--vertical a[aria-current=\"page\"]:focus-visible"
+    ".ui-list-group__action" ".ui-list-group__action:focus-visible"
+    ".ui-list-group__item:first-child > .ui-list-group__action" ".ui-list-group__item:last-child > .ui-list-group__action"
+    ".ui-dropdown__item" ".ui-dropdown__item:focus-visible"
+    ".ui-scrollspy a" ".ui-scrollspy a:focus-visible" ".ui-scrollspy a[aria-current=\"location\"]"})
+
+(def ^:private link-coloured-non-anchors
+  "Link-coloured rules whose subject is not an anchor, so a decoration left unset is the
+  element's own: a disclosure's summary, whose marker is its cue, and two utilities a host
+  puts on whatever element it chooses."
+  #{".ui-collapse__summary" ".ui-collapse__summary:focus-visible" ".ui-link-primary" ".ui-text-primary"})
+
+(def ^:private decoration-removers
+  "Every rule of either stylesheet that sets a text decoration without an underline."
+  #{".ui-btn" ".ui-close" ".ui-pager a[aria-current=\"page\"]" ".ui-tabs a" ".ui-list-group__action" ".ui-dropdown__item"
+    ".ui-navbar .ui-navbar__brand" ".ui-navbar .ui-navbar__items > li > a"
+    ".ui-navbar .ui-navbar__items > li > .ui-dropdown > .ui-btn" ".ui-scrollspy a"
+    ".ui-text-decoration-none" ".ui-text-decoration-line-through"})
+
+(deftest a-link-in-running-text-keeps-its-underline
+  ;; Two observations, since each is blind where the other sees: the cascade, for a rule that
+  ;; inherits the removal (an outline button from `.ui-btn`), and the declarations, for one
+  ;; the model does not know is link-coloured (a pager's inner list).
+  (let [deco    ["text-decoration" "text-decoration-line"]
+        anchor? #(re-find #"(?:^|[\s>+~])a(?::[a-z-]+(?:\([^)]*\))?|\[[^\]]*\])*$" %)
+        rows    (distinct (for [env environments :let [rules (in-env (leaf-rules) env)] [sels _] rules s sels
+                                :when (= :link (palette-var (cascaded rules s ["color"])))]
+                            [s (cascaded rules s deco)]))
+        ;; An underline is a cue only in an ink that shows: the link's own, never a ground's.
+        deco-ink (fn [rules s] (some palette-var [(cascaded rules s ["text-decoration-color"]) (cascaded rules s ["text-decoration"])]))
+        inks    (distinct (for [env environments :let [rules (in-env (leaf-rules) env)] [sels _] rules s sels
+                                :when (= :link (palette-var (cascaded rules s ["color"])))
+                                :let [d (deco-ink rules s)] :when d]
+                            [s d]))
+        by      (group-by (fn [[s d]] (cond (nil? d) (if (anchor? s) :anchor-ua :unset) (str/includes? d "underline") :underline :else :none)) rows)
+        removers (set (for [[sels decls] (leaf-rules) s sels
+                            [p v] decls :when (#{"text-decoration" "text-decoration-line" "all"} p)
+                            :when (not (str/includes? v "underline"))]
+                        s))]
+    (is (= 34 (count rows)) (str "witness: the link-coloured rules found, " (count rows)))
+    (is (= [] (for [[s] rows :when (str/includes? s ",")] s)) "witness: one selector per row")
+    (is (= undecorated-link-controls (set (map first (:none by)))) "link-coloured, the underline taken off: only the named controls")
+    (is (= link-coloured-non-anchors (set (map first (:unset by)))) "link-coloured, not an anchor, the decoration unset: only the named ones")
+    (is (every? (set (map first (:anchor-ua by))) [".ui-prose a" ".ui-crumbs a" ".ui-pager a"])
+        "a link in prose, a breadcrumb, a pager keeps the user agent's underline")
+    (is (= decoration-removers removers) "every rule that removes a decoration is named")
+    (is (= [[".ui-link-primary" :link]] inks) "a link's underline, where an ink is given it, is drawn in the link's own")
+    ;; Read by declaration too, since a rule may colour an underline it does not colour the
+    ;; text of (`.ui-prose :any-link`): every decoration ink is a text ink, never a ground.
+    (is (= #{:link :success-ink :info-ink :warning-ink :danger-ink}
+           (set (for [[_ decls] (leaf-rules) [p v] decls :when (str/starts-with? p "text-decoration")
+                      [_ t] (re-seq #"var\(--ui-([a-z-]+)\)" v)] (keyword t))))
+        "every decoration is drawn in a text ink")
+    (is (anchor? ".ui-x a:hover") "witness: an anchor subject with its states is an anchor")
+    (is (not (anchor? ".ui-x:has(> a:hover)")) "witness: a rule whose subject merely holds an anchor is not one")))
 
 (def ^:private colour-bearing
   #"^(color|background(-color)?|border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-color)?|outline(-color)?|accent-color|caret-color|fill|stroke|box-shadow|text-decoration-color|background-image)$")

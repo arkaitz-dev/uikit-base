@@ -65,8 +65,10 @@
    :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
  [:info-ink :dark] {:decision :consequence :covered-by [:audited]
    :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
- [:link :dark] {:decision :consequence :covered-by [:audited]
-   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:link :dark] {:decision :aaa :covered-by [:audited]
+   :reason "the link at AAA, from basaku's 4.7, on the three canvases and the hovered table row, the grounds the kit paints it on or under it (user decision 2026-11-26)"}
+ [:link :light] {:decision :aaa :covered-by [:audited]
+   :reason "the link at AAA, from basaku's 4.7, on the three canvases and the hovered table row, the grounds the kit paints it on or under it (user decision 2026-11-26)"}
  [:on-background :dark] {:decision :aaa :covered-by [:audited]
    :reason "body text at AAA, from basaku's 5.5, against the kit's worst ground for it (user decision 2026-11-26)"}
  [:on-surface :dark] {:decision :aaa :covered-by [:audited]
@@ -120,4 +122,9 @@
  [:surface-inverse :on-surface-inverse] "the inverse surface's text at AAA (user decision 2026-11-26)"
  [:background :text-muted] "muted text at AAA on the grounds the kit paints it on (user decision 2026-11-26)"
  [:surface :text-muted] "muted text at AAA on the grounds the kit paints it on (user decision 2026-11-26)"
- [:surface-alt :text-muted] "muted text at AAA on the grounds the kit paints it on (user decision 2026-11-26)"}}
+ [:surface-alt :text-muted] "muted text at AAA on the grounds the kit paints it on (user decision 2026-11-26)"
+ [:background :link] "the link at AAA on the grounds the kit paints it on (user decision 2026-11-26)"
+ [:surface :link] "the link at AAA on the grounds the kit paints it on (user decision 2026-11-26)"
+ [:surface-alt :link] "the link at AAA on the grounds the kit paints it on (user decision 2026-11-26)"}
+ :added-pairs
+ { [:surface-hover :link :aaa] "a link inside a hovered table row: the kit paints the row's ground under the link's own ink, a pair basaku never audits (measured 4.36 light, 3.96 dark at its AA; user decision 2026-11-26)"}}

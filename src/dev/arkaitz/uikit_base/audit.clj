@@ -17,15 +17,20 @@
 (def ^:private raised-to-aaa
   "The text pairs held to AAA rather than basaku's AA (user decision 2026-11-26: AAA for
   every text the kit paints): body text on every canvas, the inverse surface's, and muted
-  text on the grounds the kit paints it on."
+  text and the link on the grounds the kit paints them on."
   (set (concat (for [bg [:surface :surface-low :surface-mid :surface-high :surface-hover]] [bg :on-surface])
                [[:background :on-background] [:surface-alt :on-surface-alt] [:surface-inverse :on-surface-inverse]]
-               (for [bg [:background :surface :surface-alt]] [bg :text-muted]))))
+               (for [bg [:background :surface :surface-alt] fg [:text-muted :link]] [bg fg]))))
+
+(def ^:private added
+  "Pairs basaku never audits, which the kit paints: a link inside a hovered table row keeps
+  its own ink on the row's ground (user decision 2026-11-26)."
+  [[:surface-hover :link :aaa]])
 
 (def pairs
   "`[background foreground rule]`, every pair of default_pairs (wcag_audit.zig:57-144),
   generated_status_pairs (:372-385), generated_boundary_pairs (:267-297) and focus_pairs
-  (:392) — at basaku's rule, or at AAA where `raised-to-aaa` says."
+  (:392) — at basaku's rule, or at AAA where `raised-to-aaa` says — and the `added` ones."
   (mapv
    (fn [[bg fg rule]] [bg fg (if (raised-to-aaa [bg fg]) :aaa rule)])
    (concat
@@ -59,7 +64,8 @@
                                             :warning-border :info-border])
                      (map #(vector % :aa) [:success-ink :danger-ink :warning-ink :info-ink]))]
       [bg (first fg) (second fg)])
-    [[:focus-ring-halo :focus-ring :ring]])))
+    [[:focus-ring-halo :focus-ring :ring]]
+    added)))
 
 (defn- holds? [rule ratio]
   (let [{:keys [at-least at-most below]} (rules rule)]

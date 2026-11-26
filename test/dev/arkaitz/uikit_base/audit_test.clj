@@ -16,21 +16,27 @@
   "The pairs registered as raised to AAA (improved-tokens.edn), with their reasons."
   (:raised-to-aaa (edn/read-string (slurp (io/file "test/resources/improved-tokens.edn")))))
 
-(deftest the-audited-pairs-are-basakus-own-145-at-basakus-rule-or-registered-as-raised-to-aaa
+(def ^:private added
+  "The pairs registered as added beyond basaku's (improved-tokens.edn), with their reasons."
+  (:added-pairs (edn/read-string (slurp (io/file "test/resources/improved-tokens.edn")))))
+
+(deftest the-audited-pairs-are-basakus-own-145-at-basakus-rule-or-registered-as-raised-to-aaa-and-the-registered-additions
   (is (= 145 (count basaku-pairs)) "witness: basaku printed 145 pairs")
   (is (= {:aa 77 :aaa 15 :muted-band 3 :ui 48 :below-aa 1 :ring 1} (frequencies (map peek basaku-pairs)))
       "witness: as many of each rule")
-  (let [expected (map (fn [[bg fg rule]] [bg fg (if (contains? raised [bg fg]) :aaa rule)]) basaku-pairs)]
+  (let [expected (concat (map (fn [[bg fg rule]] [bg fg (if (contains? raised [bg fg]) :aaa rule)]) basaku-pairs) (keys added))]
     (is (= (frequencies expected) (frequencies audit/pairs))
         (str "missing: " (vec (remove (set audit/pairs) expected)) " extra: " (vec (remove (set expected) audit/pairs)))))
   (is (= [] (remove (fn [[bg fg rule]] (and (contains? raised [bg fg]) (not= :aaa rule))) (filter #(contains? raised (vec (take 2 %))) basaku-pairs)))
       "every registered pair is one basaku audits below AAA")
   (is (= (count raised) (count (filter #(contains? raised (vec (take 2 %))) basaku-pairs))) "and each is one of basaku's pairs")
-  (is (every? (fn [[_ why]] (and (string? why) (seq why))) raised) "each says why"))
+  (is (= [] (filter (fn [[bg fg]] (some #(= [bg fg] (vec (take 2 %))) basaku-pairs)) (keys added)))
+      "no addition is a pair basaku audits already")
+  (is (every? (fn [[_ why]] (and (string? why) (seq why))) (concat raised added)) "each says why"))
 
 (deftest each-rule-holds-at-its-threshold-and-not-one-grey-step-beyond
   (let [base (brand/theme {:primary "#2563eb"})
-        cases [[:aa         :background :link "#ffffff" "#767676" "#777777"]
+        cases [[:aa         :surface-high :link "#ffffff" "#767676" "#777777"]
                [:aaa        :background :text-muted-strong "#ffffff" "#595959" "#5a5a5a"]
                [:ui         :background :border-strong "#ffffff" "#949494" "#959595"]
                [:ring       :focus-ring-halo :focus-ring "#ffffff" "#494949" "#4a4a4a"]

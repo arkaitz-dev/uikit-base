@@ -432,9 +432,15 @@
         on-neutral-d (c/rgb-at 0.92 0.015 hp)
         neutral-d    (c/tone-for-contrast hp (min cp 0.05) on-neutral-d 4.6 :darkest 0.40)
 
-        link     (v (c/tone-for-contrast hp cp sa-l 4.7 :lightest lab-l)
-                    (verified (c/tone-for-contrast hp cp tier-high-d 4.7 :darkest 0.72) tier-high-d 4.7
-                              #(c/tone-for-contrast hp 0.02 tier-high-d 4.6 :darkest 0.95)))
+        ;; The link reads 7:1 on every ground the kit paints it on or under it: the three
+        ;; canvases and the hovered table row (user decision 2026-11-26), at its weakest. The
+        ;; dark tiers keep basaku's AA, which a link this light clears with room.
+        link-l   (apply min-key c/luminance [bg-l su-light sa-l sh-l])
+        link-d   (apply max-key c/luminance [bg-d su-d (:dark surf-alt) (:dark surf-hov)])
+        link     (v (verified (c/tone-for-contrast hp cp link-l aaa :lightest lab-l) link-l aaa
+                              #(c/tone-for-contrast hp 0.02 link-l aaa :lightest 0.05))
+                    (verified (c/tone-for-contrast hp cp link-d aaa :darkest 0.72) link-d aaa
+                              #(c/tone-for-contrast hp 0.02 link-d aaa :darkest 0.95)))
         link-inv (v (c/tone-for-contrast hp cp si-l 4.7 :darkest 0.72)
                     (c/tone-for-contrast hp cp si-d 4.7 :lightest 0.40))
         tmsub (v (c/tone-in-band hp 0.04 bg-l sa-l 2.6 4.4)
