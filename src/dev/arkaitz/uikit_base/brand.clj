@@ -326,6 +326,19 @@
   [try-tone against target fallback]
   (if (>= (c/contrast try-tone against) target) try-tone (fallback)))
 
+(def ^:private aaa 7.0)
+
+(defn- tiers-for-aaa
+  "Elevation's dark tiers, improved from basaku (user decision 2026-11-26, AAA text): the
+  highest is lowered, from basaku's delta in steps of 0.005, until white text reads it at
+  7:1 — the kit paints body text on it (a pressed button) and white reached 6.89 there
+  (measured). It stays above the middle one, which white already reads at 7:1 (measured
+  over the corpus; palette_test holds the order)."
+  [{:keys [high] :as tonal} ^double base-l cc h]
+  (let [reads? (fn [d] (>= (c/contrast white (c/rgb-at (+ base-l (double d)) cc h)) aaa))]
+    (assoc tonal :high (or (first (filter reads? (map #(- (double high) (* 0.005 %)) (range (inc (Math/round (/ (double high) 0.005)))))))
+                           0.0))))
+
 (defn- seed-of [k hex]
   (or (c/parse-hex hex) (throw (ex-info (str "the " (name k) " must be a #rrggbb colour") {k hex}))))
 
@@ -349,9 +362,10 @@
         surf-hov (v (c/rgb-at (- sh-l-light dl) (* cc-l 1.15) hp) (c/rgb-at (- sh-l-dark dd) (* cc-d 1.05) hp))
         bg-l (:light bg) bg-d (:dark bg) su-d (:dark surface)
         sa-l (:light surf-alt) sh-l (:light surf-hov) su-light (:light surface)
-        tier-low-d  (c/rgb-at (+ (- su-l-dark dd) (:low tonal)) cc-d hp)
-        tier-mid-d  (c/rgb-at (+ (- su-l-dark dd) (:mid tonal)) cc-d hp)
-        tier-high-d (c/rgb-at (+ (- su-l-dark dd) (:high tonal)) cc-d hp)
+        {:keys [low mid high]} (tiers-for-aaa tonal (- su-l-dark dd) cc-d hp)
+        tier-low-d  (c/rgb-at (+ (- su-l-dark dd) low) cc-d hp)
+        tier-mid-d  (c/rgb-at (+ (- su-l-dark dd) mid) cc-d hp)
+        tier-high-d (c/rgb-at (+ (- su-l-dark dd) high) cc-d hp)
         surfaces-l [bg-l su-light sa-l sh-l]
         surfaces-d [bg-d su-d (:dark surf-alt) (:dark surf-hov) tier-low-d tier-mid-d tier-high-d]
         st         @status

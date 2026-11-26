@@ -56,4 +56,36 @@
  [:on-success :light] {:decision :perceptible-states :covered-by [:state-inks]
    :reason "the ink is basaku's choice made against the state it reads worst on: basaku's just cleared the target at rest, leaving the states no room"}
  [:on-success :dark] {:decision :perceptible-states :covered-by [:state-inks]
-   :reason "the ink is basaku's choice made against the state it reads worst on: basaku's just cleared the target at rest, leaving the states no room"}}}
+   :reason "the ink is basaku's choice made against the state it reads worst on: basaku's just cleared the target at rest, leaving the states no room"}
+ [:danger-border :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:danger-ink :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:info-border :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:info-ink :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:link :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:on-background :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:on-surface :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:on-surface-alt :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:primary-border :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:secondary-border :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:success-ink :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:text-muted :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:text-muted-strong :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:warning-border :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:warning-ink :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark tiers, whose highest was lowered for AAA text"}
+ [:surface-high :dark] {:decision :aaa :covered-by [:dark-tiers :audited]
+   :reason "white reached 6.89 on it and the kit paints body text there (a pressed button): lowered until white reads it at 7:1"}}}
