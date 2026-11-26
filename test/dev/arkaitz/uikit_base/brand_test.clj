@@ -10,32 +10,56 @@
             [dev.arkaitz.uikit-base.color :as c]))
 
 (def ^:private goldens (edn/read-string (slurp (io/file "test/resources/basaku-goldens.edn"))))
-
-(deftest every-token-of-every-seed-is-basakus-own-hex--light-and-dark
-  (is (= 19 (count (:seeds goldens))) "witness: basaku's eleven adversarial seeds and the eight chosen for coverage")
-  (is (= #{72} (set (map count (vals (:seeds goldens))))) "witness: 72 tokens each")
-  (doseq [[seed expected] (:seeds goldens)]
-    (testing seed
-      (let [actual (brand/theme {:primary seed})
-            wrong  (into (sorted-map)
-                         (keep (fn [[token pair]] (when (not= pair (get actual token)) [token {:basaku pair :port (get actual token)}])))
-                         expected)]
-        (is (= (set (keys expected)) (set (keys actual))) "the same 72 token names, no more, no fewer")
-        (is (= {} wrong) (str (count wrong) " of 72 tokens differ"))))))
-
 (def ^:private option-goldens (edn/read-string (slurp (io/file "test/resources/basaku-option-goldens.edn"))))
 
-(deftest every-colour-option-is-basakus-own-hex--and-every-palette-passes-the-audit
-  (is (= 201 (count (:cases option-goldens))) "witness: 19 seeds by three presences by three elevations, and thirty seed cases")
-  (is (= #{72} (set (map (comp count :tokens) (:cases option-goldens)))) "witness: 72 tokens each")
-  (is (= #{:calm :balanced :vivid} (set (map (comp :presence :opts) (:cases option-goldens)))) "witness: every presence")
-  (is (= 30 (count (filter (comp #(or (:secondary %) (:tertiary %)) :opts) (:cases option-goldens)))) "witness: the seed cases")
-  (doseq [{:keys [opts tokens]} (:cases option-goldens)]
+;; Faithful except registered improvements (user decision 2026-11-26): a token is held to
+;; basaku's hex in each scheme unless `improved-tokens.edn` registers that token in that
+;; scheme, with the decision behind it and the properties that hold it instead.
+(def ^:private registry (:improved (edn/read-string (slurp (io/file "test/resources/improved-tokens.edn")))))
+(def ^:private schemes [[:light 0] [:dark 1]])
+
+(defn- unfaithful
+  "Every token, in a scheme it is not registered in, whose hex is not basaku's: its token,
+  scheme, basaku's hex and the port's."
+  [expected actual]
+  (into (sorted-map)
+        (for [[token pair] expected [scheme i] schemes
+              :when (not (contains? registry [token scheme]))
+              :when (not= (get pair i) (get-in actual [token i]))]
+          [[token scheme] {:basaku (get pair i) :port (get-in actual [token i])}])))
+
+(def ^:private golden-cases
+  (concat (for [[seed tokens] (:seeds goldens)] [{:primary seed} tokens])
+          (for [{:keys [opts tokens]} (:cases option-goldens)] [opts tokens])))
+
+(deftest every-unregistered-token-of-every-seed-is-basakus-own-hex--light-and-dark
+  (is (= 19 (count (:seeds goldens))) "witness: basaku's eleven adversarial seeds and the eight chosen for coverage")
+  (is (= 220 (count golden-cases)) "witness: the 19 seeds and basaku's 201 option cases")
+  (is (= #{72} (set (map (comp count second) golden-cases))) "witness: 72 tokens each")
+  (doseq [[opts expected] golden-cases]
     (testing (pr-str opts)
-      (let [actual (brand/theme opts)
-            wrong  (into (sorted-map) (keep (fn [[t pair]] (when (not= pair (get actual t)) [t {:basaku pair :port (get actual t)}]))) tokens)]
-        (is (= {} wrong) (str (count wrong) " of 72 tokens differ"))
-        (is (= [] (audit/failures actual)) "and the palette passes every audited pair, as basaku's build requires")))))
+      (let [actual (brand/theme opts) wrong (unfaithful expected actual)]
+        (is (= (set (keys expected)) (set (keys actual))) "the same 72 token names, no more, no fewer")
+        (is (= {} wrong) (str (count wrong) " token-schemes differ from basaku and are not registered as improved"))))))
+
+(deftest every-colour-option-passes-the-audit
+  (doseq [{:keys [opts]} (:cases option-goldens)]
+    (is (= [] (audit/failures (brand/theme opts))) (str "the palette passes every audited pair, as basaku's build requires: " (pr-str opts)))))
+
+(deftest every-registered-improvement-names-a-real-token-a-decision-a-cover-and-changes-something
+  (let [names (set (keys (brand/theme {:primary "#2563eb"})))]
+    (is (= [] (remove (fn [[t s]] (and (names t) (#{:light :dark} s))) (keys registry))) "a key is [token scheme], a token of the palette")
+    (is (= [] (remove (fn [[_ {:keys [decision reason covered-by]}]]
+                        (and (#{:aaa :perceptible-states :harmonized-status :consequence} decision)
+                             (string? reason) (seq reason) (seq covered-by)))
+                      registry))
+        "each says which decision, why, and which properties hold it instead")
+    (is (= [] (for [[k _] registry
+                    :when (not-any? (fn [[opts expected]] (let [[t s] k i ({:light 0 :dark 1} s)]
+                                                            (not= (get-in expected [t i]) (get-in (brand/theme opts) [t i]))))
+                                    golden-cases)]
+                k))
+        "a registered token-scheme differs from basaku in at least one case: one that does not is fidelity hidden, unregister it")))
 
 (deftest the-colour-vision-simulation-reproduces-basakus-measured-table
   ;; cvd.zig:144-146, measured there: OKLab distance of two sample pairs under each vision,

@@ -1,0 +1,7 @@
+;; The tokens uikit's palette deliberately changes from basaku, each in the scheme it
+;; changes in (user decision 2026-11-26: faithful except registered improvements). Every
+;; other token of every golden case stays basaku's exact hex (brand_test). An entry:
+;;   [token scheme] {:decision :aaa | :perceptible-states | :harmonized-status | :consequence
+;;                   :reason "why"
+;;                   :covered-by [the property tests that hold it instead]}
+{:improved {}}
