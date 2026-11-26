@@ -58,30 +58,58 @@
 
 (defn- clamp ^double [^double x ^double lo ^double hi] (cond (< x lo) lo (> x hi) hi :else x))
 
-(defn- direction-fits?
-  "The FULL two-step target must stay in the usable tone range and keep `floor` against
-  the chip's own text, so hover and active always share one direction."
-  [[L] h ch on sign floor]
-  (let [target (+ (double L) (* (* sign 2.0) step-l))]
-    (and (not (or (< target 0.05) (> target 0.95)))
-         (>= (c/contrast (c/rgb-at target ch h) on) floor))))
+(defn- distance
+  "ΔE_OK, the Euclidean distance of two colours in OKLab."
+  ^double [a b]
+  (let [[la aa ba] (c/srgb->oklab a)
+        [lb ab bb] (c/srgb->oklab b)
+        dl (- la lb) da (- aa ab) db (- ba bb)]
+    (Math/sqrt (+ (+ (* dl dl) (* da da)) (* db db)))))
 
-(defn- state-solve [base on preferred-sign steps floor]
+;; Improved from basaku (user decision 2026-11-26): a state is a step the eye sees, not a
+;; fixed lightness offset. Each step clears basaku's own ramp step in OKLab (the status
+;; separability floor), on the colours as they will be written; basaku's 0.07 alone left a dark fill's hover at 0.073
+;; and unseen (danger, measured).
+(def ^:private state-delta-e 0.10)
+(def ^:private max-step 0.30)
+
+(defn- perceptible?
+  "ΔE_OK alone: the solver moves lightness only, from a step of `step-l` up, so a step
+  that clears the ΔE also clears basaku's lightness step (palette_test measures both)."
+  [a b]
+  (>= (distance a b) state-delta-e))
+
+(defn- state-solve
+  "Hover and active of `base` under its ink `on`: the smallest step, from basaku's, at which
+  each step — rest to hover, hover to active, and rest to active, which an outline button
+  paints — is perceptible and both keep `floor`. Light deepens and dark brightens (`preferred-sign`),
+  else the other way, else the hover goes one way and the active through the rest to the
+  other, for a fill with room for one step on each side and two on neither. Throws when no
+  step does, rather than answering a state nobody sees."
+  [base on preferred-sign floor]
   (let [[lab h ch] (lab-hue-chroma base)
-        sign     (cond (direction-fits? lab h ch on preferred-sign floor) preferred-sign
-                       (direction-fits? lab h ch on (- preferred-sign) floor) (- preferred-sign)
-                       :else preferred-sign)
-        target-l (clamp (+ (double (first lab)) (* (* sign steps) step-l)) 0.05 0.95)
-        candidate (c/rgb-at target-l ch h)]
-    (if (>= (c/contrast candidate on) floor)
-      candidate
-      (c/tone-for-contrast h ch on floor :nearest target-l))))
+        L      (double (first lab))
+        ways   [[preferred-sign preferred-sign] [(- preferred-sign) (- preferred-sign)]
+                [(- preferred-sign) preferred-sign] [preferred-sign (- preferred-sign)]]
+        at     (fn [l] (when (<= 0.05 l 0.95) (c/rgb-at l ch h)))
+        ok     (fn [tone] (and tone (>= (c/contrast tone on) floor)))]
+    (or (first (for [[hover-sign active-sign] ways
+                     d (range 0 (inc (Math/round (/ (- max-step step-l) 0.005))))
+                     :let [step  (+ step-l (* 0.005 (double d)))
+                           hl    (+ L (* hover-sign step))
+                           al    (if (= hover-sign active-sign) (+ L (* 2.0 hover-sign step)) (+ L (* active-sign step)))
+                           hover (at hl) active (at al)]
+                     :when (and (ok hover) (ok active) (perceptible? base hover) (perceptible? hover active) (perceptible? base active))]
+                 {:hover hover :active active}))
+        (throw (ex-info "uikit-base: no hover and active of this fill are both perceptible and legible"
+                        {:base (c/hex base) :on (c/hex on) :floor floor})))))
 
 (defn- state-pair
-  "Light deepens, dark brightens, unless the ladder lacks room that way."
-  [{bl :light bd :dark} {ol :light od :dark} steps floor]
-  {:light (state-solve bl ol -1.0 steps floor)
-   :dark  (state-solve bd od 1.0 steps floor)})
+  "Hover and active, light and dark: light deepens, dark brightens, unless the ladder lacks
+  room that way."
+  [{bl :light bd :dark} {ol :light od :dark} floor]
+  (let [l (state-solve bl ol -1.0 floor) d (state-solve bd od 1.0 floor)]
+    {:hover {:light (:hover l) :dark (:hover d)} :active {:light (:active l) :dark (:active d)}}))
 
 ;; ── boundary.zig ─────────────────────────────────────────────────────────
 (def ^:private boundary-target 3.3)
@@ -181,21 +209,33 @@
                      side [:lightest :darkest]
                      :let [ink (c/tone-for-contrast h 0.06 fill status-target side 0.5)]
                      :when (>= (c/contrast fill ink) status-target)]
-                 {:fill fill :ink ink}))
+                 {:fill fill :ink ink :side side}))
         (let [fill (c/rgb-at slot ch h)]
-          {:fill fill :ink (status-ink h fill :lightest)}))))
+          {:fill fill :ink (status-ink h fill :lightest) :side :lightest}))))
+
+(defn- with-states
+  "A status fill's hover and active, and the ink all three are read in. Improved from
+  basaku (user decision 2026-11-26): basaku's ink just clears the target on the fill at
+  rest, which leaves a perceptible state no room, so the states are solved under the
+  strongest ink of that polarity, and the ink is then basaku's own choice made against the
+  state it reads worst on."
+  [h fill ink side sign]
+  (let [dark?   (< (double (first (c/srgb->oklab ink))) (double (first (c/srgb->oklab fill))))
+        extreme (c/tone-for-contrast h 0.06 fill status-target (if dark? :darkest :lightest) 0.5)
+        {:keys [hover active]} (state-solve fill extreme sign status-target)
+        worst   (apply min-key #(c/contrast % extreme) [fill hover active])]
+    {:fill fill :hover hover :active active :ink (c/tone-for-contrast h 0.06 worst status-target side 0.5)}))
 
 (defn- status-pair [index slots-l slots-d]
   (let [seed  (status-seeds index)
-        place (fn [scheme slots]
-                (let [[_ h ch] (lab-hue-chroma (seed scheme))] (place-at-slot h ch (slots index))))
-        light (place :light slots-l)
-        dark  (place :dark slots-d)
-        base  {:light (:fill light) :dark (:fill dark)}
-        on    {:light (:ink light) :dark (:ink dark)}]
-    {:base base :on on
-     :hover (state-pair base on 1.0 status-target)
-     :active (state-pair base on 2.0 status-target)}))
+        place (fn [scheme slots sign]
+                (let [[_ h ch] (lab-hue-chroma (seed scheme))
+                      {:keys [fill ink side]} (place-at-slot h ch (slots index))]
+                  (with-states h fill ink side sign)))
+        light (place :light slots-l -1.0)
+        dark  (place :dark slots-d 1.0)
+        both  (fn [k] {:light (k light) :dark (k dark)})]
+    {:base (both :fill) :on (both :ink) :hover (both :hover) :active (both :active)}))
 
 (def ^:private status
   "Seed-independent, so solved once, on first use."
@@ -235,12 +275,6 @@
     (let [lin (mapv #(* (c/gamma->linear (/ (double %) 255.0)) 255.0) rgb)]
       (mapv to-byte (apply-m lms->rgb (apply-m (projections vision) (apply-m rgb->lms lin)))))))
 
-(defn- distance ^double [a b]
-  (let [[la aa ba] (c/srgb->oklab a)
-        [lb ab bb] (c/srgb->oklab b)
-        dl (- la lb) da (- aa ab) db (- ba bb)]
-    (Math/sqrt (+ (+ (* dl dl) (* da da)) (* db db)))))
-
 (defn cvd-ok?
   "Whether the four status fills stay at least a full ramp step (0.10 in OKLab) apart,
   pairwise, under normal vision and the three dichromacies, in both schemes — the promise
@@ -271,13 +305,12 @@
         pdark-d     (c/tone-for-contrast h ch white 5.0 :lightest 0.5)
         base        {:light base-l :dark base-d}
         on          {:light pol-l :dark ink-d}]
-    {:base base :on on
-     :hover (state-pair base on 1.0 aa-normal)
-     :active (state-pair base on 2.0 aa-normal)
-     :light {:light plight-l :dark plight-d}
-     :on-light {:light on-plight-l :dark on-plight-d}
-     :dark {:light pdark-l :dark pdark-d}
-     :on-dark {:light white :dark white}}))
+    (merge {:base base :on on
+            :light {:light plight-l :dark plight-d}
+            :on-light {:light on-plight-l :dark on-plight-d}
+            :dark {:light pdark-l :dark pdark-d}
+            :on-dark {:light white :dark white}}
+           (state-pair base on aa-normal))))
 
 (defn- brand-border [{bl :light bd :dark} surfaces-l surfaces-d]
   (let [[_ hl cl] (lab-hue-chroma bl)

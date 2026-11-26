@@ -4,4 +4,56 @@
 ;;   [token scheme] {:decision :aaa | :perceptible-states | :harmonized-status | :consequence
 ;;                   :reason "why"
 ;;                   :covered-by [the property tests that hold it instead]}
-{:improved {}}
+{:improved
+{ [:primary-hover :light] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:primary-hover :dark] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:primary-active :light] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:primary-active :dark] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:secondary-hover :light] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:secondary-hover :dark] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:secondary-active :light] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:secondary-active :dark] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:success-hover :light] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:success-hover :dark] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:success-active :light] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:success-active :dark] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:danger-hover :light] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:danger-hover :dark] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:danger-active :light] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:danger-active :dark] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:warning-hover :light] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:warning-hover :dark] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:warning-active :light] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:warning-active :dark] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:info-hover :light] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:info-hover :dark] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:info-active :light] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:info-active :dark] {:decision :perceptible-states :covered-by [:state-steps :state-inks]
+   :reason "each step clears basaku's ramp step, ΔE_OK 0.10, and its lightness step, 0.07: basaku's fixed 0.07 left a dark fill's hover at 0.073 and unseen (danger)"}
+ [:on-success :light] {:decision :perceptible-states :covered-by [:state-inks]
+   :reason "the ink is basaku's choice made against the state it reads worst on: basaku's just cleared the target at rest, leaving the states no room"}
+ [:on-success :dark] {:decision :perceptible-states :covered-by [:state-inks]
+   :reason "the ink is basaku's choice made against the state it reads worst on: basaku's just cleared the target at rest, leaving the states no room"}}}

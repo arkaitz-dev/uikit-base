@@ -3,6 +3,8 @@
   token, light and dark, the same hex — exactly, no tolerance (CLAUDE.md, rule 2). The
   table is basaku's output, never this port's, so a mismatch is the port's to explain."
   (:require [clojure.edn :as edn]
+            [dev.arkaitz.uikit-base.oracle :as o]
+            [dev.arkaitz.uikit-base.palette-test :as properties]
             [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]
             [dev.arkaitz.uikit-base.audit :as audit]
@@ -54,6 +56,8 @@
                              (string? reason) (seq reason) (seq covered-by)))
                       registry))
         "each says which decision, why, and which properties hold it instead")
+    (is (= [] (for [[k {:keys [covered-by]}] registry p covered-by :when (not (contains? (get properties/covers p) k))] [k p]))
+        "each property it names exists and holds that token in that scheme")
     (is (= [] (for [[k _] registry
                     :when (not-any? (fn [[opts expected]] (let [[t s] k i ({:light 0 :dark 1} s)]
                                                             (not= (get-in expected [t i]) (get-in (brand/theme opts) [t i]))))
@@ -85,13 +89,14 @@
 
 (deftest the-hover-and-active-ladder-moves-the-way-basakus-own-tests-say
   ;; state_colors.zig's four fixtures, ported: properties, not hex, so the direction is
-  ;; what is held — one the goldens leave unseen, since no seed's chip flips there.
-  (let [pair #'brand/state-pair
+  ;; what is held — one the goldens leave unseen, since no seed's chip flips there. The
+  ;; step is no longer basaku's fixed 0.07 (improved: palette_test holds its size).
+  (let [pair #'brand/state-pair solve #'brand/state-solve
         L    #(first (c/srgb->oklab %))
         slate {:light [0x64 0x74 0x8b] :dark [0x94 0xa3 0xb8]} on-slate {:light [255 255 255] :dark [0x0f 0x17 0x2a]}
         amber {:light [0xf5 0x9e 0x0b] :dark [0xfb 0xbf 0x24]} on-amber {:light [0x42 0x20 0x06] :dark [0x42 0x20 0x06]}
         pale  {:light [0xca 0x8a 0x04] :dark [0xfe 0xfc 0xe8]} on-pale {:light [255 255 255] :dark [0x1c 0x14 0x10]}
-        states (fn [base on] [(pair base on 1.0 4.5) (pair base on 2.0 4.5)])]
+        states (fn [base on] (let [p (pair base on 4.5)] [(:hover p) (:active p)]))]
     (let [[hover active] (states slate on-slate)]
       (is (and (< (L (:light hover)) (L (:light slate))) (< (L (:light active)) (L (:light hover))))
           "light scheme, white text: each state one step deeper")
@@ -100,15 +105,26 @@
     (let [[hover active] (states amber on-amber)]
       (is (and (> (L (:light hover)) (L (:light amber))) (> (L (:light active)) (L (:light hover))))
           "a dark-text chip in the light scheme brightens: deepening would lose its contrast")
-      (is (every? #(>= (c/contrast (:light %) (:light on-amber)) 4.5) [hover active]) "and keeps 4.5"))
+      (is (every? #(>= (o/contrast (:light %) (:light on-amber)) 4.5) [hover active]) "and keeps 4.5"))
     (let [[hover active] (states pale on-pale)]
-      (is (> (+ (L (:dark pale)) (* 2 0.07)) 0.95) "witness: two steps up would leave the tone range")
+      (is (> (L (:dark pale)) 0.95) "witness: the dark chip is past the tone range's top, with no step up")
       (is (and (< (L (:dark hover)) (L (:dark pale))) (< (L (:dark active)) (L (:dark hover))))
           "so a near-white dark chip deepens instead"))
-    (let [grey {:light [176 176 176] :dark [176 176 176]} on {:light [0 0 0] :dark [0 0 0]}
-          fits #'brand/direction-fits? lab (c/srgb->oklab [176 176 176])
-          hover (pair grey on 1.0 4.5)]
-      (is (and (fits lab [1.0 0.0] 0.0 [0 0 0] 1.0 4.5) (fits lab [1.0 0.0] 0.0 [0 0 0] -1.0 4.5))
-          "witness: on black text both directions keep 4.5 for this grey, so the preference decides")
-      (is (and (< (L (:light hover)) (L [176 176 176])) (> (L (:dark hover)) (L [176 176 176])))
-          "and the preference is: light deepens, dark brightens"))))
+    ;; A grey with room for two steps either way under white text (basaku's fixture used
+    ;; [176 176 176] on black, which has room for two of its 0.07 steps and for neither of
+    ;; two perceptible ones, so it now splits).
+    (let [grey [58 58 58] white [255 255 255]
+          down (solve grey white -1.0 4.5) up (solve grey white 1.0 4.5)]
+      (is (and (< (L (:hover down)) (L grey)) (< (L (:active down)) (L (:hover down)))
+               (> (L (:hover up)) (L grey)) (> (L (:active up)) (L (:hover up))))
+          "witness: under white text this grey has room for both steps either way, so the preference alone decides")
+      (let [{:keys [hover]} (pair {:light grey :dark grey} {:light white :dark white} 4.5)]
+        (is (and (< (L (:light hover)) (L grey)) (> (L (:dark hover)) (L grey)))
+            "and the preference is: light deepens, dark brightens"))))
+    ;; A mid-grey ink reads 4.5:1 only on a fill near white or near black; this grey is a
+    ;; step from neither, so no hover or active it can take reads it.
+    (let [grey [176 176 176] ink [118 118 118]]
+      (is (< (o/contrast grey ink) 4.5) "witness: the fill does not read its ink even at rest")
+      (is (= ["uikit-base: no hover and active of this fill are both perceptible and legible" {:base "#b0b0b0" :on "#767676" :floor 4.5}]
+             (try (#'brand/state-solve grey ink -1.0 4.5) nil (catch clojure.lang.ExceptionInfo e [(ex-message e) (ex-data e)])))
+          "a fill with no legible perceptible state is refused, never answered with an unseen one")))
