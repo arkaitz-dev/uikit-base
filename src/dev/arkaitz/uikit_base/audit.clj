@@ -14,11 +14,18 @@
    :below-aa   {:below 4.5}
    :muted-band {:at-least 2.5 :at-most 4.5}})
 
+(def ^:private raised-to-aaa
+  "The text pairs held to AAA rather than basaku's AA (user decision 2026-11-26: AAA for
+  every text the kit paints): body text on every canvas, and the inverse surface's."
+  (set (concat (for [bg [:surface :surface-low :surface-mid :surface-high :surface-hover]] [bg :on-surface])
+               [[:background :on-background] [:surface-alt :on-surface-alt] [:surface-inverse :on-surface-inverse]])))
+
 (def pairs
   "`[background foreground rule]`, every pair of default_pairs (wcag_audit.zig:57-144),
   generated_status_pairs (:372-385), generated_boundary_pairs (:267-297) and focus_pairs
-  (:392)."
-  (vec
+  (:392) — at basaku's rule, or at AAA where `raised-to-aaa` says."
+  (mapv
+   (fn [[bg fg rule]] [bg fg (if (raised-to-aaa [bg fg]) :aaa rule)])
    (concat
     (for [[bg fg] [[:background :on-background] [:surface :on-surface] [:surface-alt :on-surface-alt]
                    [:surface-low :on-surface] [:surface-mid :on-surface] [:surface-high :on-surface]

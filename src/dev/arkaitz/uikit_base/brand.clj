@@ -372,13 +372,17 @@
         st-borders (status-against surfaces-l surfaces-d boundary-target)
         st-inks    (status-against surfaces-l surfaces-d ink-target)
 
-        on-canvas (v (c/tone-for-contrast hp 0.03 sh-l 5.5 :lightest 0.22)
-                     (verified (c/tone-for-contrast hp 0.015 tier-high-d 5.5 :darkest 0.92) tier-high-d 5.5
-                               #(c/tone-for-contrast hp 0.015 tier-high-d 4.7 :darkest 0.95)))
+        ;; AAA (user decision 2026-11-26), from basaku's 5.5: against the kit's worst ground
+        ;; for body text, the darkest light one and the lightest dark one — the highest
+        ;; tier, or the hover ground when the tiers are flat (measured: 5.89 there).
+        worst-d   (max-key c/luminance tier-high-d (:dark surf-hov))
+        on-canvas (v (c/tone-for-contrast hp 0.03 sh-l aaa :lightest 0.22)
+                     (verified (c/tone-for-contrast hp 0.015 worst-d aaa :darkest 0.92) worst-d aaa
+                               #(c/tone-for-contrast hp 0.0 worst-d aaa :darkest 0.95)))
         si    (v (c/rgb-at 0.20 (+ cc-l 0.01) hp) (c/rgb-at 0.95 cc-l hp))
         si-l  (:light si) si-d (:dark si)
-        on-si (v (c/tone-for-contrast hp 0.02 si-l 5.5 :darkest 0.92)
-                 (c/tone-for-contrast hp 0.03 si-d 5.5 :lightest 0.20))
+        on-si (v (c/tone-for-contrast hp 0.02 si-l aaa :darkest 0.92)
+                 (c/tone-for-contrast hp 0.03 si-d aaa :lightest 0.20))
 
         tert-h (c/rotate hp -0.8660254037844387 0.5)
         p   (track hp cp lab-l)
