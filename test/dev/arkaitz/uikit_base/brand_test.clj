@@ -85,7 +85,7 @@
         "a blue | violet pair, which the green and orange samples never reach through the blue cone (an independent implementation of the same published matrices, in Python)")))
 
 (deftest the-status-fills-stay-a-ramp-step-apart-under-every-vision
-  (is (true? (brand/cvd-ok?)) "basaku's gate: 24 pairs per scheme, every one at least 0.10 apart"))
+  (is (true? (brand/cvd-ok? (brand/theme {:primary "#2563eb"}))) "basaku's gate: 24 pairs per scheme, every one at least 0.10 apart"))
 
 (deftest the-hover-and-active-ladder-moves-the-way-basakus-own-tests-say
   ;; state_colors.zig's four fixtures, ported: properties, not hex, so the direction is

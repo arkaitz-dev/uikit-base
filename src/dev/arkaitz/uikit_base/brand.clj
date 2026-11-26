@@ -160,7 +160,8 @@
 (def ^:private ladder-hi 0.80)
 
 (def ^:private status-seeds
-  "success, danger, warning, info: hue and chroma come from these, lightness from the ladder."
+  "success, danger, warning, info: hue and chroma come from these, lightness from the ladder.
+  basaku's, seed-independent; the anchors a brand's own status colours are solved from."
   [{:light [0x15 0x80 0x3d] :dark [0x4a 0xde 0x80]}
    {:light [0xdc 0x26 0x26] :dark [0xf8 0x71 0x71]}
    {:light [0xf5 0x9e 0x0b] :dark [0xfb 0xbf 0x24]}
@@ -188,8 +189,8 @@
 (defn- ladder-slots
   "Each family's rung, ranked by natural peak; the index breaks a total tie so the
   ranking is a permutation."
-  [scheme]
-  (let [peaks (mapv #(natural-peak (c/hue-of (c/srgb->oklab (scheme %)))) status-seeds)
+  [seeds scheme]
+  (let [peaks (mapv #(natural-peak (c/hue-of (c/srgb->oklab (scheme %)))) seeds)
         n     (count peaks)
         span  (double (dec n))]
     (vec (for [i (range n)
@@ -232,8 +233,8 @@
         worst   (apply min-key #(c/contrast % extreme) [fill hover active])]
     {:fill fill :hover hover :active active :ink (c/tone-for-contrast h 0.06 worst status-target side 0.5)}))
 
-(defn- status-pair [index slots-l slots-d]
-  (let [seed  (status-seeds index)
+(defn- status-pair [seeds index slots-l slots-d]
+  (let [seed  (seeds index)
         place (fn [scheme slots sign]
                 (let [[_ h ch] (lab-hue-chroma (seed scheme))
                       {:keys [fill ink side]} (place-at-slot h ch (slots index))]
@@ -243,20 +244,22 @@
         both  (fn [k] {:light (k light) :dark (k dark)})]
     {:base (both :fill) :on (both :ink) :hover (both :hover) :active (both :active)}))
 
-(def ^:private status
-  "Seed-independent, so solved once, on first use."
-  (delay (let [sl (ladder-slots :light) sd (ladder-slots :dark)]
-           (mapv #(status-pair % sl sd) (range (count status-seeds))))))
+(def ^:private status-of
+  "The four status families solved from their `seeds`, once per set of seeds: the same set
+  answers the same families, so each is solved on first use and kept."
+  (memoize (fn [seeds]
+             (let [sl (ladder-slots seeds :light) sd (ladder-slots seeds :dark)]
+               (mapv #(status-pair seeds % sl sd) (range (count seeds)))))))
 
 (defn- status-against
   "Borders or inks of the four families: a relationship with the seed's canvas."
-  [surfaces-l surfaces-d floor]
+  [seeds status surfaces-l surfaces-d floor]
   (mapv (fn [seed {:keys [base]}]
           (let [solve (fn [scheme surfaces]
                         (let [[_ h ch] (lab-hue-chroma (seed scheme))]
                           (boundary-solve-to h ch (base scheme) surfaces floor)))]
             {:light (solve :light surfaces-l) :dark (solve :dark surfaces-d)}))
-        status-seeds @status))
+        seeds status))
 
 ;; ── CVD gate (cvd.zig, brand.zig:438-513) ────────────────────────────────
 (def ^:private rgb->lms [[17.8824 43.5161 4.11935] [3.45565 27.1554 3.86714] [0.0299566 0.184309 1.46709]])
@@ -282,16 +285,17 @@
       (mapv to-byte (apply-m lms->rgb (apply-m (projections vision) (apply-m rgb->lms lin)))))))
 
 (defn cvd-ok?
-  "Whether the four status fills stay at least a full ramp step (0.10 in OKLab) apart,
+  "Whether a theme's four status fills stay at least a full ramp step (0.10 in OKLab) apart,
   pairwise, under normal vision and the three dichromacies, in both schemes — the promise
-  contrast cannot make, since it is blind to hue. `false` means the solver regressed."
-  []
-  (let [fills (mapv :base @status)]
-    (every? (fn [scheme]
-              (let [ds (for [i (range (count fills)) j (range (inc i) (count fills)) v visions]
-                         (distance (simulate ((fills i) scheme) v) (simulate ((fills j) scheme) v)))]
+  contrast cannot make, since it is blind to hue. `tokens` is what `theme` answers;
+  `false` means the solver regressed."
+  [tokens]
+  (let [fills (mapv (fn [n] (mapv c/parse-hex (get tokens n))) status-names)]
+    (every? (fn [i]
+              (let [ds (for [a (range (count fills)) b (range (inc a) (count fills)) v visions]
+                         (distance (simulate (get-in fills [a i]) v) (simulate (get-in fills [b i]) v)))]
                 (and (= 24 (count ds)) (>= (reduce min ds) status-separability-floor))))
-            [:light :dark])))
+            [0 1])))
 
 ;; ── Accent tracks (brand.zig:515-564) ────────────────────────────────────
 (defn- track-states
@@ -459,9 +463,9 @@
         tier-high-d (c/rgb-at (+ su-l-d high) cc-d hp)
         surfaces-l [bg-l su-light sa-l sh-l]
         surfaces-d [bg-d su-d (:dark surf-alt) (:dark surf-hov) tier-low-d tier-mid-d tier-high-d]
-        st         @status
-        st-borders (status-against surfaces-l surfaces-d boundary-target)
-        st-inks    (status-against surfaces-l surfaces-d ink-target)
+        st         (status-of status-seeds)
+        st-borders (status-against status-seeds st surfaces-l surfaces-d boundary-target)
+        st-inks    (status-against status-seeds st surfaces-l surfaces-d ink-target)
 
         ;; The muted ladder, improved from basaku (user decision 2026-11-26: AAA for every
         ;; text the kit paints, muted included). Muted text reads 7:1 on the grounds the kit
