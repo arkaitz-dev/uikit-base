@@ -14,13 +14,22 @@
    :below-aa   {:below 4.5}
    :muted-band {:at-least 2.5 :at-most 4.5}})
 
+(def ^:private fill-pairs
+  "Every fill basaku audits with its ink, the brand's, the neutral and the selection: the
+  label of a button, a badge, a selected row."
+  (concat (for [f ["primary" "secondary"] st ["" "-hover" "-active"]] [(keyword (str f st)) (keyword (str "on-" f))])
+          [[:tertiary :on-tertiary] [:neutral :on-neutral] [:selection :on-selection]
+           [:primary-light :on-primary-light] [:primary-dark :on-primary-dark]
+           [:secondary-light :on-secondary-light] [:secondary-dark :on-secondary-dark]]))
+
 (def ^:private raised-to-aaa
   "The text pairs held to AAA rather than basaku's AA (user decision 2026-11-26: AAA for
   every text the kit paints): body text on every canvas, the inverse surface's, and muted
-  text and the link on the grounds the kit paints them on."
+  text and the link on the grounds the kit paints them on, and every fill's ink."
   (set (concat (for [bg [:surface :surface-low :surface-mid :surface-high :surface-hover]] [bg :on-surface])
                [[:background :on-background] [:surface-alt :on-surface-alt] [:surface-inverse :on-surface-inverse]]
-               (for [bg [:background :surface :surface-alt] fg [:text-muted :link]] [bg fg]))))
+               (for [bg [:background :surface :surface-alt] fg [:text-muted :link]] [bg fg])
+               fill-pairs)))
 
 (def ^:private added
   "Pairs basaku never audits, which the kit paints: a link or muted text inside a hovered

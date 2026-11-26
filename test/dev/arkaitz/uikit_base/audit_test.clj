@@ -63,13 +63,13 @@
 (deftest a-tampered-palette-is-named-pair-scheme-and-rule
   (let [base (brand/theme {:primary "#2563eb"})]
     (is (= [] (audit/failures base)) "control: the palette itself holds")
-    (is (= #{[[:primary :on-primary] :light :aa] [[:primary-hover :on-primary] :light :aa] [[:primary-active :on-primary] :light :aa]}
+    (is (= #{[[:primary :on-primary] :light :aaa] [[:primary-hover :on-primary] :light :aaa] [[:primary-active :on-primary] :light :aaa]}
            (set (map (juxt :pair :scheme :rule) (audit/failures (assoc-in base [:on-primary 0] (get-in base [:primary 0]))))))
         "on-primary made primary, in light: the three fills that carry it")
     (is (= [[[:disabled-bg :disabled-fg] :dark :below-aa]]
            (mapv (juxt :pair :scheme :rule) (audit/failures (assoc-in base [:disabled-fg 1] (get-in base [:on-background 1])))))
         "a dark-scheme break is named dark")
-    (is (= [[[:primary :on-primary] :light :aa nil]]
+    (is (= [[[:primary :on-primary] :light :aaa nil]]
            (->> (audit/failures (update base :on-primary assoc 0 nil))
                 (filter #(= [:primary :on-primary] (:pair %))) (mapv (juxt :pair :scheme :rule :ratio))))
         "a missing token is a failure with no ratio, never an exception")))

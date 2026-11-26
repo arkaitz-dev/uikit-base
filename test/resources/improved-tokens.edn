@@ -119,6 +119,30 @@
    :reason "solved against the dark surface, lowered for AAA muted text"}
  [:text-muted-subtle :dark] {:decision :consequence :covered-by [:audited]
    :reason "solved in its band against the dark background and surface, lowered for AAA muted text"}
+ [:primary :light] {:decision :aaa :covered-by [:state-inks :state-steps :audited]
+   :reason "the brand fill at AAA against its ink, from basaku's 4.6, moved the least from the seed's tone where two perceptible states under basaku's ink need room (user decision 2026-11-26)"}
+ [:primary :dark] {:decision :aaa :covered-by [:state-inks :state-steps :audited]
+   :reason "the brand fill at AAA against its ink, from basaku's 4.6, moved the least from the seed's tone where two perceptible states under basaku's ink need room (user decision 2026-11-26)"}
+ [:secondary :light] {:decision :aaa :covered-by [:state-inks :state-steps :audited]
+   :reason "the brand fill at AAA against its ink, from basaku's 4.6, moved the least from the seed's tone where two perceptible states under basaku's ink need room (user decision 2026-11-26)"}
+ [:secondary :dark] {:decision :aaa :covered-by [:state-inks :state-steps :audited]
+   :reason "the brand fill at AAA against its ink, from basaku's 4.6, moved the least from the seed's tone where two perceptible states under basaku's ink need room (user decision 2026-11-26)"}
+ [:tertiary :light] {:decision :aaa :covered-by [:audited]
+   :reason "the brand fill at AAA against its ink, from basaku's 4.6, moved the least from the seed's tone where two perceptible states under basaku's ink need room (user decision 2026-11-26)"}
+ [:tertiary :dark] {:decision :aaa :covered-by [:audited]
+   :reason "the brand fill at AAA against its ink, from basaku's 4.6, moved the least from the seed's tone where two perceptible states under basaku's ink need room (user decision 2026-11-26)"}
+ [:primary-dark :dark] {:decision :aaa :covered-by [:audited]
+   :reason "the dark variant reads white at AAA, from basaku's 5.0 (user decision 2026-11-26)"}
+ [:secondary-dark :dark] {:decision :aaa :covered-by [:audited]
+   :reason "the dark variant reads white at AAA, from basaku's 5.0 (user decision 2026-11-26)"}
+ [:primary-border :light] {:decision :consequence :covered-by [:audited]
+   :reason "the fill itself where it clears the boundary, and the fill moved for AAA"}
+ [:secondary-border :light] {:decision :consequence :covered-by [:audited]
+   :reason "the fill itself where it clears the boundary, and the fill moved for AAA"}
+ [:on-neutral :light] {:decision :aaa :covered-by [:audited]
+   :reason "the neutral fill's ink at AAA, from basaku's 4.6 (user decision 2026-11-26)"}
+ [:on-selection :light] {:decision :aaa :covered-by [:audited]
+   :reason "the selection's ink at AAA, from basaku's 4.6 (user decision 2026-11-26)"}
  [:surface-hover :dark] {:decision :aaa :covered-by [:audited]
    :reason "lowered until dark body text, a step under the top of the range, reads it at 7:1 (user decision 2026-11-26)"}}
  :raised-to-aaa
@@ -135,7 +159,20 @@
  [:surface-alt :text-muted] "muted text at AAA on the grounds the kit paints it on (user decision 2026-11-26)"
  [:background :link] "the link at AAA on the grounds the kit paints it on (user decision 2026-11-26)"
  [:surface :link] "the link at AAA on the grounds the kit paints it on (user decision 2026-11-26)"
- [:surface-alt :link] "the link at AAA on the grounds the kit paints it on (user decision 2026-11-26)"}
+ [:surface-alt :link] "the link at AAA on the grounds the kit paints it on (user decision 2026-11-26)"
+ [:primary :on-primary] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
+ [:primary-hover :on-primary] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
+ [:primary-active :on-primary] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
+ [:secondary :on-secondary] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
+ [:secondary-hover :on-secondary] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
+ [:secondary-active :on-secondary] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
+ [:tertiary :on-tertiary] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
+ [:neutral :on-neutral] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
+ [:selection :on-selection] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
+ [:primary-light :on-primary-light] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
+ [:primary-dark :on-primary-dark] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
+ [:secondary-light :on-secondary-light] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"
+ [:secondary-dark :on-secondary-dark] "a fill's label at AAA, from basaku's AA (user decision 2026-11-26)"}
  :added-pairs
  { [:surface-hover :link :aaa] "a link inside a hovered table row: the kit paints the row's ground under the link's own ink, a pair basaku never audits (measured 4.36 light, 3.96 dark at its AA; user decision 2026-11-26)"
  [:surface-hover :text-muted :aaa] "muted text inside a hovered table row: the kit paints the row's ground under muted text's own ink, a pair basaku never audits (measured 6.53 light, 5.92 dark after the C6 ladder; user decision 2026-11-26)"}}

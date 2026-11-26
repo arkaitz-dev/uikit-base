@@ -55,6 +55,7 @@
 ;; ── state_colors.zig ─────────────────────────────────────────────────────
 (def ^:private step-l 0.07)
 (def ^:private aa-normal 4.5)
+(def ^:private aaa 7.0)
 
 (defn- clamp ^double [^double x ^double lo ^double hi] (cond (< x lo) lo (> x hi) hi :else x))
 
@@ -79,6 +80,24 @@
   [a b]
   (>= (distance a b) state-delta-e))
 
+(defn- state-solve*
+  "`state-solve`'s answer, or nil when no step does."
+  [base on preferred-sign floor]
+  (let [[lab h ch] (lab-hue-chroma base)
+        L      (double (first lab))
+        ways   [[preferred-sign preferred-sign] [(- preferred-sign) (- preferred-sign)]
+                [(- preferred-sign) preferred-sign] [preferred-sign (- preferred-sign)]]
+        at     (fn [l] (when (<= 0.05 l 0.95) (c/rgb-at l ch h)))
+        ok     (fn [tone] (and tone (>= (c/contrast tone on) floor)))]
+    (first (for [[hover-sign active-sign] ways
+                    d (range 0 (inc (Math/round (/ (- max-step step-l) 0.005))))
+                    :let [step  (+ step-l (* 0.005 (double d)))
+                          hl    (+ L (* hover-sign step))
+                          al    (if (= hover-sign active-sign) (+ L (* 2.0 hover-sign step)) (+ L (* active-sign step)))
+                          hover (at hl) active (at al)]
+                    :when (and (ok hover) (ok active) (perceptible? base hover) (perceptible? hover active) (perceptible? base active))]
+                {:hover hover :active active}))))
+
 (defn- state-solve
   "Hover and active of `base` under its ink `on`: the smallest step, from basaku's, at which
   each step — rest to hover, hover to active, and rest to active, which an outline button
@@ -87,22 +106,9 @@
   other, for a fill with room for one step on each side and two on neither. Throws when no
   step does, rather than answering a state nobody sees."
   [base on preferred-sign floor]
-  (let [[lab h ch] (lab-hue-chroma base)
-        L      (double (first lab))
-        ways   [[preferred-sign preferred-sign] [(- preferred-sign) (- preferred-sign)]
-                [(- preferred-sign) preferred-sign] [preferred-sign (- preferred-sign)]]
-        at     (fn [l] (when (<= 0.05 l 0.95) (c/rgb-at l ch h)))
-        ok     (fn [tone] (and tone (>= (c/contrast tone on) floor)))]
-    (or (first (for [[hover-sign active-sign] ways
-                     d (range 0 (inc (Math/round (/ (- max-step step-l) 0.005))))
-                     :let [step  (+ step-l (* 0.005 (double d)))
-                           hl    (+ L (* hover-sign step))
-                           al    (if (= hover-sign active-sign) (+ L (* 2.0 hover-sign step)) (+ L (* active-sign step)))
-                           hover (at hl) active (at al)]
-                     :when (and (ok hover) (ok active) (perceptible? base hover) (perceptible? hover active) (perceptible? base active))]
-                 {:hover hover :active active}))
-        (throw (ex-info "uikit-base: no hover and active of this fill are both perceptible and legible"
-                        {:base (c/hex base) :on (c/hex on) :floor floor})))))
+  (or (state-solve* base on preferred-sign floor)
+      (throw (ex-info "uikit-base: no hover and active of this fill are both perceptible and legible"
+                      {:base (c/hex base) :on (c/hex on) :floor floor}))))
 
 (defn- state-pair
   "Hover and active, light and dark: light deepens, dark brightens, unless the ladder lacks
@@ -288,29 +294,53 @@
             [:light :dark])))
 
 ;; ── Accent tracks (brand.zig:515-564) ────────────────────────────────────
-(defn- track [h chroma ^double ref-l]
-  (let [ch          (min (double chroma) 0.16)
+(defn- track-states
+  "A brand fill's hover and active at AAA under basaku's ink (user decision 2026-11-26). A
+  fill too near an end of the range for two perceptible steps that keep the ink is moved,
+  the least from its tone, in steps of 0.005, to the first that has them; the fill is
+  answered too, moved or not."
+  [h base ink sign]
+  (let [L         #(double (first (c/srgb->oklab %)))
+        [_ _ bch] (lab-hue-chroma base)]
+    (or (first (for [i (range 0 121) d (if (zero? i) [0] [i (- i)])
+                     :let [l (+ (L base) (* 0.005 d))] :when (or (zero? d) (<= 0.05 l 0.95))
+                     :let [b (if (zero? d) base (c/rgb-at l bch h))]
+                     :when (>= (c/contrast b ink) aaa)
+                     :let [st (state-solve* b ink sign aaa)] :when st]
+                 (assoc st :base b)))
+        (assoc (state-solve base ink sign aaa) :base base))))
+
+(defn- track
+  "A brand family's fill, its light and dark variants and their inks, and, with `states?`,
+  the fill's hover and active. Tertiary's states are painted by nothing (measured), so its
+  fill is never moved to make room for them."
+  [h chroma ref-l states?]
+  (let [ref-l (double ref-l)
+        ch          (min (double chroma) 0.16)
         eval-l      (if (> ref-l 0.7) ref-l (min ref-l 0.5))
         rep         (c/rgb-at eval-l ch h)
         pol-l       (c/best-polarity rep h)
-        base-l      (c/tone-for-contrast h ch pol-l 4.6 :nearest ref-l)
+        base-l      (c/tone-for-contrast h ch pol-l aaa :nearest ref-l)
         lightc      (min ch 0.11)
         plight-l    (c/rgb-at 0.86 lightc h)
-        on-plight-l (c/tone-for-contrast h (min ch 0.06) plight-l 4.6 :darkest 0.22)
-        pdark-l     (c/tone-for-contrast h ch white 5.0 :nearest (min ref-l 0.42))
+        on-plight-l (c/tone-for-contrast h (min ch 0.06) plight-l aaa :darkest 0.22)
+        pdark-l     (c/tone-for-contrast h ch white aaa :nearest (min ref-l 0.42))
         ink-d       (c/rgb-at 0.22 (min ch 0.10) h)
-        base-d      (c/tone-for-contrast h ch ink-d 4.6 :nearest 0.72)
+        base-d      (c/tone-for-contrast h ch ink-d aaa :nearest 0.72)
         plight-d    (c/rgb-at 0.80 lightc h)
-        on-plight-d (c/tone-for-contrast h (min ch 0.06) plight-d 4.6 :darkest 0.22)
-        pdark-d     (c/tone-for-contrast h ch white 5.0 :lightest 0.5)
-        base        {:light base-l :dark base-d}
+        on-plight-d (c/tone-for-contrast h (min ch 0.06) plight-d aaa :darkest 0.22)
+        pdark-d     (c/tone-for-contrast h ch white aaa :lightest 0.5)
+        st-l        (if states? (track-states h base-l pol-l -1.0) {:base base-l})
+        st-d        (if states? (track-states h base-d ink-d 1.0) {:base base-d})
+        base        {:light (:base st-l) :dark (:base st-d)}
         on          {:light pol-l :dark ink-d}]
     (merge {:base base :on on
             :light {:light plight-l :dark plight-d}
             :on-light {:light on-plight-l :dark on-plight-d}
             :dark {:light pdark-l :dark pdark-d}
             :on-dark {:light white :dark white}}
-           (state-pair base on aa-normal))))
+           (when states?
+             {:hover {:light (:hover st-l) :dark (:hover st-d)} :active {:light (:active st-l) :dark (:active st-d)}}))))
 
 (defn- brand-border [{bl :light bd :dark} surfaces-l surfaces-d]
   (let [[_ hl cl] (lab-hue-chroma bl)
@@ -325,8 +355,6 @@
   tone unchecked when the target is out of reach."
   [try-tone against target fallback]
   (if (>= (c/contrast try-tone against) target) try-tone (fallback)))
-
-(def ^:private aaa 7.0)
 
 (defn- tiers-for-aaa
   "Elevation's dark tiers, improved from basaku (user decision 2026-11-26, AAA text with its
@@ -452,20 +480,21 @@
                  (c/tone-for-contrast hp 0.03 si-d aaa :lightest 0.20))
 
         tert-h (c/rotate hp -0.8660254037844387 0.5)
-        p   (track hp cp lab-l)
+        p   (track hp cp lab-l true)
         s   (if secondary
-              (let [[sl sh sc] (lab-hue-chroma (seed-of :secondary secondary))] (track sh sc (double (first sl))))
-              (track hp (* cp 0.25) lab-l))
+              (let [[sl sh sc] (lab-hue-chroma (seed-of :secondary secondary))] (track sh sc (double (first sl)) true))
+              (track hp (* cp 0.25) lab-l true))
         ter (if tertiary
-              (let [[tl th tc] (lab-hue-chroma (seed-of :tertiary tertiary))] (track th tc (double (first tl))))
-              (track tert-h (* cp 0.9) lab-l))
+              (let [[tl th tc] (lab-hue-chroma (seed-of :tertiary tertiary))] (track th tc (double (first tl)) false))
+              (track tert-h (* cp 0.9) lab-l false))
         pri-border (brand-border (:base p) surfaces-l surfaces-d)
         sec-border (brand-border (:base s) surfaces-l surfaces-d)
 
+        ;; The neutral and selection fills read their ink at AAA (user decision 2026-11-26).
         neutral-l    (c/rgb-at 0.76 (min cp 0.035) hp)
-        on-neutral-l (c/tone-for-contrast hp 0.03 neutral-l 4.6 :lightest 0.25)
+        on-neutral-l (c/tone-for-contrast hp 0.03 neutral-l aaa :lightest 0.25)
         on-neutral-d (c/rgb-at 0.92 0.015 hp)
-        neutral-d    (c/tone-for-contrast hp (min cp 0.05) on-neutral-d 4.6 :darkest 0.40)
+        neutral-d    (c/tone-for-contrast hp (min cp 0.05) on-neutral-d aaa :darkest 0.40)
 
         ;; The link reads 7:1 on every ground the kit paints it on or under it: the three
         ;; canvases and the hovered table row (user decision 2026-11-26), at its weakest. The
@@ -486,9 +515,9 @@
                          (c/tone-for-contrast hp 0.05 su-d 3.3 :darkest 0.62))
         focus     (v (ring-for hp cp lab-l halo-light) (ring-for hp cp lab-l halo-dark))
         sel-l     (c/rgb-at 0.88 (min cp 0.10) hp)
-        on-sel-l  (c/tone-for-contrast hp 0.03 sel-l 4.6 :lightest 0.25)
+        on-sel-l  (c/tone-for-contrast hp 0.03 sel-l aaa :lightest 0.25)
         on-sel-d  (c/rgb-at 0.92 0.015 hp)
-        sel-d     (c/tone-for-contrast hp (min cp 0.10) on-sel-d 4.6 :darkest 0.34)
+        sel-d     (c/tone-for-contrast hp (min cp 0.10) on-sel-d aaa :darkest 0.34)
         overlay   (c/rgb-at 0.12 cc-d hp)
 
         tokens (merge

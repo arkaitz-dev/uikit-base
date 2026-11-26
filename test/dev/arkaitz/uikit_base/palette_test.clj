@@ -6,13 +6,13 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [dev.arkaitz.uikit-base.audit :as audit]
+            [dev.arkaitz.uikit-base.brand :as brand]
             [dev.arkaitz.uikit-base.color :as c]
             [dev.arkaitz.uikit-base.corpus :as corpus]
             [dev.arkaitz.uikit-base.oracle :as o]))
 
 (def ^:private schemes [[:light 0] [:dark 1]])
 (def families [:primary :secondary :success :danger :warning :info])
-(def ^:private brand-families #{:primary :secondary})
 
 (defn- tok [family suffix] (keyword (str (name family) suffix)))
 
@@ -50,13 +50,13 @@
         "each step clears ΔE_OK 0.10 and ΔL 0.07")))
 
 (deftest every-fill-state-keeps-its-ink
-  ;; WCAG's thresholds: AA for the brand fills today, AAA for the status ones.
-  (let [floor (fn [f] (if (brand-families f) 4.5 7.0))
-        losers (for [[who t] (all-themes) [sch i] schemes f families s ["" "-hover" "-active"]
+  ;; AAA for every fill, brand and status alike (user decision 2026-11-26: AAA for every
+  ;; text the kit paints, a button's label included).
+  (let [losers (for [[who t] (all-themes) [sch i] schemes f families s ["" "-hover" "-active"]
                      :let [r (o/contrast (get-in t [(tok f s) i]) (get-in t [(keyword (str "on-" (name f))) i]))]
-                     :when (< r (floor f))]
+                     :when (< r 7.0)]
                  [who sch (tok f s) (format "%.2f" r)])]
-    (is (= [] (take 8 losers)) "every state of a fill reads its ink at its family's floor")))
+    (is (= [] (take 8 losers)) "every state of every fill reads its ink at 7:1")))
 
 (deftest every-fill-state-the-kit-paints-is-one-the-property-measures
   ;; The canvas's own states (surface-hover, surface-high) are another mechanism, the
@@ -153,6 +153,64 @@
     (is (= "uikit-base: no dark canvas holds muted text at 7:1 a step below body text"
            (try (canvas 0.0 0.0 [1.0 0.0] (c/rgb-at 0.5 0.0 [1.0 0.0])) nil (catch clojure.lang.ExceptionInfo e (ex-message e))))
         "a body text no muted text can stand below at 7:1 is refused, by name")))
+
+(deftest a-brand-fill-is-moved-the-least-that-gives-its-states-room
+  ;; As the dark canvas's: whether a fill's two states are perceptible and keep the ink at
+  ;; 7:1 is held by the oracle over the corpus (the state steps and the fill inks above);
+  ;; here, that the fill answered is the nearest tone that has them on the search's grid.
+  ;; Swept over the hue circle, the lightness range, three chromas, the inks a theme uses
+  ;; and the pure ends, each searched either way.
+  (let [states  #'dev.arkaitz.uikit-base.brand/track-states
+        solve   #'dev.arkaitz.uikit-base.brand/state-solve*
+        L       #(double (first (o/oklab %)))
+        cases   (for [deg (range 0 360 15) l (range 0.30 0.951 0.05) ch [0.02 0.08 0.14]
+                      :let [r (Math/toRadians deg) h [(Math/cos r) (Math/sin r)] base (c/rgb-at l ch h)]
+                      ;; the inks a theme hands it — the light scheme's polarity of the fill, the
+                      ;; dark scheme's tinted ink at 0.22 — and the pure ends, each either way
+                      ink [(c/best-polarity base h) (c/rgb-at 0.22 (min ch 0.10) h) [255 255 255] [0 0 0]]
+                      sign [-1.0 1.0]
+                      :when (>= (o/contrast base ink) 7.0)
+                      :let [{b :base} (try (states h base ink sign) (catch clojure.lang.ExceptionInfo _ {:base :refused}))]]
+                  [deg l ch ink sign base b])
+        moved   (filter (fn [[_ _ _ _ _ base b]] (and (not= :refused b) (not= (c/hex base) (c/hex b)))) cases)
+        ;; Nearest on the search's own grid, the asked-for tone's lightness in steps of 0.005:
+        ;; near the gamut's edge a perceptible step is not monotonic in lightness, so a tone
+        ;; off that grid is no witness. A step the same size on the other side is a tie.
+        nearer  (for [[deg _ _ ink sign base b] moved
+                      :let [h (let [r (Math/toRadians deg)] [(Math/cos r) (Math/sin r)])
+                            [L0 a bb] (o/oklab base) cb (Math/sqrt (+ (* a a) (* bb bb)))
+                            k (Math/round (/ (- (L b) L0) 0.005))]
+                      j (range (- (dec (Math/abs k))) (Math/abs k))
+                      :let [x (+ L0 (* 0.005 j))] :when (or (zero? j) (<= 0.05 x 0.95))
+                      :let [t (if (zero? j) base (c/rgb-at x cb h))]
+                      :when (>= (o/contrast t ink) 7.0) :when (solve t ink sign 7.0)]
+                  [deg (c/hex base) (c/hex b) (c/hex t) (format "chose step %d, %d holds" k j)])]
+    (is (< 100 (count cases)) "witness: the sweep's fills that read their ink at 7:1")
+    (is (< 5 (count moved)) (str "witness: fills that had to move, " (count moved)))
+    (is (= [] (take 6 nearer)) "no tone nearer the one asked for gives the fill its two states")))
+
+(deftest a-tertiary-fill-is-never-moved-for-states-nothing-paints
+  ;; The kit paints no tertiary hover or active (measured), so its fill stays where the AAA
+  ;; solve puts it. Over every seed of the corpus, as the tertiary derived from a primary and
+  ;; as a tertiary of its own, in both schemes: the theme's tertiary is the track's fill with
+  ;; no states solved; and the witnesses are the seeds whose fill a solve for states would
+  ;; have moved. No input moves a dark fill (measured over the hue circle and the lightness
+  ;; range), so the witnesses are light ones.
+  (let [track (fn [h ch l states?] (#'dev.arkaitz.uikit-base.brand/track h ch l states?))
+        lhc   #'dev.arkaitz.uikit-base.brand/lab-hue-chroma
+        input (fn [kind seed] (let [[lab h ch] (lhc (c/parse-hex seed)) l (double (first lab))]
+                                (if (= kind :derived) [(c/rotate h -0.8660254037844387 0.5) (* ch 0.9) l] [h ch l])))
+        rows  (for [kind [:derived :seeded] seed corpus/seeds
+                    :let [[h ch l] (input kind seed)
+                          t (if (= kind :derived) (@corpus/themes seed) (brand/theme {:primary "#2563eb" :tertiary seed}))
+                          still (:base (track h ch l false)) moved (:base (track h ch l true))]
+                    [sch i] schemes]
+                [kind seed sch (get-in t [:tertiary i]) (c/hex (sch still)) (c/hex (sch moved))])
+        witnesses (filter (fn [[_ _ _ _ still moved]] (not= still moved)) rows)]
+    (is (= (* 2 (count corpus/seeds) 2) (count rows)) "witness: every seed, derived and seeded, in both schemes")
+    (is (= #{:derived :seeded} (set (map first witnesses))) (str "witness: seeds a solve for states would move, of either kind: " (count witnesses)))
+    (is (= [] (take 6 (for [[kind seed sch got still] rows :when (not= got still)] [kind seed sch got still])))
+        "the tertiary is the fill with no states solved, never one moved for them")))
 
 (deftest no-stylesheet-paints-text-muted-subtle
   ;; Kept as basaku's, outside the AAA set, because nothing paints it (measured): the day
