@@ -14,6 +14,7 @@
 
 (def ^:private schemes [[:light 0] [:dark 1]])
 (def families [:primary :secondary :success :danger :warning :info])
+(def ^:private brand-families #{:primary :secondary})
 
 (defn- tok [family suffix] (keyword (str (name family) suffix)))
 
@@ -47,9 +48,59 @@
                    [who sch f (str (name f) a "→" (name f) b) de dl])]
     (is (= 291 (count themes)) "witness: the corpus's 90 seeds and 201 option cases")
     (is (= (* 291 2 6 3) (count measured)) "witness: every theme, scheme, family and step measured")
-    (is (= [] (take 8 (for [[who sch f step de dl] measured :when (or (< de state-delta-e) (< dl state-delta-l))]
+    ;; A status fill's hover desaturates at its own lightness (user decision 2026-11-26, from a
+    ;; live look), so of a status family only the hover-to-active step owes the lightness step;
+    ;; the brand's fills owe it on every step, as before.
+    (is (= [] (take 8 (for [[who sch f step de dl] measured
+                            :let [owes-l? (or (brand-families f) (= step (str (name f) "-hover→" (name f) "-active")))]
+                            :when (or (< de state-delta-e) (and owes-l? (< dl state-delta-l)))]
                         [who sch step (format "ΔE %.3f ΔL %.3f" de dl)])))
-        "each step clears ΔE_OK 0.10 and ΔL 0.07")))
+        "each step clears ΔE_OK 0.10, and the lightness step 0.07 where it is a lightness step")))
+
+(deftest a-status-hover-is-its-fill-desaturated-and-its-active-a-step-from-the-ink
+  ;; The rule (user decision 2026-11-26): the hover keeps the fill's lightness and loses
+  ;; chroma, 0.12 from it (0.10 where it has no more); warning's then moves away from its ink
+  ;; to 0.17; the active is a lightness step further from the ink. A fill with too little
+  ;; chroma, or no room, keeps the lightness ladder. "Same lightness" is held at 0.002: hex
+  ;; quantisation was measured to move it at most 0.0015.
+  (let [lc (fn [h] (let [[L a b] (o/oklab h)] [L (Math/sqrt (+ (* a a) (* b b)))]))
+        ;; the most chroma the hover's hue holds at its lightness: the ladder keeps all it can
+        ;; (its fill's, or the gamut's), a desaturated hover clearly less
+        room (fn [h] (let [[L a b] (o/oklab h) ch (Math/sqrt (+ (* a a) (* b b)))]
+                       (second (lc (c/hex (c/rgb-at L 0.4 (if (< ch 1e-6) [1.0 0.0] [(/ a ch) (/ b ch)]))))))) 
+        rows (for [[who t] (all-themes) [sch i] schemes f [:success :danger :warning :info]
+                   :let [g #(get-in t [(tok f %) i]) rest (g "") hover (g "-hover") active (g "-active")
+                         ink (get-in t [(keyword (str "on-" (name f))) i])
+                         [L0 C0] (lc rest) [L1 C1] (lc hover) [L2 _] (lc active)
+                         away (if (< (first (lc ink)) L0) 1.0 -1.0)]]
+               {:who who :sch sch :f f :C0 C0 :C1 C1 :dL (- L1 L0) :away away :de (o/delta-e rest hover)
+                :further (* away (- L2 L1)) :desaturated (< C1 (- (min C0 (room hover)) 0.01))})
+        desat (filter #(and (not= :warning (:f %)) (:desaturated %)) rows)
+        warm  (filter #(and (= :warning (:f %)) (:desaturated %)) rows)
+        ladder (remove :desaturated rows)]
+    (is (< 1000 (count desat)) (str "witness: desaturated hovers, " (count desat)))
+    (is (< 100 (count warm)) (str "witness: desaturated warning hovers, " (count warm)))
+    (is (< 100 (count ladder)) (str "witness: the ladder still serves some, " (count ladder)))
+    ;; Every fill with the chroma for a perceptible desaturation takes it, but one: the white
+    ;; brand's light warning, whose hover lifted to 0.17 leaves its active no step below white
+    ;; (traced 2026-11-26).
+    (is (= #{["#ffffff" :light :warning]} (set (for [r ladder :when (>= (:C0 r) state-delta-e)] [(:who r) (:sch r) (:f r)])))
+        "a status fill with the chroma for it is desaturated, but the one named")
+    (is (= [] (take 6 (for [r ladder :when (< (Math/abs (:dL r)) state-delta-l)] [(:who r) (:sch r) (:f r) (format "ΔL %.3f" (:dL r))])))
+        "a hover the ladder serves is a lightness step")
+    ;; At one lightness and one hue, a desaturation's ΔE is the chroma it loses: held to 0.001
+    ;; (hex quantisation measured 0.0001), so a hover that turns its hue cannot pass.
+    (is (= [] (take 6 (for [r desat :when (> (Math/abs (- (:de r) (- (:C0 r) (:C1 r)))) 0.001)]
+                        [(:who r) (:sch r) (:f r) (format "ΔE %.4f, chroma lost %.4f" (:de r) (- (:C0 r) (:C1 r)))])))
+        "a desaturated hover keeps its fill's hue")
+    (is (= [] (take 6 (for [r desat :when (not (and (<= (Math/abs (:dL r)) 0.002) (>= (:de r) (if (>= (:C0 r) 0.12) 0.12 state-delta-e))))]
+                        [(:who r) (:sch r) (:f r) (format "C %.3f→%.3f ΔE %.4f" (:C0 r) (:C1 r) (:de r))])))
+        "a desaturated hover keeps its fill's lightness, 0.12 from it where the fill has that chroma")
+    (is (= [] (take 6 (for [r warm :when (not (and (>= (:de r) 0.17) (pos? (* (:away r) (:dL r)))))]
+                        [(:who r) (:sch r) (format "ΔE %.3f ΔL %.3f" (:de r) (:dL r))])))
+        "warning's hover moves away from its ink as well, 0.17 from its fill")
+    (is (= [] (take 6 (for [r (concat desat warm) :when (not (pos? (:further r)))] [(:who r) (:sch r) (:f r) (:further r)])))
+        "the active is further from the ink than the hover")))
 
 (deftest every-fill-state-keeps-its-ink
   ;; AAA for every fill, brand and status alike (user decision 2026-11-26: AAA for every
@@ -246,7 +297,8 @@
         "every status colour stays within its family's window")))
 
 (deftest every-status-colour-clears-the-primary-or-the-build-says-so
-  (let [tokens [:primary :primary-hover :primary-active]
+  ;; each status state against the primary at rest (user decision 2026-11-26)
+  (let [tokens [:primary]
         rows (for [[who t] (all-themes) [sch i] schemes]
                (let [measured (set (for [k (range 4) token tokens
                                          :let [f (status-families k)
@@ -290,7 +342,9 @@
   ;; turned by the rule as written here — toward the brand, by half the difference, the same
   ;; in both schemes — and its border and ink turn with it (within the 1.66 degrees the
   ;; boundary solve was measured to move them, held at 2). A family the search moved stays
-  ;; near its target: measured at most ΔE 0.101, held at 0.12 (declared, with a margin).
+  ;; near its target: measured at most ΔE 0.129 since the desaturated status states (0.101
+  ;; before them: a greyer hover needs more room from the primary's), held at 0.14 (declared,
+  ;; with a margin).
   (let [brand-of (fn [who] (if (map? who) (:primary who) who))
         rows (for [[who t] (all-themes) [sch i] schemes :let [rep (get-in (meta t) [:status sch])]
                    :when (#{:harmonized :moved} (:how rep)) k (range 4) :let [f (status-families k)]]
@@ -302,7 +356,7 @@
                            [part (Math/toDegrees (Math/abs (wrap (- (hue (get-in t [(keyword (str (name f) part)) i])) (hue (base part)) turn))))])}))
         held  (filter #(and (= :harmonized (:how %)) (not (:moved %))) rows)
         moved (filter :moved rows)]
-    (is (< 400 (count held)) (str "witness: harmonized families that held their target, " (count held)))
+    (is (< 350 (count held)) (str "witness: harmonized families that held their target, " (count held)))
     (is (some #(> (Math/abs (rule-turn (brand-of (:who %)) (.indexOf status-families (:f %)))) (Math/toRadians 8)) held)
         "witness: some turned beyond 8 degrees")
     (is (= [] (take 6 (for [r held :when (not= (:target r) (:got r))] (select-keys r [:who :sch :f :target :got]))))
@@ -312,7 +366,7 @@
     (is (= [] (take 6 (for [r rows :when (not= (:moved r) (not= (:target r) (:got r)))] (select-keys r [:who :sch :f :moved :target :got]))))
         "the engine calls a family moved exactly when it is not its target")
     (is (< 50 (count moved)) "witness: families the search moved")
-    (is (= [] (take 6 (for [r moved :let [d (o/delta-e (:target r) (:got r))] :when (> d 0.12)] [(:who r) (:sch r) (:f r) (format "%.3f" d)])))
+    (is (= [] (take 6 (for [r moved :let [d (o/delta-e (:target r) (:got r))] :when (> d 0.14)] [(:who r) (:sch r) (:f r) (format "%.3f" d)])))
         "a moved family stays near its target")))
 
 (deftest every-corpus-palette-keeps-its-status-colours-apart-under-every-vision

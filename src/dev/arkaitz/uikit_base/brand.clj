@@ -220,16 +220,62 @@
         (let [fill (c/rgb-at slot ch h)]
           {:fill fill :ink (status-ink h fill :lightest) :side :lightest}))))
 
+(def ^:private status-hover-step
+  "How far a status fill's hover stands from it (user decision 2026-11-26, from a live look
+  in the browser): a desaturation of 0.12 reads as clearly as the brand's lightness steps;
+  warning's amber reads a desaturation as a smaller change, so its hover is also moved away
+  from its ink, to 0.17."
+  {:success 0.12 :danger 0.12 :warning 0.17 :info 0.12})
+
+(defn- desaturated
+  "`fill` at its own lightness and hue with less chroma, the least that stands `step` from
+  it; nil when even its grey does not."
+  [fill step]
+  (let [[L a b] (c/srgb->oklab fill) ch (Math/sqrt (+ (* a a) (* b b)))]
+    (when (> ch 1e-6)
+      (let [hu [(/ a ch) (/ b ch)]]
+        (first (for [i (range 1 (inc (long (Math/ceil (/ ch 0.001)))))
+                     :let [x (c/rgb-at L (max 0.0 (- ch (* 0.001 i))) hu)]
+                     :when (>= (distance fill x) step)]
+                 x))))))
+
+(defn- stepped
+  "`from` moved in lightness toward `away` (1 lighter, -1 darker), its chroma and hue kept,
+  the least that stands `step` from every colour of `others`; nil when the range ends first."
+  [from away step others]
+  (let [[L a b] (c/srgb->oklab from) ch (Math/sqrt (+ (* a a) (* b b)))
+        hu (if (< ch 1e-6) [1.0 0.0] [(/ a ch) (/ b ch)])]
+    (first (for [i (range 1 501) :let [l (+ L (* away 0.002 i))] :while (<= 0.0 l 1.0)
+                 :let [x (c/rgb-at l ch hu)]
+                 :when (every? #(>= (distance % x) step) others)]
+             x))))
+
+(defn- desaturated-states
+  "A status fill's hover and active by our rule (user decision 2026-11-26): the hover is the
+  fill desaturated at its own lightness, `status-hover-step` from it (or a perceptible step,
+  where it has no more chroma), and warning's is then moved away from its ink to its step;
+  the active is a lightness step further from the ink, perceptible from both. Each reads
+  `extreme` at the status target. Nil when the fill has too little chroma, its active no
+  room before the end of the range, or a state would lose the ink: the lightness ladder
+  serves those instead. `away` is 1 when the ink is darker than the fill, -1 when lighter."
+  [fill family away extreme]
+  (let [step (status-hover-step family)]
+    (when-let [d (or (desaturated fill (min step 0.12)) (desaturated fill state-delta-e))]
+      (let [hover  (if (> step 0.12) (stepped d away step [fill]) d)
+            active (when hover (stepped hover away state-delta-e [hover fill]))]
+        (when (and hover active (every? #(>= (c/contrast % extreme) status-target) [hover active]))
+          {:hover hover :active active})))))
+
 (defn- with-states
   "A status fill's hover and active, and the ink all three are read in. Improved from
-  basaku (user decision 2026-11-26): basaku's ink just clears the target on the fill at
-  rest, which leaves a perceptible state no room, so the states are solved under the
-  strongest ink of that polarity, and the ink is then basaku's own choice made against the
-  state it reads worst on."
-  [h fill ink side sign]
+  basaku (user decisions 2026-11-26): the states are `desaturated-states`, or for a fill
+  with too little chroma the lightness ladder's, solved under the strongest ink of the
+  polarity; the ink is then basaku's own choice made against the state it reads worst on."
+  [h fill ink side sign family]
   (let [dark?   (< (double (first (c/srgb->oklab ink))) (double (first (c/srgb->oklab fill))))
         extreme (c/tone-for-contrast h 0.06 fill status-target (if dark? :darkest :lightest) 0.5)
-        {:keys [hover active]} (state-solve fill extreme sign status-target)
+        {:keys [hover active]} (or (desaturated-states fill family (if dark? 1.0 -1.0) extreme)
+                                   (state-solve fill extreme sign status-target))
         worst   (apply min-key #(c/contrast % extreme) [fill hover active])]
     {:fill fill :hover hover :active active :ink (c/tone-for-contrast h 0.06 worst status-target side 0.5)}))
 
@@ -238,7 +284,7 @@
         place (fn [scheme slots sign]
                 (let [[_ h ch] (lab-hue-chroma (seed scheme))
                       {:keys [fill ink side]} (place-at-slot h ch (slots index))]
-                  (with-states h fill ink side sign)))
+                  (with-states h fill ink side sign (status-names index))))
         light (place :light slots-l -1.0)
         dark  (place :dark slots-d 1.0)
         both  (fn [k] {:light (k light) :dark (k dark)})]
@@ -299,7 +345,9 @@
 
 ;; ── Status harmonized with the brand (user decision 2026-11-26) ──────────
 ;; Our own rule, not a look to match: deterministic from the primary, at AAA. Each family is
-;; turned toward the primary's hue, kept clear of the primary's three states and apart from
+;; turned toward the primary's hue, each of its states kept clear of the primary at rest
+;; (user decision 2026-11-26: a status button must never look like the primary one beside it,
+;; whatever state it is in; two passing states of different buttons never meet), apart from
 ;; the other families under every vision; where that cannot hold, the family keeps basaku's
 ;; colour and the build says so.
 
@@ -367,12 +415,12 @@
 (defn- status-family-at
   "A status family on `fill`: an ink at the status target on either side, as `place-at-slot`
   takes it, and the states `with-states` solves; nil when the fill has neither."
-  [fill sign]
+  [fill sign family]
   (let [[_ h _] (lab-hue-chroma fill)]
     (first (for [side [:lightest :darkest]
                  :let [ink (c/tone-for-contrast h 0.06 fill status-target side 0.5)]
                  :when (>= (c/contrast fill ink) status-target)
-                 :let [w (try (with-states h fill ink side sign)
+                 :let [w (try (with-states h fill ink side sign family)
                               (catch clojure.lang.ExceptionInfo _ nil))]
                  :when w]
              w))))
@@ -428,7 +476,7 @@
   moves the first family breaking one to its nearest candidate that holds them, the others
   fixed, for at most `status-rounds` rounds; nil when none does."
   [targets today avoid scheme sign]
-  (let [init (mapv #(status-family-at % sign) targets)]
+  (let [init (vec (map-indexed #(status-family-at %2 sign (status-names %1)) targets))]
     (when (every? some? init)
       (let [bad? (fn [fams k] (not (and (in-window? (fams k) k scheme (today k))
                                         (clear-of? (fams k) avoid) (apart? fams k))))]
@@ -444,7 +492,7 @@
                                                   :let [bare {:fill rgb :hover rgb :active rgb}]
                                                   :when (and (in-window? bare k scheme (today k))
                                                              (clear-of? bare avoid) (apart? (assoc fams k bare) k))
-                                                  :let [w (status-family-at rgb sign)] :when w
+                                                  :let [w (status-family-at rgb sign (status-names k))] :when w
                                                   :when (not (bad? (assoc fams k w) k))]
                                               w))]
                           (recur (assoc fams k w) (inc round))))))))))
@@ -454,7 +502,7 @@
   scheme: `:harmonized` (turned toward the brand), `:moved` (kept near basaku's colours,
   moved the least to clear the primary), or `:kept` (basaku's, with the primary tokens a
   family stands too near and how far), and in `:moved` the families the search moved off
-  their target. `primary` is the primary's `{:base :hover :active}`
+  their target. `primary` is the primary's fill at rest
   by scheme. Solved once per primary."
   (memoize
    (fn [brand-rgb primary]
@@ -463,7 +511,7 @@
            today (status-of status-seeds)
            turns (mapv #(pull b-angle b-chroma %) (range (count status-seeds)))
            solve (fn [scheme sign]
-                   (let [avoid (mapv #(as-shipped (get-in primary [% scheme])) [:base :hover :active])
+                   (let [avoid [(as-shipped (primary scheme))]
                          now   (mapv (fn [f] {:fill (get-in f [:base scheme]) :hover (get-in f [:hover scheme])
                                               :active (get-in f [:active scheme]) :ink (get-in f [:on scheme])})
                                      today)
@@ -474,7 +522,7 @@
                            moved {:fams (:fams moved) :how (if (empty? (:moved moved)) :kept :moved) :moved (:moved moved)}
                            :else {:fams now :how :kept
                                   :clashes (vec (for [k (range (count now)) :when (not (clear-of? (now k) avoid))
-                                                      [token t] (map vector [:primary :primary-hover :primary-active] avoid)
+                                                      [token t] (map vector [:primary] avoid)
                                                       :let [d (apply min (map #(distance (as-shipped (% (now k))) t) [:fill :hover :active]))]
                                                       :when (< d state-delta-e)]
                                                   [(status-names k) token d]))})))
@@ -671,7 +719,7 @@
 
         tert-h (c/rotate hp -0.8660254037844387 0.5)
         p   (track hp cp lab-l true)
-        harmony    (status-for seed (select-keys p [:base :hover :active]))
+        harmony    (status-for seed (:base p))
         st         (:families harmony)
         ;; a family's borders and inks turn as its fill did (by nothing, for an unturned one)
         st-seeds   (mapv (fn [seed now fam]
