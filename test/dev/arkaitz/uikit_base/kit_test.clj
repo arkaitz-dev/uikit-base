@@ -4,7 +4,8 @@
   readable — an audited pair of basaku's, and 4.5 by a WCAG written in this test, in each
   of the nineteen palettes, light and dark — and every control's edge visible. Then the
   plugin, through a real web-base handler: linked in order, served byte for byte."
-  (:require [clojure.edn :as edn]
+  (:require [dev.arkaitz.uikit-base.oracle :as o]
+            [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
@@ -168,13 +169,6 @@
   solid var(--ui-focus-ring)` reads two)."
   [v]
   (some #(palette (keyword (second %))) (re-seq #"var\(--ui-([a-z-]+)\)" (str v))))
-
-(defn- wcag [a b]
-  (let [hex (fn [s] (mapv #(Long/parseLong (subs s % (+ % 2)) 16) [1 3 5]))
-        lin (fn [ch] (let [x (/ ch 255.0)] (if (<= x 0.03928) (/ x 12.92) (Math/pow (/ (+ x 0.055) 1.055) 2.4))))
-        lum (fn [s] (let [[r g b] (hex s)] (+ (* 0.2126 (lin r)) (* 0.7152 (lin g)) (* 0.0722 (lin b)))))
-        la (lum a) lb (lum b)]
-    (/ (+ (max la lb) 0.05) (+ (min la lb) 0.05))))
 
 (deftest every-rule-sits-in-a-sub-layer-the-kit-names
   ;; A rule directly in `uikit` would beat base, components and utilities alike, so a
@@ -498,14 +492,14 @@
     (is (= #{".ui-btn--primary:hover" ".ui-btn--primary" ".ui-btn:hover" ".ui-btn"} (set (selectors-implied ".ui-btn--primary:hover")))
         "witness: a variant's hover is also the base's hover")
     (is (= 221 (count pairs)) (str "witness: every painted pair found — the kit's 175 (0.5.0's 80; K9's six outlines in three states, the link button in three, the pressed one and the pressed one hovered, the close button in two; K10's floating label on three canvases and the input group's text; K12's stripe, hovered row, current page, current pill, the list group, its link on three canvases, hovered and current; K13's card nav on its own ground, the figure's caption and the collapse's summary on three canvases each, the accordion and its open summary; K16's dialog; K17's menu and popover, the menu's link on three canvases and hovered, the tooltip; K18's toast; K19's scrollspy link on three canvases; N1's bar, its brand and its panel, its link on three canvases and hovered; then a host's own link in the items on three canvases and hovered, and a dropdown's toggle drawn as a link and hovered; then the rail design's 24 navbar pairs in place of those 13: the bar, its brand and its panel, the quiet ink of a link and of a dropdown's toggle on the bar, both hovered and focused on the hover ground, a link current as page, true or location, and inline both hovered and focused on the bar's ground at each of three breakpoints; then the hover ground's net -12: those 12 inline ones gone, as inline the item keeps the panel's hover ground, and the three current ones on the hover ground instead of the bar's; N2's responsive offcanvas drawn in the page at three breakpoints, the page's ink on its ground, 3; N2's dropdown header in muted ink on the three canvases, 3, and its disabled item, at rest and hovered, on the audited disabled pair, 2; N3's plaintext ink on the three canvases, since it paints no ground of its own, 3; N3's refused check, its label's and a radio choice's danger ink on the three canvases, 6; N3's client message in danger ink on the three canvases, 3; N3's file button, the kit's plain button at rest, hovered and disabled, 3), then the utilities' 46: seven fills, five link and eight text inks on three canvases each — a count measured once: " (count pairs)))
-    (is (= 21.0 (wcag "#000000" "#ffffff")) "witness: the test's WCAG")
+    (is (= 21.0 (o/contrast "#000000" "#ffffff")) "witness: the test's WCAG")
     (doseq [[s bg fg :as p] pairs]
       (testing s
         (if (disabled? p)
           (is (= :below-aa (audited [bg fg])) "disabled is the audited below-AA pair")
           (is (#{:aa :aaa} (audited [bg fg])) (str [bg fg] " is a pair basaku audits for text")))
         (doseq [[seed tokens] goldens [scheme i] [[:light 0] [:dark 1]]
-                :let [r (wcag (get-in tokens [bg i]) (get-in tokens [fg i]))]]
+                :let [r (o/contrast (get-in tokens [bg i]) (get-in tokens [fg i]))]]
           (if (disabled? p)
             (is (< r 4.5) (str seed " " scheme " " r))
             (is (>= r 4.5) (str seed " " scheme " " [bg fg] " " r))))))))
@@ -602,7 +596,7 @@
       (testing (str s " " t " on " bg)
         (is ((if (mark? s) #{:ui :aa :aaa} #{:ui}) (audited [bg t])) "an audited non-text pair, or a text pair for a mark")
         (doseq [[seed tokens] goldens [scheme i] [[:light 0] [:dark 1]]]
-          (is (>= (wcag (get-in tokens [bg i]) (get-in tokens [t i])) 3.0) (str seed " " scheme)))))))
+          (is (>= (o/contrast (get-in tokens [bg i]) (get-in tokens [t i])) 3.0) (str seed " " scheme)))))))
 
 (deftest nothing-is-pinned-to-a-physical-side
   ;; A page in a right-to-left language mirrors every inline start and end; a left or a
@@ -773,7 +767,7 @@
         (is (and t m) (str "witness: both resolve to a palette token " [t m]))
         (is (#{:ui :aa :aaa} (audited [t m])) (str [t m] " is an audited pair"))
         (doseq [[seed tokens] goldens [scheme i] [[:light 0] [:dark 1]]]
-          (is (>= (wcag (get-in tokens [t i]) (get-in tokens [m i])) 3.0) (str seed " " scheme)))))))
+          (is (>= (o/contrast (get-in tokens [t i]) (get-in tokens [m i])) 3.0) (str seed " " scheme)))))))
 
 (deftest screen-reader-text-is-hidden-from-the-eye-and-not-from-the-reader
   (let [d (some (fn [[sels decls]] (when (= [".ui-sr-only"] sels) decls)) (leaf-rules))]
@@ -993,7 +987,7 @@
     (is (= 220 (count palettes)) "witness: the nineteen seeds and the 201 option cases")
     (is (= [] (remove #(#{:aa :aaa} (audited %)) pairs)) "each an audited text pair")
     (is (= [] (for [[bg fg] pairs t palettes [scheme i] [[:light 0] [:dark 1]]
-                    :let [r (wcag (get-in t [bg i]) (get-in t [fg i]))] :when (< r 4.5)]
+                    :let [r (o/contrast (get-in t [bg i]) (get-in t [fg i]))] :when (< r 4.5)]
                 [bg fg scheme r]))
         "and each reads at 4.5 in every palette, light and dark")))
 
@@ -1010,7 +1004,7 @@
     (is (= #{:background :surface :surface-alt} (set grounds)) "witness: the backgrounds")
     (is (= [] (for [b borders g grounds :when (not= :ui (audited [g b]))] [g b])) "each an audited edge pair")
     (is (= [] (for [b borders g grounds t palettes [scheme i] [[:light 0] [:dark 1]]
-                    :let [r (wcag (get-in t [g i]) (get-in t [b i]))] :when (< r 3.0)] [g b scheme r]))
+                    :let [r (o/contrast (get-in t [g i]) (get-in t [b i]))] :when (< r 3.0)] [g b scheme r]))
         "and each at 3:1 in every palette, light and dark")))
 
 (def ^:private req
@@ -1356,8 +1350,8 @@
         quiet  (token nav-link) current (token (str nav-link "[aria-current=\"page\"]"))
         ground :surface
         losers (for [[seed tokens] goldens [scheme i] [[:light 0] [:dark 1]]
-                     :let [q (wcag (get-in tokens [ground i]) (get-in tokens [quiet i]))
-                           c (wcag (get-in tokens [ground i]) (get-in tokens [current i]))]
+                     :let [q (o/contrast (get-in tokens [ground i]) (get-in tokens [quiet i]))
+                           c (o/contrast (get-in tokens [ground i]) (get-in tokens [current i]))]
                      :when (not (< q c))] [seed scheme q c])]
     (is (= [:text-muted :on-surface] [quiet current]) "witness: the quiet and current inks, read through the cascade")
     (is (< 10 (count goldens)) "witness: the golden seeds were read")
@@ -1447,7 +1441,7 @@
                     rail   (token rules (str cur "::after") (if bp ["border-block-end-color" "border-block-end"] ["border-inline-start"]))
                     ;; DELIBERATE: no ratio for a missing token; the assertion below names it.
                     losers (for [[seed tokens] goldens [scheme i] [[:light 0] [:dark 1]] :when (and ground rail)
-                                 :let [r (wcag (get-in tokens [ground i]) (get-in tokens [rail i]))] :when (< r 3.0)] [seed scheme r])]]
+                                 :let [r (o/contrast (get-in tokens [ground i]) (get-in tokens [rail i]))] :when (< r 3.0)] [seed scheme r])]]
         (is (= [:surface-hover :primary-border "1"] [ground rail (cascaded rules (str cur "::after") ["opacity"])])
             (str v ": on the hover ground, its rail shown in primary, " where))
         (is (= :ui (audited [ground rail])) (str [ground rail] " is a pair basaku audits as an edge, " where))
@@ -1463,7 +1457,7 @@
                                    (cascaded rules (str link ":focus-visible") ["outline" "outline-color" "outline-style" "outline-width"])]
                                   [more (token rules (str more ":focus-visible") ["outline-color" "outline"]) nil]]
               :let [losers (for [[seed tokens] goldens [scheme i] [[:light 0] [:dark 1]] :when ring
-                                 :let [r (wcag (get-in tokens [:surface-hover i]) (get-in tokens [ring i]))] :when (< r 3.0)] [seed scheme r])]]
+                                 :let [r (o/contrast (get-in tokens [:surface-hover i]) (get-in tokens [ring i]))] :when (< r 3.0)] [seed scheme r])]]
         (is (= [:focus-ring nil] [ring lineage])
             (str "a focused item's ring is the kit's, and " sel " does not redraw it, " where))
         (is (= [] losers) (str "the ring reads at 3:1 on the hover ground a focused item lies on, in every seed, light and dark, " where)))

@@ -2,7 +2,8 @@
   "The audit as basaku defines it: its pairs are basaku's own list, printed by basaku; each
   rule holds at its threshold and refuses one grey step beyond, by a WCAG written again in
   this test; and a tampered palette is named pair, scheme and rule."
-  (:require [clojure.edn :as edn]
+  (:require [dev.arkaitz.uikit-base.oracle :as o]
+            [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]
             [dev.arkaitz.uikit-base.audit :as audit]
@@ -10,13 +11,6 @@
 
 (def ^:private basaku-pairs (:pairs (edn/read-string (slurp (io/file "test/resources/basaku-audit-pairs.edn")))))
 (def ^:private goldens (:seeds (edn/read-string (slurp (io/file "test/resources/basaku-goldens.edn")))))
-
-(defn- wcag [a b]
-  (let [hex (fn [s] (mapv #(Long/parseLong (subs s % (+ % 2)) 16) [1 3 5]))
-        lin (fn [ch] (let [x (/ ch 255.0)] (if (<= x 0.03928) (/ x 12.92) (Math/pow (/ (+ x 0.055) 1.055) 2.4))))
-        lum (fn [s] (let [[r g b] (hex s)] (+ (* 0.2126 (lin r)) (* 0.7152 (lin g)) (* 0.0722 (lin b)))))
-        la (lum a) lb (lum b)]
-    (/ (+ (max la lb) 0.05) (+ (min la lb) 0.05))))
 
 (deftest the-audited-pairs-are-basakus-own-145
   (is (= 145 (count basaku-pairs)) "witness: basaku printed 145 pairs")
@@ -44,9 +38,9 @@
       (testing (name rule)
         (let [at   #(-> base (assoc-in [bg 0] bg-hex) (assoc-in [fg 0] %))
               hits (fn [tokens] (set (for [f (audit/failures tokens) :when (and (= (:pair f) [bg fg]) (= :light (:scheme f)))] (:rule f))))]
-          (is (> (wcag bg-hex pass) (wcag bg-hex fail)) "witness: the passing grey contrasts more")
-          (is (= #{} (hits (at pass))) (str pass " at " (wcag bg-hex pass) " holds"))
-          (is (= #{rule} (hits (at fail))) (str fail " at " (wcag bg-hex fail) " is refused")))))
+          (is (> (o/contrast bg-hex pass) (o/contrast bg-hex fail)) "witness: the passing grey contrasts more")
+          (is (= #{} (hits (at pass))) (str pass " at " (o/contrast bg-hex pass) " holds"))
+          (is (= #{rule} (hits (at fail))) (str fail " at " (o/contrast bg-hex fail) " is refused")))))
     (testing "the band's ceiling and the below-AA pair"
       (let [hit (fn [tokens pair] (set (for [f (audit/failures tokens) :when (and (= (:pair f) pair) (= :light (:scheme f)))] (:rule f))))]
         (is (= #{:muted-band} (hit (-> base (assoc-in [:background 0] "#ffffff") (assoc-in [:text-muted-subtle 0] "#767676"))

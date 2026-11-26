@@ -4,18 +4,11 @@
   principles. The goldens against basaku itself are brand_test's; these hold the pieces
   apart, so a red names the piece. Every literal was measured once by an independent
   computation (Python, the published formulas) and typed here."
-  (:require [clojure.test :refer [deftest is testing]]
+  (:require [dev.arkaitz.uikit-base.oracle :as o]
+            [clojure.test :refer [deftest is testing]]
             [dev.arkaitz.uikit-base.color :as c]))
 
 ;; --- local oracles, never the code under test ------------------------------------------
-
-(defn- wcag
-  "The published WCAG 2 contrast ratio, written here a second time."
-  [a b]
-  (let [lin (fn [ch] (let [x (/ ch 255.0)] (if (<= x 0.03928) (/ x 12.92) (Math/pow (/ (+ x 0.055) 1.055) 2.4))))
-        lum (fn [[r g b]] (+ (* 0.2126 (lin r)) (* 0.7152 (lin g)) (* 0.0722 (lin b))))
-        la (lum a) lb (lum b)]
-    (/ (+ (max la lb) 0.05) (+ (min la lb) 0.05))))
 
 (defn- ladder-grey
   "The sRGB grey of OKLab lightness `i/256`: a grey's OKLab L is the cube root of its
@@ -44,7 +37,7 @@
   (is (close? 1e-9 [5.168555560 3.677901154]
               [(c/contrast white [37 99 235]) (c/contrast white [59 130 246])])
       "#2563eb and #3b82f6 on white, as basaku's default theme annotates them (5.17, 3.68)")
-  (is (close? 1e-12 [(wcag white [37 99 235])] [(c/contrast white [37 99 235])])
+  (is (close? 1e-12 [(o/contrast white [37 99 235])] [(c/contrast white [37 99 235])])
       "and as the formula written a second time in this test answers"))
 
 ;; --- OKLab ----------------------------------------------------------------------------
@@ -86,7 +79,7 @@
   (let [pick #(c/tone-for-contrast grey-hue 0.0 white 4.5 % 0.3)]
     (is (= [black [118 118 118] [46 46 46]] [(pick :darkest) (pick :lightest) (pick :nearest)])
         "darkest, the lightest passing grey (#767676), the passing grey nearest L 0.3 (#2e2e2e)")
-    (is (and (>= (wcag white [118 118 118]) 4.5) (< (wcag white [119 119 119]) 4.5))
+    (is (and (>= (o/contrast white [118 118 118]) 4.5) (< (o/contrast white [119 119 119]) 4.5))
         "witness: #767676 passes 4.5 on white and the next grey up does not"))
   (is (= [99 99 99] (c/tone-for-contrast grey-hue 0.0 white 1.0 :nearest (+ 0.5 (/ 1.0 512))))
       "a tie between two samples keeps the first found")
@@ -100,8 +93,8 @@
 (deftest tone-in-band-lands-inside-a-one-tone-band
   (is (= [76 76 76] (c/tone-in-band grey-hue 0.0 white [153 153 153] 3.0 8.7))
       "the one grey with ≤ 8.7 against white and ≥ 3.0 against #999999")
-  (is (and (<= (wcag white [76 76 76]) 8.7) (>= (wcag [153 153 153] [76 76 76]) 3.0)
-           (> (wcag white [75 75 75]) 8.7) (< (wcag [153 153 153] [77 77 77]) 3.0))
+  (is (and (<= (o/contrast white [76 76 76]) 8.7) (>= (o/contrast [153 153 153] [76 76 76]) 3.0)
+           (> (o/contrast white [75 75 75]) 8.7) (< (o/contrast [153 153 153] [77 77 77]) 3.0))
       "witness: its neighbours each break one bound"))
 
 (deftest best-polarity-answers-whichever-contrasts-more
