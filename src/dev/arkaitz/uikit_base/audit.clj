@@ -23,9 +23,9 @@
                (for [bg [:background :surface :surface-alt] fg [:text-muted :link]] [bg fg]))))
 
 (def ^:private added
-  "Pairs basaku never audits, which the kit paints: a link inside a hovered table row keeps
-  its own ink on the row's ground (user decision 2026-11-26)."
-  [[:surface-hover :link :aaa]])
+  "Pairs basaku never audits, which the kit paints: a link or muted text inside a hovered
+  table row keeps its own ink on the row's ground (user decision 2026-11-26)."
+  [[:surface-hover :link :aaa] [:surface-hover :text-muted :aaa]])
 
 (def pairs
   "`[background foreground rule]`, every pair of default_pairs (wcag_audit.zig:57-144),

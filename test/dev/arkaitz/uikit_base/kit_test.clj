@@ -615,6 +615,14 @@
     (doseq [f [both]]
       (is (not (re-find #"--ui-link-inverse" f)) "nothing paints the inverse link: the day something does, it is decided"))))
 
+(deftest muted-text-on-every-content-ground-is-held-at-aaa-by-the-audit
+  ;; Muted text, like the link, keeps its own ink inside a content ground the kit paints;
+  ;; the grounds themselves are held named by the link's test above.
+  (is (= #{:surface-hover} (set (vals content-grounds))) "witness: the content grounds beyond the canvases")
+  (doseq [g (vals content-grounds)]
+    (is (= #{:aaa} (set (for [[bg fg rule] audit/pairs :when (= [g :text-muted] [bg fg])] rule)))
+        (str [g :text-muted] " is held at AAA by the audit"))))
+
 (def ^:private undecorated-link-controls
   "The link-coloured rules that take the underline off: navigation controls, each a block of
   its own, never a word inside running text, where WCAG F73 asks a link for a cue beyond

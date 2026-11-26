@@ -344,11 +344,45 @@
 
 (defn- ground-for-aaa
   "The dark hover ground, lowered from basaku's lightness in steps of 0.005 until the dark
-  body text `ref` reads it at 7:1, never below the surface it is the hover of."
+  body text `ref` reads it at 7:1, never below the surface it is the hover of; nil when no
+  such ground exists."
   [l floor-l cc h ref]
-  (or (first (for [i (range 0 200) :let [x (- (double l) (* 0.005 i))] :while (>= x (double floor-l))
-                   :let [t (c/rgb-at x cc h)] :when (>= (c/contrast ref t) aaa)] t))
-      (throw (ex-info "uikit-base: no dark hover ground reads body text at 7:1 above its surface" {:l l}))))
+  (first (for [i (range 0 200) :let [x (- (double l) (* 0.005 i))] :while (>= x (double floor-l))
+               :let [t (c/rgb-at x cc h)] :when (>= (c/contrast ref t) aaa)] t)))
+
+(def ^:private muted-step-dark
+  "The least distance dark muted text stands from dark body text: CSS Color 4's ΔE_OK
+  just-noticeable difference (user decision 2026-11-26: a smaller muted→body step in dark)."
+  0.02)
+
+(defn- dark-canvas-at
+  "The dark canvases and muted text with every canvas lowered by `k` from basaku's lightness,
+  when they hold the ladder — muted text reads 7:1 on the lightest of background, surface,
+  surface-alt and the hover ground, and stands `muted-step-dark` below body text
+  `body-ref` — else nil. The hover ground keeps its place above the surface, lowered only
+  where body text needs it."
+  [k cc h body-ref]
+  (let [k  (double k)
+        bg (c/rgb-at (- bg-l-dark k) cc h)
+        su (c/rgb-at (- su-l-dark k) cc h)
+        sa (c/rgb-at (- sa-l-dark k) (* cc 1.05) h)
+        sh (ground-for-aaa (- sh-l-dark k) (- su-l-dark k) (* cc 1.05) h body-ref)]
+    (when sh
+      (let [worst (max-key c/luminance bg su sa sh)
+            tm    (c/tone-for-contrast h 0.035 worst aaa :darkest 0.74)]
+        (when (and (>= (c/contrast tm worst) aaa)
+                   (< (c/luminance tm) (c/luminance body-ref))
+                   (>= (distance tm body-ref) muted-step-dark))
+          {:k k :su-l (- su-l-dark k) :bg bg :su su :sa sa :sh sh :tm tm})))))
+
+(defn- dark-canvas
+  "The dark canvas, improved from basaku (user decision 2026-11-26: AAA for muted text on
+  every ground the kit paints it on or under, the dark canvas darkened for it): the least
+  lowering, from the presence's dip `dd` in steps of 0.005, at which `dark-canvas-at` holds
+  the ladder."
+  [dd cc h body-ref]
+  (or (some #(dark-canvas-at (+ (double dd) (* 0.005 %)) cc h body-ref) (range 0 61))
+      (throw (ex-info "uikit-base: no dark canvas holds muted text at 7:1 a step below body text" {:hue h}))))
 
 (defn- stronger
   "A tone of `h` and `chroma` a perceptible step (`state-delta-e`) from `tone` in lightness
@@ -378,22 +412,23 @@
         cc-l     (min cp (* (* cap-light mult) (:cmult pres)))
         cc-d     (min cp (* (* cap-dark mult) (:cmult pres)))
         dl (:dip-l pres) dd (:dip-d pres)
-        bg       (v (c/rgb-at (- bg-l-light dl) cc-l hp) (c/rgb-at (- bg-l-dark dd) cc-d hp))
-        surface  (v (c/rgb-at (- su-l-light dl) (* cc-l 1.05) hp) (c/rgb-at (- su-l-dark dd) cc-d hp))
-        surf-alt (v (c/rgb-at (- sa-l-light dl) (* cc-l 1.10) hp) (c/rgb-at (- sa-l-dark dd) (* cc-d 1.05) hp))
         ;; Dark text from the top of the range down (user decision 2026-11-26): emphasis at
-        ;; the top, body text a perceptible step below it; the grounds body text is painted
-        ;; on are fitted to it.
+        ;; the top, body text a perceptible step below it, muted text below that; the dark
+        ;; canvases are fitted to them.
         emph-d   (c/rgb-at 1.0 0.03 hp)
         body-ref (stronger emph-d hp 0.015 -1.0)
-        surf-hov (v (c/rgb-at (- sh-l-light dl) (* cc-l 1.15) hp)
-                    (ground-for-aaa (- sh-l-dark dd) (- su-l-dark dd) (* cc-d 1.05) hp body-ref))
+        dark     (dark-canvas dd cc-d hp body-ref)
+        su-l-d   (:su-l dark)
+        bg       (v (c/rgb-at (- bg-l-light dl) cc-l hp) (:bg dark))
+        surface  (v (c/rgb-at (- su-l-light dl) (* cc-l 1.05) hp) (:su dark))
+        surf-alt (v (c/rgb-at (- sa-l-light dl) (* cc-l 1.10) hp) (:sa dark))
+        surf-hov (v (c/rgb-at (- sh-l-light dl) (* cc-l 1.15) hp) (:sh dark))
         bg-l (:light bg) bg-d (:dark bg) su-d (:dark surface)
         sa-l (:light surf-alt) sh-l (:light surf-hov) su-light (:light surface)
-        {:keys [low mid high]} (tiers-for-aaa tonal (- su-l-dark dd) cc-d hp body-ref)
-        tier-low-d  (c/rgb-at (+ (- su-l-dark dd) low) cc-d hp)
-        tier-mid-d  (c/rgb-at (+ (- su-l-dark dd) mid) cc-d hp)
-        tier-high-d (c/rgb-at (+ (- su-l-dark dd) high) cc-d hp)
+        {:keys [low mid high]} (tiers-for-aaa tonal su-l-d cc-d hp body-ref)
+        tier-low-d  (c/rgb-at (+ su-l-d low) cc-d hp)
+        tier-mid-d  (c/rgb-at (+ su-l-d mid) cc-d hp)
+        tier-high-d (c/rgb-at (+ su-l-d high) cc-d hp)
         surfaces-l [bg-l su-light sa-l sh-l]
         surfaces-d [bg-d su-d (:dark surf-alt) (:dark surf-hov) tier-low-d tier-mid-d tier-high-d]
         st         @status
@@ -402,12 +437,12 @@
 
         ;; The muted ladder, improved from basaku (user decision 2026-11-26: AAA for every
         ;; text the kit paints, muted included). Muted text reads 7:1 on the grounds the kit
-        ;; paints it on — background, surface, surface-alt — at its weakest; body text is
+        ;; paints it on or under it — background, surface, surface-alt and a hovered table
+        ;; row's surface-hover — at its weakest; body text is
         ;; a perceptible step stronger, and never below its own AAA; emphasis
         ;; (text-muted-strong) a step stronger still: basaku's 4.8 < 5.5 < 7.2, kept in
         ;; order. In the dark scheme the ladder is built from the top (emph-d, body-ref).
-        tm    (v (c/tone-for-contrast hp 0.045 sa-l aaa :lightest 0.40)
-                 (c/tone-for-contrast hp 0.035 (max-key c/luminance bg-d su-d (:dark surf-alt)) aaa :darkest 0.74))
+        tm    (v (c/tone-for-contrast hp 0.045 (min-key c/luminance sa-l sh-l) aaa :lightest 0.40) (:tm dark))
         on-canvas (v (darker (stronger (:light tm) hp 0.03 -1.0) (c/tone-for-contrast hp 0.03 sh-l aaa :lightest 0.22))
                      body-ref)
         tms   (v (stronger (:light on-canvas) hp 0.04 -1.0) emph-d)

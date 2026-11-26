@@ -109,6 +109,16 @@
    :reason "shrunk in proportion with the highest dark tier, so the tiers keep their order (user decision 2026-11-26)"}
  [:surface-mid :dark] {:decision :aaa :covered-by [:dark-tiers]
    :reason "shrunk in proportion with the highest dark tier, so the tiers keep their order (user decision 2026-11-26)"}
+ [:background :dark] {:decision :aaa :covered-by [:text-ladder :audited]
+   :reason "the dark canvas lowered together, in steps of 0.005, the least that lets muted text read 7:1 on it and on the hover ground while standing a just-noticeable step below body text (user decision 2026-11-26: darken the dark canvas)"}
+ [:surface :dark] {:decision :aaa :covered-by [:text-ladder :audited]
+   :reason "the dark canvas lowered together, in steps of 0.005, the least that lets muted text read 7:1 on it and on the hover ground while standing a just-noticeable step below body text (user decision 2026-11-26: darken the dark canvas)"}
+ [:surface-alt :dark] {:decision :aaa :covered-by [:text-ladder :audited]
+   :reason "the dark canvas lowered together, in steps of 0.005, the least that lets muted text read 7:1 on it and on the hover ground while standing a just-noticeable step below body text (user decision 2026-11-26: darken the dark canvas)"}
+ [:border-strong :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved against the dark surface, lowered for AAA muted text"}
+ [:text-muted-subtle :dark] {:decision :consequence :covered-by [:audited]
+   :reason "solved in its band against the dark background and surface, lowered for AAA muted text"}
  [:surface-hover :dark] {:decision :aaa :covered-by [:audited]
    :reason "lowered until dark body text, a step under the top of the range, reads it at 7:1 (user decision 2026-11-26)"}}
  :raised-to-aaa
@@ -127,4 +137,5 @@
  [:surface :link] "the link at AAA on the grounds the kit paints it on (user decision 2026-11-26)"
  [:surface-alt :link] "the link at AAA on the grounds the kit paints it on (user decision 2026-11-26)"}
  :added-pairs
- { [:surface-hover :link :aaa] "a link inside a hovered table row: the kit paints the row's ground under the link's own ink, a pair basaku never audits (measured 4.36 light, 3.96 dark at its AA; user decision 2026-11-26)"}}
+ { [:surface-hover :link :aaa] "a link inside a hovered table row: the kit paints the row's ground under the link's own ink, a pair basaku never audits (measured 4.36 light, 3.96 dark at its AA; user decision 2026-11-26)"
+ [:surface-hover :text-muted :aaa] "muted text inside a hovered table row: the kit paints the row's ground under muted text's own ink, a pair basaku never audits (measured 6.53 light, 5.92 dark after the C6 ladder; user decision 2026-11-26)"}}
