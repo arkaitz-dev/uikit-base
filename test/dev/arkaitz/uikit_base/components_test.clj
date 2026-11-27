@@ -1592,6 +1592,36 @@
   (doseq [t [0 -1 1.5 "5000" 5000N]]
     (is (= ["uikit-base: a toast's :timeout-ms is a whole number of milliseconds above zero" {:timeout-ms t}] (refusal #(ui/toast {} {:timeout-ms t} "x"))) (pr-str t))))
 
+(deftest toasts-stand-where-placement-says-and-placement-is-never-an-attribute
+  ;; Literal classes, not built from the keyword the way the source builds them, so a shared
+  ;; misspelling cannot agree with itself.
+  (let [placed {:top-start "ui-toasts ui-toasts--top-start" :top-center "ui-toasts ui-toasts--top-center" :top-end "ui-toasts ui-toasts--top-end"
+                :middle-start "ui-toasts ui-toasts--middle-start" :middle-center "ui-toasts ui-toasts--middle-center" :middle-end "ui-toasts ui-toasts--middle-end"
+                :bottom-start "ui-toasts ui-toasts--bottom-start" :bottom-center "ui-toasts ui-toasts--bottom-center" :bottom-end "ui-toasts"}]
+    (doseq [[p class] placed]
+      (is (= (str "<div aria-live=\"polite\" class=\"" class "\"></div>") (html (ui/toasts {:placement p}))) (pr-str p))))
+  (doseq [attrs [{} {:placement nil}]]
+    (is (= "<div aria-live=\"polite\" class=\"ui-toasts\"></div>" (html (ui/toasts attrs))) (str "the default is the block end and the inline end " (pr-str attrs))))
+  (is (= "<div aria-live=\"polite\" class=\"ui-toasts ui-toasts--top-start x\" id=\"r\"></div>"
+         (html (ui/toasts {:placement :top-start :class "x" :id "r" :aria-live "off"})))
+      "the host's class follows the kit's, its id passes, it stays live, and the placement is no attribute")
+  (doseq [v [:top :middle :bottom :start :center :end :top-left :bottom_end :TOP-START "top-start" 'top-start false]]
+    (is (= ["uikit-base: toasts' :placement is :top-, :middle- or :bottom- and -start, -center or -end" {:placement v}] (refusal #(ui/toasts {:placement v})))
+        (pr-str v))))
+
+(deftest a-filled-toast-says-so-in-its-class-and-needs-a-kind
+  (doseq [[kind class] {:ok "ui-toast ui-toast--ok ui-toast--filled" :info "ui-toast ui-toast--info ui-toast--filled"
+                        :warning "ui-toast ui-toast--warning ui-toast--filled" :error "ui-toast ui-toast--error ui-toast--filled"}]
+    (is (= (str "<div class=\"" class "\"><div class=\"ui-toast__body\">x</div><button class=\"ui-close ui-toast__close\" type=\"button\">" close-en "</div>")
+           (html (ui/toast {} {:kind kind :filled? true} "x")))
+        (str "filled, and its kind kept, which the filled rule needs beside it " kind)))
+  (is (= (str "<div class=\"ui-toast ui-toast--ok\"><div class=\"ui-toast__body\">x</div><button class=\"ui-close ui-toast__close\" type=\"button\">" close-en "</div>")
+         (html (ui/toast {} {:kind :ok :filled? false} "x")) (html (ui/toast {} {:kind :ok :filled? nil} "x")) (html (ui/toast {} {:kind :ok} "x")))
+      "not filled unless asked")
+  (is (= (html (ui/toast {} {} "x")) (html (ui/toast {} {:filled? false} "x"))) "an unfilled toast needs no kind")
+  (is (= ["uikit-base: a filled toast is filled with its :kind's colour, so it needs one" {}] (refusal #(ui/toast {} {:filled? true} "x"))))
+  (is (= ["uikit-base: a toast's :kind is :ok, :info, :warning or :error" {:kind :bogus}] (refusal #(ui/toast {} {:kind :bogus :filled? true} "x")))))
+
 (deftest a-carousel-is-a-named-region-of-numbered-slides-whose-buttons-wait-for-the-script
   (is (= (str "<section aria-label=\"Featured &lt;new&gt;\" aria-roledescription=\"carousel\" class=\"ui-carousel x\" data-interval-ms=\"5000\">"
               "<div class=\"ui-carousel__controls\" hidden=\"hidden\"><button class=\"ui-btn ui-btn--sm ui-carousel__rotate\" type=\"button\">"

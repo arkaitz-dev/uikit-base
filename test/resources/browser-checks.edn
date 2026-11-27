@@ -3,10 +3,10 @@
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
 {:checked "2026-11-27"
- :files {"kit.css" "ea45d0292507a98d85d70f4db1d5db9224dbd237be2e1601d14274936e70fd32"
+ :files {"kit.css" "7a6858b2b33c95a8e6772bf024b5eee45177e677ddfe45a9b5e94682c56473cc"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "e7904eb41dbe42352c02990e73da210f60ae6b038aa6f37614689ff8596218b9"
-         "gallery-check.mjs" "357f0839676c16afe02a83a40eaa00254c1c38ab305db54a7a9d6325a526fa3f"
+         "gallery-check.mjs" "958df493c51af1082f829d2f1f2bdf12dc32a6bd5b22c7176367909477f71675"
          "wb.css" "551519f3b5b3de5eb2cdf9487e111dfd3f1bdf7d3d22337ed82b2fd9ad090595"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -33,6 +33,8 @@
      "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
      "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
      "toasts: the timed one goes after its time, the x removes the other" true
+     "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
+     "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
@@ -109,6 +111,8 @@
      "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
      "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
      "toasts: the timed one goes after its time, the x removes the other" true
+     "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
+     "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
@@ -187,6 +191,8 @@
      "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
      "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
      "toasts: the timed one goes after its time, the x removes the other" true
+     "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
+     "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
@@ -263,6 +269,8 @@
      "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
      "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
      "toasts: the timed one goes after its time, the x removes the other" true
+     "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
+     "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
@@ -339,6 +347,8 @@
      "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
      "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
      "toasts: the timed one goes after its time, the x removes the other" true
+     "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
+     "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
@@ -395,5 +405,6 @@
      "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}}}]
  :not-verified ["a dialog's closedby shim in a Chromium without it (131-133): Chromium's own closedby cannot be switched off; the shim's Esc decision is read from defaultPrevented, and WebKit 26.0, which lacks closedby (checked), runs the shim for real"
                 "Firefox: no engine of it on this machine"
-                "a real Safari 18.x: its gaps are forced in WebKit 26.0 and Chromium, never run"]
+                "a real Safari 18.x: its gaps are forced in WebKit 26.0 and Chromium, never run"
+                "a middle toasts region's align-self on a fixed box at the floor (Chrome 131, Safari 18.2): measured centred in WebKit 26.0 and Chromium 145 only; no older-floor mode can force its absence"]
  :platform ["WebKit, a dialog opened by a mouse click: Esc returns the focus to <main>, not the button, since a click does not focus a button there; by keyboard it returns to the button (measured)"]}

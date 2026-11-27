@@ -541,6 +541,119 @@ for (const [mode, init] of Object.entries(modes)) {
     await p.locator('.ui-toast .ui-toast__close').first().click();
     return { timed, left: await p.locator('.ui-toast').count() };
   }, s => s.timed === 0 && s.left === 0);
+  // N5b: each of the nine regions on /toasts, at a width where a 22rem column leaves room
+  // on both sides (1024, in ltr and rtl) and at a phone's (360, where the three columns are
+  // one box, so only overflow and the block axis are asserted there). Expected edges come
+  // from the spacing token read apart from the kit's rules; LayoutUnit snaps each of at most
+  // three terms to 1/64 px. The height witness keeps the middle honest: a region stretched
+  // over the screen has its top at the middle of its own height too.
+  await check('toasts: each region stands where its placement says, as tall as its toast, inside the screen', async () => {
+    const failed = [], eps = 3 / 64, seen = {};
+    const want = ['top-start', 'top-center', 'top-end', 'middle-start', 'middle-center', 'middle-end', 'bottom-start', 'bottom-center', 'bottom-end'];
+    for (const [w, h, dir] of [[1024, 768, 'ltr'], [1024, 768, 'rtl'], [360, 740, 'ltr']]) {
+      const cell = `${w}${dir}`, q = await fresh(true, { reducedMotion: 'reduce' });
+      await q.setViewportSize({ width: w, height: h }); await q.goto(new URL('/toasts', url).href);
+      const m = await q.evaluate(([dir, want]) => {
+        document.documentElement.dir = dir;
+        const d = document.createElement('div'); d.style.marginLeft = 'var(--ui-spacing-md)'; document.body.append(d); const md = parseFloat(getComputedStyle(d).marginLeft); d.remove();
+        const box = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+        return { md, vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight, rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+          direction: getComputedStyle(document.body).direction, n: document.querySelectorAll('.ui-toasts').length,
+          regions: Object.fromEntries(want.map(p => { const g = document.getElementById('g-toasts-' + p), t = document.getElementById('g-toast-' + p);
+            if (!g || !t || g.children.length !== 1 || t.parentElement !== g) return [p, null];
+            const body = t.querySelector('.ui-toast__body');
+            return [p, { cls: g.className, op: getComputedStyle(t).opacity, g: box(g), t: box(t), lines: body.getBoundingClientRect().height / parseFloat(getComputedStyle(body).lineHeight) }]; })) };
+      }, [dir, want]);
+      seen[cell] = { md: m.md, vw: m.vw, vh: m.vh };
+      if (m.vw !== w || m.vh !== h) { failed.push(`${cell}:viewport (${m.vw}x${m.vh})`); await q.close(); continue; }
+      if (m.direction !== dir) failed.push(`${cell}:direction (${m.direction})`);
+      // WebKit returns the probe's margin snapped to its LayoutUnit (18.390625 for 18.4): one 1/64 px step.
+      if (Math.abs(m.md - (w >= 1024 ? 1.15 : 0.85) * m.rem) > 1 / 64) failed.push(`${cell}:md token (${m.md})`);
+      if (m.n !== 9) failed.push(`${cell}:found (${m.n} regions)`);
+      const colW = Math.min(22 * m.rem, w - 2 * m.md), near = (a, b) => Math.abs(a - b) <= eps, heights = [];
+      for (const p of want) {
+        const r = m.regions[p]; if (!r) { failed.push(`${cell}:${p}:found`); continue; }
+        if (r.op !== '1') failed.push(`${cell}:${p}:faded (${r.op})`);
+        if (Math.abs(r.lines - 1) > 0.01) failed.push(`${cell}:${p}:wrapped (${r.lines.toFixed(2)} lines)`);
+        if (p === 'bottom-end' && r.cls !== 'ui-toasts') failed.push(`${cell}:default class (${r.cls})`);
+        const { g, t } = r; heights.push(t.h);
+        if (!near(g.h, t.h)) failed.push(`${cell}:${p}:region ${g.h} tall around a ${t.h} toast`);
+        if (!near(g.w, colW)) failed.push(`${cell}:${p}:width ${g.w}≠${colW}`);
+        if (g.l < -eps || g.r > w + eps) failed.push(`${cell}:${p}:outside (${g.l}, ${g.r})`);
+        const [block, line] = p.split('-'), side = dir === 'rtl' ? { start: 'end', end: 'start', center: 'center' }[line] : line;
+        const top = { top: m.md, middle: (h - t.h) / 2, bottom: h - m.md - t.h }[block];
+        if (!near(t.t, top)) failed.push(`${cell}:${p}:top ${t.t}≠${top}`);
+        if (w === 1024) {
+          const left = { start: m.md, center: (w - colW) / 2, end: w - m.md - colW }[side];
+          if (!near(g.l, left)) failed.push(`${cell}:${p}:left ${g.l}≠${left}`);
+        }
+      }
+      if (heights.length && heights.some(x => !near(x, heights[0]))) failed.push(`${cell}:toast heights differ (${heights})`);
+      await q.close();
+    }
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  // N5b: filled toasts under sentinel colours, so a kind painted in another's colours, or a
+  // close hovered onto the fill itself, cannot pass by two tokens that happen to agree. At
+  // 1280 the three top regions do not overlap, so the pointer reaches each close.
+  await check('filled toasts: each paints its kind\'s fill, ink and edge; the close mark sits on the fill and takes the fill\'s hover; a plain toast is unchanged', async () => {
+    const failed = [], seen = {};
+    const sent = { success: [200, 40, 40], 'success-hover': [40, 200, 40], 'success-border': [40, 40, 200], 'on-success': [250, 250, 0],
+      info: [200, 40, 200], 'info-hover': [40, 200, 200], 'info-border': [120, 60, 0], 'on-info': [0, 120, 60],
+      warning: [240, 120, 0], 'warning-hover': [0, 240, 120], 'warning-border': [120, 0, 240], 'on-warning': [90, 90, 90],
+      danger: [255, 170, 170], 'danger-hover': [170, 255, 170], 'danger-border': [170, 170, 255], 'on-danger': [10, 10, 10] };
+    const rgb = c => `rgb(${c.join(', ')})`, near = (a, b) => a.reduce((t, v, i) => t + (v - b[i]) ** 2, 0) <= 3 * 6 ** 2;
+    const q = await fresh(true, { deviceScaleFactor: 4, reducedMotion: 'reduce' }); const errs = []; q.on('pageerror', e => errs.push(String(e)));
+    await q.setViewportSize({ width: 1280, height: 768 }); await q.goto(new URL('/toasts', url).href); await q.mouse.move(0, 0);
+    await q.evaluate(sent => { for (const [t, c] of Object.entries(sent)) document.documentElement.style.setProperty('--ui-' + t, `rgb(${c.join(', ')})`); }, sent);
+    const tok = await q.evaluate(() => Object.fromEntries(['surface', 'on-surface', 'border', 'surface-alt', 'success', 'success-border'].map(t => {
+      const d = document.createElement('div'); d.style.color = `var(--ui-${t})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return [t, c]; })));
+    if (tok.success !== rgb(sent.success)) failed.push(`tokens:sentinels not applied (${tok.success})`);
+    // A heading in each, as a host draws one: the fixture's toasts carry none.
+    await q.evaluate(() => document.querySelectorAll('#g-toasts-top-start, #g-toasts-top-center, #g-toasts-top-end, #g-toasts-middle-start, #g-toasts-middle-center')
+      .forEach(g => { const h = document.createElement('p'); h.className = 'ui-toast__heading'; h.textContent = 'Heading'; g.querySelector('.ui-toast__body').prepend(h); }));
+    const read = id => q.evaluate(id => { const t = document.getElementById(id), c = t.querySelector('.ui-toast__close'), s = getComputedStyle(t), k = getComputedStyle(c);
+      return { bg: s.backgroundColor, ink: s.color, edges: [s.borderTopColor, s.borderRightColor, s.borderBottomColor, s.borderLeftColor], start: s.borderInlineStartWidth, top: s.borderTopWidth,
+        closeBg: k.backgroundColor, closeInk: k.color, head: getComputedStyle(t.querySelector('.ui-toast__heading')).color }; }, id);
+    // A pixel of `sel` at (x, y) of its image, or null when another element lies over that
+    // point, so a region moved over another reads as covered and not as a wrong colour.
+    const shot = async (sel, x, y) => { const b = await q.locator(sel).boundingBox(); const img = pixels(await q.screenshot({ clip: b, animations: 'disabled' }));
+      const px = x(img), py = y(img), mine = await q.evaluate(([sel, cx, cy]) => document.querySelector(sel).contains(document.elementFromPoint(cx, cy)), [sel, b.x + px * b.width / img.w, b.y + py * b.height / img.h]);
+      return mine ? img.at(Math.round(px), Math.round(py)).split(',').map(Number) : null; };
+    for (const [kind, fam, id] of [['ok', 'success', 'g-toast-top-start'], ['info', 'info', 'g-toast-top-center'], ['warning', 'warning', 'g-toast-top-end'], ['error', 'danger', 'g-toast-middle-start']]) {
+      const s = await read(id), close = `#${id} .ui-toast__close`; seen[kind] = s;
+      if (s.bg !== rgb(sent[fam])) failed.push(`${kind}:ground ${s.bg}≠${rgb(sent[fam])}`);
+      if (s.ink !== rgb(sent['on-' + fam])) failed.push(`${kind}:ink ${s.ink}`);
+      if (s.head !== rgb(sent['on-' + fam])) failed.push(`${kind}:heading ink ${s.head}`);
+      if (s.edges.some(e => e !== rgb(sent[fam + '-border']))) failed.push(`${kind}:edges ${s.edges}`);
+      if (s.start !== '4px' || s.top !== '1px') failed.push(`${kind}:edge widths ${s.start} ${s.top}`);
+      if (s.closeBg !== rgb(sent[fam]) || s.closeInk !== rgb(sent['on-' + fam])) failed.push(`${kind}:close at rest ${s.closeBg} ${s.closeInk}`);
+      // The fill read from pixels in the toast's end padding, beside its close.
+      const px = await shot('#' + id, img => img.w - 8, img => img.h / 2);
+      if (!px) failed.push(`${kind}:toast covered`); else if (!near(px, sent[fam])) failed.push(`${kind}:painted ground ${px}`);
+      const restPx = await shot(close, img => img.w / 2, () => 3);
+      if (!restPx) failed.push(`${kind}:close covered`); else if (!near(restPx, sent[fam])) failed.push(`${kind}:close painted at rest ${restPx}`);
+      const b = await q.locator(close).boundingBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+      await q.mouse.move(cx, cy);
+      const on = await q.evaluate(([sel, cx, cy]) => { const c = document.querySelector(sel); return [c.contains(document.elementFromPoint(cx, cy)), c.matches(':hover'), getComputedStyle(c).backgroundColor, getComputedStyle(c).color]; }, [close, cx, cy]);
+      if (!on[0] || !on[1]) { failed.push(`hover:${kind}:covered (${on[0]}, ${on[1]})`); }
+      else {
+        if (on[2] !== rgb(sent[fam + '-hover']) || on[3] !== rgb(sent['on-' + fam])) failed.push(`${kind}:close hovered ${on[2]} ${on[3]}`);
+        const hovPx = await shot(close, img => img.w / 2, () => 3);
+        if (!hovPx) failed.push(`${kind}:close covered hovered`); else if (!near(hovPx, sent[fam + '-hover'])) failed.push(`${kind}:close painted hovered ${hovPx}`);
+      }
+      await q.mouse.move(0, 0);
+      const back = await q.evaluate(sel => getComputedStyle(document.querySelector(sel)).backgroundColor, close);
+      if (back !== rgb(sent[fam])) failed.push(`${kind}:close after leaving ${back}`);
+    }
+    const plain = await read('g-toast-middle-center'); seen.plain = plain;
+    if (plain.bg !== tok.surface || plain.ink !== tok['on-surface'] || plain.edges[0] !== tok.border || plain.closeBg !== tok['surface-alt']) failed.push(`plain:${JSON.stringify(plain)}`);
+    if (plain.edges[3] !== tok['success-border']) failed.push(`plain:start edge ${plain.edges[3]}`);
+    if (plain.head !== tok['on-surface']) failed.push(`plain:heading ink ${plain.head}`);
+    if (errs.length) failed.push(`errors:${errs}`);
+    await q.close();
+    return { seen, failed };
+  }, s => s.failed.length === 0);
   await check('scrollspy: the section in view is aria-current=location', async () => {
     await p.evaluate(() => document.getElementById('cards').scrollIntoView({ block: 'start' })); await p.waitForTimeout(500);
     return await p.evaluate(() => [...document.querySelectorAll('.ui-scrollspy [aria-current]')].map(a => a.getAttribute('href') + '=' + a.getAttribute('aria-current')));
@@ -1370,15 +1483,21 @@ for (const [mode, init] of Object.entries(modes)) {
     await q.close(); return { open, errs };
   }, s => s.open.length === 0 && s.errs.length === 0);
   await check('navbar: opened narrow, then the window widens past its breakpoint: closed, its links inline in the bar', async () => {
+    // As the widened check above: the close comes a frame after the bar's ResizeObserver, which
+    // a cold page pushed past the fixed 250 ms this waited (measured: 67 ms warm, 348 ms cold).
+    // Each wait ends on its state, its 3 s deadline only a hang guard.
     const [q, errs] = await pageAt(360, '/');
-    await q.locator('.ui-navbar__toggle').click(); await q.waitForTimeout(150);
-    await q.setViewportSize({ width: 1024, height: 740 }); await q.waitForTimeout(250);
+    await q.locator('.ui-navbar__toggle').click();
+    const opened = await q.waitForFunction(() => document.getElementById('g-nav').matches(':popover-open'), null, { timeout: 3000 }).then(() => true, () => false);
+    await q.setViewportSize({ width: 1024, height: 740 });
+    const closed = await q.waitForFunction(() => !document.getElementById('g-nav').matches(':popover-open'), null, { timeout: 3000 }).then(() => true, () => false);
+    await frames(q);
     const s = await q.evaluate(() => {
       const l = document.querySelector('.ui-navbar__link').getBoundingClientRect(), b = document.querySelector('.ui-navbar').getBoundingClientRect();
       return { open: document.getElementById('g-nav').matches(':popover-open'), inBar: l.top >= b.top && l.bottom <= b.bottom };
     });
-    await q.close(); return { ...s, errs };
-  }, s => !s.open && s.inBar && s.errs.length === 0);
+    await q.close(); return { opened, closed, ...s, errs };
+  }, s => s.opened && s.closed && !s.open && s.inBar && s.errs.length === 0);
   await check('navbar: on a short screen with many links, the open panel ends at the screen\'s bottom and its last link is reached by scrolling it', async () => {
     const q = await fresh(); await q.setViewportSize({ width: 320, height: 256 }); await q.goto(url);
     await q.evaluate(() => { const ul = document.querySelector('.ui-navbar__items'), li = ul.querySelector('li');

@@ -944,8 +944,9 @@
       color: var(--ui-on-surface-inverse); background: var(--ui-surface-inverse); border: 0; border-radius: var(--ui-radius-sm);
     }
 
-    /* Toasts: a live region in the corner at the block and inline end, each toast edged in
-     * its kind's colour at its inline start, fading in as it comes. */
+    /* Toasts: a live region in the corner at the block and inline end unless placed
+     * elsewhere, each toast edged in its kind's colour at its inline start, fading in as it
+     * comes. */
     .ui-toasts {
       position: fixed; inset-block-end: var(--ui-spacing-md); inset-inline-end: var(--ui-spacing-md); z-index: var(--ui-z-index-toast);
       display: grid; gap: var(--ui-spacing-sm); inline-size: min(22rem, calc(100% - 2 * var(--ui-spacing-md)));
@@ -964,6 +965,29 @@
     .ui-toast__body { flex: 1 1 auto; min-inline-size: 0; }
     .ui-toast__heading { margin: 0 0 var(--ui-spacing-xxs); font-weight: 600; }
     .ui-toast__close { margin-block: calc(-1 * var(--ui-spacing-xs)); }
+    /* Filled: the kind's fill under the whole toast and its ink over it, the close mark's
+     * ground the fill too, and the fill's hover under the pointer. */
+    .ui-toast--filled.ui-toast--ok { color: var(--ui-on-success); background: var(--ui-success); border-color: var(--ui-success-border); }
+    .ui-toast--filled.ui-toast--info { color: var(--ui-on-info); background: var(--ui-info); border-color: var(--ui-info-border); }
+    .ui-toast--filled.ui-toast--warning { color: var(--ui-on-warning); background: var(--ui-warning); border-color: var(--ui-warning-border); }
+    .ui-toast--filled.ui-toast--error { color: var(--ui-on-danger); background: var(--ui-danger); border-color: var(--ui-danger-border); }
+    .ui-toast--filled.ui-toast--ok .ui-toast__close { color: var(--ui-on-success); background: var(--ui-success); }
+    .ui-toast--filled.ui-toast--ok .ui-toast__close:hover { color: var(--ui-on-success); background: var(--ui-success-hover); }
+    .ui-toast--filled.ui-toast--info .ui-toast__close { color: var(--ui-on-info); background: var(--ui-info); }
+    .ui-toast--filled.ui-toast--info .ui-toast__close:hover { color: var(--ui-on-info); background: var(--ui-info-hover); }
+    .ui-toast--filled.ui-toast--warning .ui-toast__close { color: var(--ui-on-warning); background: var(--ui-warning); }
+    .ui-toast--filled.ui-toast--warning .ui-toast__close:hover { color: var(--ui-on-warning); background: var(--ui-warning-hover); }
+    .ui-toast--filled.ui-toast--error .ui-toast__close { color: var(--ui-on-danger); background: var(--ui-danger); }
+    .ui-toast--filled.ui-toast--error .ui-toast__close:hover { color: var(--ui-on-danger); background: var(--ui-danger-hover); }
+    /* Placed elsewhere: the top or the middle of the block, the start or the centre of the
+     * line, a middle or a centre the screen's. The middle is aligned in the box its insets
+     * leave, as tall as its content: auto margins about a fit-content box sat a toasts
+     * region stretched over the screen in WebKit 26 (measured), and auto margins are
+     * zeroed in a ui-stack. */
+    .ui-toasts--top-start, .ui-toasts--top-center, .ui-toasts--top-end { inset-block: var(--ui-spacing-md) auto; }
+    .ui-toasts--middle-start, .ui-toasts--middle-center, .ui-toasts--middle-end { inset-block: 0; align-self: center; }
+    .ui-toasts--top-start, .ui-toasts--middle-start, .ui-toasts--bottom-start { inset-inline: var(--ui-spacing-md) auto; }
+    .ui-toasts--top-center, .ui-toasts--middle-center, .ui-toasts--bottom-center { inset-inline: 0; margin-inline: auto; }
 
     /* Carousels: a row that scrolls a slide at a time, each as wide as it; its buttons hidden
      * until the script that drives them runs, and the one that turns it, where motion is

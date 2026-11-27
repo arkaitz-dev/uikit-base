@@ -1324,33 +1324,49 @@
 
 (def ^:private toast-kinds #{:ok :info :warning :error})
 
+(def ^:private toast-placements
+  "Where `toasts` sits: the block's top, middle or bottom, and the line's start, centre or
+  end — logical, so a right-to-left page draws a start at its right."
+  #{:top-start :top-center :top-end :middle-start :middle-center :middle-end :bottom-start :bottom-center :bottom-end})
+
 (defn toasts
-  "`(toasts attrs? & toasts)` → where toasts appear: a polite live region in a corner of the
-  screen, at the block end and the inline end. A live region announces what changes in it,
-  never what it held when it arrived: a toast is read out only when it is inserted into a
-  region already on the page — by htmx into it, `hx-swap=beforeend` — and neither a swap
-  of `<main>` that brings the region with its toasts nor an out-of-band swap of the region
-  itself announces anything. So it belongs in the page's frame, outside what is swapped.
-  `attrs` go on it; that it is live is its own."
+  "`(toasts attrs? & toasts)` → where toasts appear: a polite live region fixed on the screen,
+  in the corner at the block end and the inline end unless `:placement` names another of
+  nine — `:top-`, `:middle-` or `:bottom-`, then `start`, `center` or `end`, the start and
+  end the line's own. A live region announces what changes in it, never what it held when
+  it arrived: a toast is read out only when it is inserted into a region already on the
+  page — by htmx into it, `hx-swap=beforeend` — and neither a swap of `<main>` that brings
+  the region with its toasts nor an out-of-band swap of the region itself announces
+  anything. So it belongs in the page's frame, outside what is swapped. The rest of `attrs`
+  go on it; that it is live is its own."
   [& more]
-  (let [[attrs body] (split-attrs more)]
-    (into [:div (with-attrs {:class "ui-toasts" :aria-live "polite"} attrs [:aria-live])] body)))
+  (let [[attrs body] (split-attrs more)
+        placement (:placement attrs)]
+    (when-not (or (nil? placement) (toast-placements placement))
+      (throw (ex-info "uikit-base: toasts' :placement is :top-, :middle- or :bottom- and -start, -center or -end" {:placement placement})))
+    (into [:div (with-attrs {:class (str "ui-toasts" (when (and placement (not= :bottom-end placement)) (str " ui-toasts--" (name placement))))
+                             :aria-live "polite"}
+                            (dissoc attrs :placement) [:aria-live])]
+          body)))
 
 (defn toast
   "`(toast request opts & body)` → a short message in `toasts`, with a `close-button` that
   removes it. `:kind`, `:ok`, `:info`, `:warning` or `:error`, edges it in that colour, and
-  the body says it in words; `:heading` is drawn above the body. `:timeout-ms`, a whole
-  number of milliseconds, removes it once it has been shown that long, the time stopped
-  while the pointer rests on it or the focus is inside it — so a toast is never the only
-  copy of a message: what it says is on the page, or in the place it came from, too (WCAG
-  2.2.1). `:attrs` go on the toast. The script that times and closes it is the plugin's
-  `/ui/ui.js`; without it a toast stays."
-  [request {:keys [kind heading timeout-ms attrs]} & body]
+  the body says it in words; `:filled? true`, which needs a `:kind`, fills it with that
+  colour instead, in the ink that reads on it. `:heading` is drawn above the body.
+  `:timeout-ms`, a whole number of milliseconds, removes it once it has been shown that
+  long, the time stopped while the pointer rests on it or the focus is inside it — so a
+  toast is never the only copy of a message: what it says is on the page, or in the place
+  it came from, too (WCAG 2.2.1). `:attrs` go on the toast. The script that times and
+  closes it is the plugin's `/ui/ui.js`; without it a toast stays."
+  [request {:keys [kind heading timeout-ms filled? attrs]} & body]
   (when-not (or (nil? kind) (toast-kinds kind))
     (throw (ex-info "uikit-base: a toast's :kind is :ok, :info, :warning or :error" {:kind kind})))
+  (when (and filled? (nil? kind))
+    (throw (ex-info "uikit-base: a filled toast is filled with its :kind's colour, so it needs one" {})))
   (when-not (or (nil? timeout-ms) (pos-int? timeout-ms))
     (throw (ex-info "uikit-base: a toast's :timeout-ms is a whole number of milliseconds above zero" {:timeout-ms timeout-ms})))
-  [:div (with-attrs (cond-> {:class (str "ui-toast" (when kind (str " ui-toast--" (name kind))))} timeout-ms (assoc :data-timeout-ms timeout-ms))
+  [:div (with-attrs (cond-> {:class (str "ui-toast" (when kind (str " ui-toast--" (name kind))) (when filled? " ui-toast--filled"))} timeout-ms (assoc :data-timeout-ms timeout-ms))
                     (dissoc (normalised attrs) :data-timeout-ms) [])
    (into (cond-> [:div.ui-toast__body] (not (nothing? heading)) (conj [:p.ui-toast__heading heading])) body)
    (close-button request {:class "ui-toast__close"})])

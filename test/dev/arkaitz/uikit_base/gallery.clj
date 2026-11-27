@@ -265,11 +265,28 @@
                     :content (into [:div.ui-stack [:p {:id "width-text"} "Text under the bar."]]
                                    (when (= variant "tall") (repeat 200 [:p "More text."])))})))))
 
+(defn- toasts-page
+  "Toasts at each of the nine placements, one region each, filled in each kind and plain, so
+  the browser checks see where each region stands on the screen and what a filled toast
+  paints. None is timed: each stays to be measured."
+  [request]
+  (let [kinds (cycle [[:ok true] [:info true] [:warning true] [:error true] [:ok false]])]
+    (response/ok
+      (shell/page {:request request :title "uikit-base gallery: toasts"
+                   :content (into [:div.ui-stack [:p "Toasts at every placement."]]
+                                  (map (fn [placement [kind filled?]]
+                                         (ui/toasts {:id (str "g-toasts-" (name placement)) :placement placement}
+                                                    (ui/toast request {:kind kind :filled? filled? :attrs {:id (str "g-toast-" (name placement))}}
+                                                              (str (name placement) ", " (name kind) (when filled? ", filled")))))
+                                       [:top-start :top-center :top-end :middle-start :middle-center :middle-end :bottom-start :bottom-center :bottom-end]
+                                       kinds))}))))
+
 (defn handler
   "The gallery's handler: the kit as a plugin, Spanish and English, the template's CSP."
   []
   (wb/handler {:routes  [["/" {:get page}]
                          ["/second" {:get second-page}]
+                         ["/toasts" {:get toasts-page}]
                          ["/aligned" {:get (width-page :aligned)}]
                          ["/aligned/tall" {:get (width-page :aligned "tall")}]
                          ["/aligned/themed" {:get (width-page :aligned "themed")}]
