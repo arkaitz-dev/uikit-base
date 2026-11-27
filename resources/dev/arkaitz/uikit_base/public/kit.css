@@ -44,7 +44,7 @@
       transition: background-color var(--ui-duration-normal), border-color var(--ui-duration-normal);
     }
     .ui-btn:hover { color: var(--ui-on-surface); background: var(--ui-surface-hover); }
-    .ui-btn:active { color: var(--ui-on-surface); background: var(--ui-surface-high); }
+    .ui-btn:active { color: var(--ui-on-surface); background: var(--ui-surface-active); }
     .ui-btn[aria-busy="true"] { cursor: progress; }
     .ui-btn--sm, .ui-input-group--sm > .ui-btn { padding: var(--ui-spacing-xs) var(--ui-spacing-sm); font-size: var(--ui-font-size-sm); }
     .ui-btn--lg, .ui-input-group--lg > .ui-btn { padding: var(--ui-spacing-md) var(--ui-spacing-lg); font-size: var(--ui-font-size-lg); }
@@ -92,7 +92,7 @@
     /* Pressed: a thicker edge as well as a ground, so the state is never colour alone; its
      * inset shadow would take the ring's halo away, so focused it carries both. */
     .ui-btn[aria-pressed="true"] {
-      color: var(--ui-on-surface); background: var(--ui-surface-high); border-color: var(--ui-primary-border);
+      color: var(--ui-on-surface); background: var(--ui-surface-active); border-color: var(--ui-primary-border);
       box-shadow: inset 0 0 0 1px var(--ui-primary-border);
     }
     /* Hovered, its ground answers the pointer as every button's does; the edge keeps it pressed. */
@@ -416,15 +416,19 @@
     .ui-list-group__item:last-child { border-end-start-radius: var(--ui-radius-md); border-end-end-radius: var(--ui-radius-md); }
     .ui-list-group--flush { border-width: 0; border-radius: 0; }
 
-    /* Badges: a status as a small filled label. */
+    /* Badges: a status as a small filled label, outlined in its family's border so its shape
+     * reads on any canvas (a status fill alone may stand 1.1:1 from it); every badge carries
+     * the 1px edge, the neutral one in the kit's strong border, and gives it back from its
+     * line, so all stand one height. */
     .ui-badge {
-      display: inline-block; padding: 0 var(--ui-spacing-sm); font-size: var(--ui-font-size-xs); line-height: 1.6;
-      border-radius: var(--ui-radius-full); color: var(--ui-on-neutral); background: var(--ui-neutral);
+      display: inline-block; padding-block: 0; padding-inline: calc(var(--ui-spacing-sm) - 1px);
+      font-size: var(--ui-font-size-xs); line-height: calc(1.6em - 2px);
+      border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-full); color: var(--ui-on-neutral); background: var(--ui-neutral);
     }
-    .ui-badge--success { color: var(--ui-on-success); background: var(--ui-success); }
-    .ui-badge--danger { color: var(--ui-on-danger); background: var(--ui-danger); }
-    .ui-badge--warning { color: var(--ui-on-warning); background: var(--ui-warning); }
-    .ui-badge--info { color: var(--ui-on-info); background: var(--ui-info); }
+    .ui-badge--success { color: var(--ui-on-success); background: var(--ui-success); border-color: var(--ui-success-border); }
+    .ui-badge--danger { color: var(--ui-on-danger); background: var(--ui-danger); border-color: var(--ui-danger-border); }
+    .ui-badge--warning { color: var(--ui-on-warning); background: var(--ui-warning); border-color: var(--ui-warning-border); }
+    .ui-badge--info { color: var(--ui-on-info); background: var(--ui-info); border-color: var(--ui-info-border); }
     .ui-badge--corner { position: absolute; inset-block-start: -0.5em; inset-inline-end: -0.5em; z-index: var(--ui-z-index-raised); }
 
     /* Progress and meters: the platform's own elements; each bar an audited edge on its

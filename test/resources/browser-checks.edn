@@ -2,16 +2,17 @@
 ;; tree: the kit's behaviour no JVM test can see. browser_checks_test holds that every check
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
-{:checked "2026-11-26"
- :files {"kit.css" "eca663dfcf0a6426abbdaae53256b2b1f756f9d06693bcc183afc65e06a46866"
+{:checked "2026-11-27"
+ :files {"kit.css" "ea45d0292507a98d85d70f4db1d5db9224dbd237be2e1601d14274936e70fd32"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "e7904eb41dbe42352c02990e73da210f60ae6b038aa6f37614689ff8596218b9"
-         "gallery-check.mjs" "350766643fe29d5a0c42dd51e600aee847a58574434138068bbe08a32d2f2854"
+         "gallery-check.mjs" "357f0839676c16afe02a83a40eaa00254c1c38ab305db54a7a9d6325a526fa3f"
          "wb.css" "551519f3b5b3de5eb2cdf9487e111dfd3f1bdf7d3d22337ed82b2fd9ad090595"}
  :runs [
   {:engine "webkit" :version "26.0"
    :modes {
-    "native" {"dialog: opens by keyboard, Esc closes, focus returns to its button" true
+    "native" {"badges: each outlined in its family's border, every kind still one line box high" true
+     "dialog: opens by keyboard, Esc closes, focus returns to its button" true
      "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
      "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
@@ -86,7 +87,8 @@
      "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
      "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
      "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}
-    "older-floor" {"dialog: opens by keyboard, Esc closes, focus returns to its button" true
+    "older-floor" {"badges: each outlined in its family's border, every kind still one line box high" true
+     "dialog: opens by keyboard, Esc closes, focus returns to its button" true
      "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
      "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
@@ -163,7 +165,8 @@
      "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}}}
   {:engine "chromium" :version "145.0.7632.6"
    :modes {
-    "native" {"dialog: opens by keyboard, Esc closes, focus returns to its button" true
+    "native" {"badges: each outlined in its family's border, every kind still one line box high" true
+     "dialog: opens by keyboard, Esc closes, focus returns to its button" true
      "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
      "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
@@ -238,7 +241,8 @@
      "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
      "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
      "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}
-    "older-floor" {"dialog: opens by keyboard, Esc closes, focus returns to its button" true
+    "older-floor" {"badges: each outlined in its family's border, every kind still one line box high" true
+     "dialog: opens by keyboard, Esc closes, focus returns to its button" true
      "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
      "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
@@ -313,7 +317,8 @@
      "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
      "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
      "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}
-    "anchor-without-scope" {"dialog: opens by keyboard, Esc closes, focus returns to its button" true
+    "anchor-without-scope" {"badges: each outlined in its family's border, every kind still one line box high" true
+     "dialog: opens by keyboard, Esc closes, focus returns to its button" true
      "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
      "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
      "static dialog: two Esc and a backdrop press leave it open, the x closes it" true

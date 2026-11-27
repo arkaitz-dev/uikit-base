@@ -5,12 +5,12 @@
   of the nineteen palettes, light and dark — and every control's edge visible. Then the
   plugin, through a real web-base handler: linked in order, served byte for byte."
   (:require [dev.arkaitz.uikit-base.oracle :as o]
-            [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [dev.arkaitz.uikit-base :as ui]
             [dev.arkaitz.uikit-base.audit :as audit]
+            [dev.arkaitz.uikit-base.corpus :as corpus]
             [dev.arkaitz.uikit-base.brand :as brand]
             [dev.arkaitz.uikit-base.web :as web]
             [dev.arkaitz.web-base :as wb]
@@ -27,9 +27,11 @@
 (def ^:private both
   "The two stylesheets in the order the plugin links them: the kit, then its utilities."
   (str css "\n" utilities-css))
-(def ^:private goldens (:seeds (edn/read-string (slurp (io/file "test/resources/basaku-goldens.edn")))))
-(def ^:private audited (into {} (map (fn [[bg fg rule]] [[bg fg] rule]))
-                             (:pairs (edn/read-string (slurp (io/file "test/resources/basaku-audit-pairs.edn"))))))
+;; A pair basaku lists twice (a status fill and its ink at AA, and again at AAA) is held to the
+;; stricter rule, whatever the order of the list.
+(def ^:private port-audited
+  (reduce (fn [m [bg fg rule]] (update m [bg fg] #(if (= :aaa %) % rule))) {} audit/pairs))
+(def ^:private corpus-themes (delay (concat (seq @corpus/themes) @corpus/option-themes)))
 (def ^:private palette (set (keys (brand/theme {:primary "#2563eb"}))))
 (def ^:private scale-names
   "Every scale the generated file publishes — spacing, radius, type, shadows, motion — by
@@ -478,7 +480,9 @@
   text and marks nothing on a track. Named one by one, so a new one is decided."
   #{".ui-dialog::backdrop"})
 
-(deftest every-text-the-kit-paints-is-an-audited-pair-and-reads-at-4-5
+(deftest every-text-the-kit-paints-is-an-audited-pair-and-reads-at-its-rule
+  ;; The port's audit, basaku's pairs as raised and added (audit.clj), measured over the
+  ;; corpus's 291 palettes: an AA pair at 4.5, an AAA one at 7, a disabled one under 4.5.
   (let [pairs  (distinct (for [env environments :let [rules (in-env (leaf-rules) env)] [sels decls] rules s sels
                                :when (some #(contains? decls %) (cons "color" backgrounds))
                                :when (not (backdrops s))
@@ -496,14 +500,24 @@
     (is (= 21.0 (o/contrast "#000000" "#ffffff")) "witness: the test's WCAG")
     (doseq [[s bg fg :as p] pairs]
       (testing s
-        (if (disabled? p)
-          (is (= :below-aa (audited [bg fg])) "disabled is the audited below-AA pair")
-          (is (#{:aa :aaa} (audited [bg fg])) (str [bg fg] " is a pair basaku audits for text")))
-        (doseq [[seed tokens] goldens [scheme i] [[:light 0] [:dark 1]]
-                :let [r (o/contrast (get-in tokens [bg i]) (get-in tokens [fg i]))]]
+        (let [rule (port-audited [bg fg])]
           (if (disabled? p)
-            (is (< r 4.5) (str seed " " scheme " " r))
-            (is (>= r 4.5) (str seed " " scheme " " [bg fg] " " r))))))))
+            (is (= :below-aa rule) "disabled is the audited below-AA pair")
+            (is (#{:aa :aaa} rule) (str [bg fg] " is a pair the audit holds for text")))
+          (is (= [] (take 3 (for [[who t] @corpus-themes [scheme i] [[:light 0] [:dark 1]]
+                                  :let [r (o/contrast (get-in t [bg i]) (get-in t [fg i]))]
+                                  :when (case rule :below-aa (>= r 4.5) :aaa (< r 7.0) (< r 4.5))]
+                              [who scheme [bg fg rule] (format "%.2f" r)])))
+              "it reads at its rule on every palette of the corpus"))))))
+
+(deftest a-plain-buttons-states-paint-the-canvas-states
+  ;; User decision 2026-11-26: a plain control's hover and pressed grounds are the canvas
+  ;; states (surface-hover, surface-active), a step apart (palette_test holds the steps); the
+  ;; pressed one is no longer the cards' elevation tier, which in light stood lighter than the rest.
+  (doseq [env environments :let [rules (in-env (leaf-rules) env)]]
+    (is (= [:surface-alt :surface-hover :surface-active :surface-active]
+           (map #(resolved rules % backgrounds) [".ui-btn" ".ui-btn:hover" ".ui-btn:active" ".ui-btn[aria-pressed=\"true\"]"]))
+        (str "rest, hover, pressed and toggled on, " env))))
 
 (def ^:private canvases #{:background :surface :surface-alt})
 
@@ -729,7 +743,7 @@
         read     (fn [k v] (if (= "background-image" k) (mapcat tokens (remove #(re-matches angle %) (apply concat (gradients v)))) (tokens v)))]
     (is (= [6 20] [(count painted) (count stops)])
         (str "witness: the gradients read — the select's arrow, two halves of a square of two stops each, and the striped progress's four of four stops: " [(count painted) (count stops)]))
-    (is (= 427 (count bearing)) (str "witness: the colour-bearing declarations, the kit's 355 (0.5.0's 119; the striped progress with no value 2; K9's 42 outline, 4 link, 6 pressed (one hovered) and 5 close; K10's 13: touched edges, switch, range, floating label, group text; K11's 19: progress 6, meter 10, spinner 2, placeholder 1; K12's 21: table 5, pager 2, pills 5, list group 9; K13's 12: card nav 4, figure 1, collapse 1, accordion 6; K16's 7: dialog 4, backdrop 1, head and foot lines 2; K17's 10: menu and popover 4, the menu's link 3, the tooltip 3; K18's 9: the toast 5, its kinds 4; K19's 3: the scrollspy link's ink and edge, the current edge; N1's 21: the bar 3, the sticky header's ground 1, the brand 1, the bars' two edges 2, the panel 5, the link 1 and hovered 2, and at each of the three breakpoints the panel's border and shadow taken away 6; then 4 for a dropdown's toggle drawn as a link, its ground and no edge, hovered ink and ground; then the rail design's net 14: 7 in place of the old link rules' 7, then at each breakpoint the inline hover ground, the rail's start edge taken away and its bottom edge, and the current rail's colour, 12, and the caret's two edges in the button's ink, 2; then the inline items' ring drawn inside them, its inset halo at each breakpoint, 3; then the hover ground's net -5: the current item's ground, 1, and the toggle's rail, the neutral hover rail and the inline hover ground taken back gone, the current rail's colour folded into the inline rail, 13 rules out and 7 in; N2's vertical tabs, 6: the column's line and the bottom one taken back, the current one's rail and its shadow taken back, its focus halo, and the pills' line taken back; N2's responsive offcanvas at three breakpoints, its ink, ground, edge and shadow each, 12; N2's dropdown: the header's ink, the divider's line, the disabled item's ink and ground, 4; N3's plaintext field, its clear edge, its ink and its clear ground, 3; then background images read too, 5: the striped progress's four, which were there, and N3's select arrow, one; N3's checks drawn by the kit, net 4: the native check's accent and the switch's six rules of its own gone, then the box's ground and edge and the checked one's, which the switch shares, the marks' edge, the knob's edge and its checked one, and refused the danger edge, the checked ground, the marks' edge, the knob's too, and the label's ink; N3's file button, 10: its ink, ground, edge and separator, hovered ink and ground, disabled ink and ground, and each engine's swatch's edge taken away; N5a's 2: the growing dot's ground, and the ring's edge it takes away) and the utilities' 72, a count measured once: " (count bearing)))
+    (is (= 432 (count bearing)) (str "witness: the colour-bearing declarations, the kit's 355 (0.5.0's 119; the striped progress with no value 2; K9's 42 outline, 4 link, 6 pressed (one hovered) and 5 close; K10's 13: touched edges, switch, range, floating label, group text; K11's 19: progress 6, meter 10, spinner 2, placeholder 1; K12's 21: table 5, pager 2, pills 5, list group 9; K13's 12: card nav 4, figure 1, collapse 1, accordion 6; K16's 7: dialog 4, backdrop 1, head and foot lines 2; K17's 10: menu and popover 4, the menu's link 3, the tooltip 3; K18's 9: the toast 5, its kinds 4; K19's 3: the scrollspy link's ink and edge, the current edge; N1's 21: the bar 3, the sticky header's ground 1, the brand 1, the bars' two edges 2, the panel 5, the link 1 and hovered 2, and at each of the three breakpoints the panel's border and shadow taken away 6; then 4 for a dropdown's toggle drawn as a link, its ground and no edge, hovered ink and ground; then the rail design's net 14: 7 in place of the old link rules' 7, then at each breakpoint the inline hover ground, the rail's start edge taken away and its bottom edge, and the current rail's colour, 12, and the caret's two edges in the button's ink, 2; then the inline items' ring drawn inside them, its inset halo at each breakpoint, 3; then the hover ground's net -5: the current item's ground, 1, and the toggle's rail, the neutral hover rail and the inline hover ground taken back gone, the current rail's colour folded into the inline rail, 13 rules out and 7 in; N2's vertical tabs, 6: the column's line and the bottom one taken back, the current one's rail and its shadow taken back, its focus halo, and the pills' line taken back; N2's responsive offcanvas at three breakpoints, its ink, ground, edge and shadow each, 12; N2's dropdown: the header's ink, the divider's line, the disabled item's ink and ground, 4; N3's plaintext field, its clear edge, its ink and its clear ground, 3; then background images read too, 5: the striped progress's four, which were there, and N3's select arrow, one; N3's checks drawn by the kit, net 4: the native check's accent and the switch's six rules of its own gone, then the box's ground and edge and the checked one's, which the switch shares, the marks' edge, the knob's edge and its checked one, and refused the danger edge, the checked ground, the marks' edge, the knob's too, and the label's ink; N3's file button, 10: its ink, ground, edge and separator, hovered ink and ground, disabled ink and ground, and each engine's swatch's edge taken away; N5a's 2: the growing dot's ground, and the ring's edge it takes away) and the utilities' 72, a count measured once: ; then C13's badge edges, 5: the neutral badge in the strong border and the four status families in their own" (count bearing)))
     (is (= see-through (set (for [[sels k v] decls :when (re-find #"\btransparent\b" v) s sels] [s k])))
         "transparent is declared where it is named and nowhere else")
     (is (= [] (for [[sels k v] bearing t (read k v) :when (not (token-ok t)) :when (not (clear? sels k t))] [sels k t]))
@@ -774,12 +788,27 @@
         mark? (fn [s] (re-find #"^\.ui-check.*::before$" s))
         grounds (fn [s] (if-let [g (and (mark? s) (resolved (leaf-rules) (str/replace s #"::before$" "") backgrounds))] [g] [:background :surface :surface-alt]))]
     (is (= dividers (set (filter dividers found))) "every divider named is still drawn")
-    (is (= 87 (count edges)) (str "witness: the edges — the kit's 75 (0.5.0's 27; K9's six outline edges, the pressed edge and the close button's ring; K10's touched edges in success and danger, the switch's two, the range's accent and ring, the group's text; K11's progress accent and the spinner's two; K12's list link's ring, its lines named dividers; K13's rings on the collapse's and the accordion's summaries and the scroller; K16's ring on a scrollable dialog's body, its lines named dividers; K17's ring on a menu's link, the menu's and popover's edges named dividers; K18's toast edge and its four kinds, the carousel viewport's ring, the toast's outer line a divider; K19's ring on a scrollspy link and the current one's edge, the others' a divider; N1's rings on the navbar's brand, its links and any link in its items, and the toggle's two bars, the bar's and the panel's lines named dividers; the rail: its start edge in primary-border on a link and on a dropdown's toggle, 2, and inline at each breakpoint its bottom edge in border-strong on both, 6, and in primary-border on a link current as page, true or location, 9; then the hover ground's net -13: the toggle's rails, 4, and the neutral hover rails, 3, gone, and the current rail's colour at each breakpoint, 9, folded into the inline rail in primary-border, 3; N2's vertical tab current as page, its edge at the inline end in primary-border, its column's line a divider; N3's checks drawn by the kit, net 5: the native accent and the switch's two edges gone, then the box's edge and the checked one's, which the switch shares, the indeterminate edge, the checked mark and the indeterminate one, and refused the danger edge, the mark on danger and the indeterminate one's mark on danger; the switch's knob, a border now, is read on its track among the indicators; N3's file button's separator, the line between it and the file's name, 1), then the utilities' five borders, six edge colours and the ring — a count measured once: " (count edges)))
+    (is (= 92 (count edges)) (str "witness: the edges — the kit's 75 (0.5.0's 27; K9's six outline edges, the pressed edge and the close button's ring; K10's touched edges in success and danger, the switch's two, the range's accent and ring, the group's text; K11's progress accent and the spinner's two; K12's list link's ring, its lines named dividers; K13's rings on the collapse's and the accordion's summaries and the scroller; K16's ring on a scrollable dialog's body, its lines named dividers; K17's ring on a menu's link, the menu's and popover's edges named dividers; K18's toast edge and its four kinds, the carousel viewport's ring, the toast's outer line a divider; K19's ring on a scrollspy link and the current one's edge, the others' a divider; N1's rings on the navbar's brand, its links and any link in its items, and the toggle's two bars, the bar's and the panel's lines named dividers; the rail: its start edge in primary-border on a link and on a dropdown's toggle, 2, and inline at each breakpoint its bottom edge in border-strong on both, 6, and in primary-border on a link current as page, true or location, 9; then the hover ground's net -13: the toggle's rails, 4, and the neutral hover rails, 3, gone, and the current rail's colour at each breakpoint, 9, folded into the inline rail in primary-border, 3; N2's vertical tab current as page, its edge at the inline end in primary-border, its column's line a divider; N3's checks drawn by the kit, net 5: the native accent and the switch's two edges gone, then the box's edge and the checked one's, which the switch shares, the indeterminate edge, the checked mark and the indeterminate one, and refused the danger edge, the mark on danger and the indeterminate one's mark on danger; the switch's knob, a border now, is read on its track among the indicators; N3's file button's separator, the line between it and the file's name, 1), then the utilities' five borders, six edge colours and the ring — a count measured once: ; then C13's badge edges, 5: the neutral badge in the strong border and the four status families in their own" (count edges)))
     (doseq [[s t] edges bg (grounds s)]
       (testing (str s " " t " on " bg)
-        (is ((if (mark? s) #{:ui :aa :aaa} #{:ui}) (audited [bg t])) "an audited non-text pair, or a text pair for a mark")
-        (doseq [[seed tokens] goldens [scheme i] [[:light 0] [:dark 1]]]
-          (is (>= (o/contrast (get-in tokens [bg i]) (get-in tokens [t i])) 3.0) (str seed " " scheme)))))))
+        (is ((if (mark? s) #{:ui :aa :aaa} #{:ui}) (port-audited [bg t])) "an audited non-text pair, or a text pair for a mark")
+        (is (= [] (take 3 (for [[who tokens] @corpus-themes [scheme i] [[:light 0] [:dark 1]]
+                                :let [r (o/contrast (get-in tokens [bg i]) (get-in tokens [t i]))] :when (< r 3.0)]
+                            [who scheme (format "%.2f" r)])))
+            "at 3:1 on every palette of the corpus")))))
+
+(defn- space-items
+  "`v` cut at its whitespace outside any parentheses: a shorthand's values, as
+  `calc(var(--x) - 1px)` is one value to a browser."
+  [v]
+  (loop [cs (seq (str/trim v)) depth 0 cur [] out []]
+    (if-let [ch (first cs)]
+      (cond (and (Character/isWhitespace ^char ch) (zero? depth))
+            (recur (rest cs) depth [] (if (seq cur) (conj out (apply str cur)) out))
+            (= ch \() (recur (rest cs) (inc depth) (conj cur ch) out)
+            (= ch \)) (recur (rest cs) (max 0 (dec depth)) (conj cur ch) out)
+            :else (recur (rest cs) depth (conj cur ch) out))
+      (if (seq cur) (conj out (apply str cur)) out))))
 
 (deftest nothing-is-pinned-to-a-physical-side
   ;; A page in a right-to-left language mirrors every inline start and end; a left or a
@@ -788,10 +817,11 @@
   (let [decls (for [[sels ds] (leaf-rules) [k v] ds] [sels k v])
         four  #"^(margin|padding|inset|border-width|border-style|border-color)$"]
     (is (< 80 (count decls)) "witness: the declarations were read")
+    (is (= ["0" "calc(var(--a) - 1px)" "0" "2px"] (space-items " 0 calc(var(--a) - 1px)  0 2px")) "witness: a calc() is one value")
     (is (= [] (for [[sels k v] decls
                     :when (or (re-find #"(^|-)(left|right)(-|$)" k)
                               (some #{"left" "right"} (str/split v #"\s+"))
-                              (when (re-find four k) (let [t (str/split (str/trim v) #"\s+")] (and (= 4 (count t)) (not= (t 1) (t 3))))))]
+                              (when (re-find four k) (let [t (space-items v)] (and (= 4 (count t)) (not= (t 1) (t 3))))))]
                 [sels k v]))
         "every side is a logical one: inline start and end")))
 
@@ -948,9 +978,11 @@
             :let [t (resolved rules track backgrounds) m (or (resolved rules mark ["border-color" "border"]) (resolved rules mark backgrounds))]]
       (testing (str track " " env)
         (is (and t m) (str "witness: both resolve to a palette token " [t m]))
-        (is (#{:ui :aa :aaa} (audited [t m])) (str [t m] " is an audited pair"))
-        (doseq [[seed tokens] goldens [scheme i] [[:light 0] [:dark 1]]]
-          (is (>= (o/contrast (get-in tokens [t i]) (get-in tokens [m i])) 3.0) (str seed " " scheme)))))))
+        (is (#{:ui :aa :aaa} (port-audited [t m])) (str [t m] " is an audited pair"))
+        (is (= [] (take 3 (for [[who tokens] @corpus-themes [scheme i] [[:light 0] [:dark 1]]
+                                :let [r (o/contrast (get-in tokens [t i]) (get-in tokens [m i]))] :when (< r 3.0)]
+                            [who scheme (format "%.2f" r)])))
+            "at 3:1 on every palette of the corpus")))))
 
 (deftest screen-reader-text-is-hidden-from-the-eye-and-not-from-the-reader
   (let [d (some (fn [[sels decls]] (when (= [".ui-sr-only"] sels) decls)) (leaf-rules))]
@@ -1142,10 +1174,6 @@
     (is (= extras (set (remove (into renamed (map #(str "ui-" %) (keys bv))) (keys kv))))
         "and the utilities generate nothing else but the named extras")))
 
-(def ^:private option-palettes
-  "basaku's 201 option cases: presence by elevation for the nineteen seeds, and thirty with
-  explicit seeds."
-  (map :tokens (:cases (edn/read-string (slurp (io/file "test/resources/basaku-option-goldens.edn"))))))
 
 (deftest every-colour-utility-combination-is-an-audited-pair-in-every-palette
   ;; A host may put any text utility on any background utility, on one element: each such
@@ -1159,7 +1187,7 @@
         fills   (vec (for [[s d] single :when (token d "color") :when (token d "background-color")] [s [(token d "background-color") (token d "color")]]))
         canvases (remove (fn [[s]] (= ".ui-vr" s)) grounds)
         pairs   (distinct (concat (for [[_ ink] inks [_ bg] canvases] [bg ink]) (map second fills)))
-        palettes (concat (vals goldens) option-palettes)]
+        palettes (map second @corpus-themes)]
     (is (= [13 6 7] (mapv count [inks grounds fills])) "witness: thirteen text utilities, six backgrounds, seven fills")
     (is (= [".ui-vr"] (remove #(str/starts-with? % ".ui-bg-") (map first grounds)))
         "the one background that is no canvas: a rule, which paints no text")
@@ -1167,12 +1195,13 @@
         "the canvases are the three neutral surfaces every edge is audited on, and only those")
     (is (= 65 (* (count inks) (count canvases))) "witness: the class combinations a host can write")
     (is (= 28 (count pairs)) "witness: seven inks on three canvases, and seven fills")
-    (is (= 220 (count palettes)) "witness: the nineteen seeds and the 201 option cases")
-    (is (= [] (remove #(#{:aa :aaa} (audited %)) pairs)) "each an audited text pair")
-    (is (= [] (for [[bg fg] pairs t palettes [scheme i] [[:light 0] [:dark 1]]
-                    :let [r (o/contrast (get-in t [bg i]) (get-in t [fg i]))] :when (< r 4.5)]
-                [bg fg scheme r]))
-        "and each reads at 4.5 in every palette, light and dark")))
+    (is (= 291 (count palettes)) "witness: the corpus's 90 seeds and 201 option cases")
+    (is (= [] (remove #(#{:aa :aaa} (port-audited %)) pairs)) "each an audited text pair")
+    (is (= [] (take 6 (for [[bg fg] pairs t palettes [scheme i] [[:light 0] [:dark 1]]
+                            :let [r (o/contrast (get-in t [bg i]) (get-in t [fg i]))]
+                            :when (< r (if (= :aaa (port-audited [bg fg])) 7.0 4.5))]
+                        [bg fg scheme (format "%.2f" r)])))
+        "and each reads at its rule in every palette, light and dark")))
 
 (deftest every-border-utility-is-a-visible-edge-on-every-background-utility
   ;; A border a host writes beside a background a host writes, on one element: the edge
@@ -1182,10 +1211,10 @@
         edge   (fn [d] (some #(palette-var (get d %)) ["border-color" "border" "border-top" "border-inline-start" "border-bottom" "border-inline-end"]))
         borders (distinct (for [[s d] single :when (str/starts-with? s ".ui-border") :let [t (edge d)] :when t] t))
         grounds (distinct (for [[s d] single :when (str/starts-with? s ".ui-bg-") :let [t (palette-var (get d "background-color"))] :when t] t))
-        palettes (concat (vals goldens) option-palettes)]
+        palettes (map second @corpus-themes)]
     (is (seq borders) "witness: border colours were found")
     (is (= #{:background :surface :surface-alt} (set grounds)) "witness: the backgrounds")
-    (is (= [] (for [b borders g grounds :when (not= :ui (audited [g b]))] [g b])) "each an audited edge pair")
+    (is (= [] (for [b borders g grounds :when (not= :ui (port-audited [g b]))] [g b])) "each an audited edge pair")
     (is (= [] (for [b borders g grounds t palettes [scheme i] [[:light 0] [:dark 1]]
                     :let [r (o/contrast (get-in t [g i]) (get-in t [b i]))] :when (< r 3.0)] [g b scheme r]))
         "and each at 3:1 in every palette, light and dark")))
@@ -1532,12 +1561,12 @@
         token  (fn [sel] (palette-var (cascaded rules sel ["color"])))
         quiet  (token nav-link) current (token (str nav-link "[aria-current=\"page\"]"))
         ground :surface
-        losers (for [[seed tokens] goldens [scheme i] [[:light 0] [:dark 1]]
+        losers (for [[seed tokens] @corpus-themes [scheme i] [[:light 0] [:dark 1]]
                      :let [q (o/contrast (get-in tokens [ground i]) (get-in tokens [quiet i]))
                            c (o/contrast (get-in tokens [ground i]) (get-in tokens [current i]))]
                      :when (not (< q c))] [seed scheme q c])]
     (is (= [:text-muted :on-surface] [quiet current]) "witness: the quiet and current inks, read through the cascade")
-    (is (< 10 (count goldens)) "witness: the golden seeds were read")
+    (is (= 291 (count @corpus-themes)) "witness: the corpus's palettes were read")
     (is (= [] losers) "quiet items contrast with the bar less than the current one, in every seed, light and dark")))
 
 (deftest a-navbars-items-are-quiet-and-its-brand-the-strongest-ink
@@ -1602,11 +1631,11 @@
 
 (deftest a-navbars-current-and-hovered-items-lie-on-the-hover-ground-and-the-rail-is-the-current-items-alone
   ;; The ground is one shade off the bar and reinforces; the rail marks. So the rail is read
-  ;; against the ground it actually lies on, through the cascade, in every golden palette:
+  ;; against the ground it actually lies on, through the cascade, in every palette of the corpus:
   ;; the generic edge audit reads each edge against the canvases only.
   (let [cases (for [env environments [bp px] [[nil 0] ["sm" 640] ["md" 768] ["lg" 1024]] :when (>= (:width env) px)] [env bp])
         token (fn [rules sel props] (palette-var (cascaded rules sel props)))]
-    (is (< 10 (count goldens)) "witness: the golden seeds were read")
+    (is (= 291 (count @corpus-themes)) "witness: the corpus's palettes were read")
     (is (= 24 (count (filter (comp nil? second) cases))) "witness: 24 environments read in the panel")
     (is (< 24 (count cases)) "witness: and inline, from each breakpoint up")
     (doseq [[env bp] cases
@@ -1623,11 +1652,11 @@
                     ground (token rules cur ["background" "background-color"])
                     rail   (token rules (str cur "::after") (if bp ["border-block-end-color" "border-block-end"] ["border-inline-start"]))
                     ;; DELIBERATE: no ratio for a missing token; the assertion below names it.
-                    losers (for [[seed tokens] goldens [scheme i] [[:light 0] [:dark 1]] :when (and ground rail)
+                    losers (for [[seed tokens] @corpus-themes [scheme i] [[:light 0] [:dark 1]] :when (and ground rail)
                                  :let [r (o/contrast (get-in tokens [ground i]) (get-in tokens [rail i]))] :when (< r 3.0)] [seed scheme r])]]
         (is (= [:surface-hover :primary-border "1"] [ground rail (cascaded rules (str cur "::after") ["opacity"])])
             (str v ": on the hover ground, its rail shown in primary, " where))
-        (is (= :ui (audited [ground rail])) (str [ground rail] " is a pair basaku audits as an edge, " where))
+        (is (= :ui (port-audited [ground rail])) (str [ground rail] " is a pair the audit holds as an edge, " where))
         (is (= [] losers) (str v ": its rail reads at 3:1 on its own ground in every seed, light and dark, " where)))
       (is (= ["0" "0"] [(cascaded rules (str link ":hover::after") ["opacity"]) (cascaded rules (str link ":focus-visible::after") ["opacity"])])
           (str "a hovered or focused item shows no rail: the ground is its mark, " where))
@@ -1639,7 +1668,7 @@
       (doseq [[sel ring lineage] [[link (token rules ".ui-navbar__items a:focus-visible" ["outline-color" "outline"])
                                    (cascaded rules (str link ":focus-visible") ["outline" "outline-color" "outline-style" "outline-width"])]
                                   [more (token rules (str more ":focus-visible") ["outline-color" "outline"]) nil]]
-              :let [losers (for [[seed tokens] goldens [scheme i] [[:light 0] [:dark 1]] :when ring
+              :let [losers (for [[seed tokens] @corpus-themes [scheme i] [[:light 0] [:dark 1]] :when ring
                                  :let [r (o/contrast (get-in tokens [:surface-hover i]) (get-in tokens [ring i]))] :when (< r 3.0)] [seed scheme r])]]
         (is (= [:focus-ring nil] [ring lineage])
             (str "a focused item's ring is the kit's, and " sel " does not redraw it, " where))

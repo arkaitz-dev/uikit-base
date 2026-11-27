@@ -97,6 +97,18 @@ for (const [mode, init] of Object.entries(modes)) {
   const popOpen = id => p.evaluate(id => document.getElementById(id).matches(':popover-open'), id);
   const opener = p.locator('button[commandfor=g-dialog][command=show-modal]').first();
 
+  await check('badges: each outlined in its family\'s border, every kind still one line box high', async () => p.evaluate(() => {
+    // The edge gives a status fill its shape on any canvas (a dark danger fill measured 1.37:1
+    // from the background); it is taken back from the line, so a badge stands where it stood.
+    const probe = v => { const d = document.createElement('div'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
+    const bs = [...document.querySelectorAll('.ui-badge')];
+    return bs.map(b => {
+      const cs = getComputedStyle(b), kind = (b.className.match(/ui-badge--(success|danger|warning|info)/) || [])[1];
+      return { kind: kind || 'neutral', h: b.getBoundingClientRect().height, box: parseFloat(cs.fontSize) * 1.6,
+               edge: cs.borderTopWidth, ink: cs.borderTopColor === probe(kind ? `--ui-${kind}-border` : '--ui-border-strong') };
+    });
+  }), s => s.length >= 4 && s.some(b => b.kind === 'neutral') && s.filter(b => b.kind !== 'neutral').length >= 3
+       && s.every(b => Math.abs(b.h - b.box) < 0.5 && b.edge === '1px' && b.ink));
   await check('dialog: opens by keyboard, Esc closes, focus returns to its button', async () => {
     await opener.focus(); await p.keyboard.press('Enter');
     const open = await isOpen('g-dialog'), inside = await p.evaluate(() => document.getElementById('g-dialog').contains(document.activeElement));
