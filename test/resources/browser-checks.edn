@@ -3,10 +3,10 @@
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
 {:checked "2026-11-27"
- :files {"kit.css" "7a6858b2b33c95a8e6772bf024b5eee45177e677ddfe45a9b5e94682c56473cc"
+ :files {"kit.css" "3f3e329a2939de8cd3f23fdcbd88c62c8588e2f3ebec5ed046b742ba22f2d901"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "e7904eb41dbe42352c02990e73da210f60ae6b038aa6f37614689ff8596218b9"
-         "gallery-check.mjs" "958df493c51af1082f829d2f1f2bdf12dc32a6bd5b22c7176367909477f71675"
+         "gallery-check.mjs" "28533cfbeb117d824fe411329aa4d6bcbc9ac9c58972c5efa9a597fae5002b5f"
          "wb.css" "551519f3b5b3de5eb2cdf9487e111dfd3f1bdf7d3d22337ed82b2fd9ad090595"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -35,6 +35,8 @@
      "toasts: the timed one goes after its time, the x removes the other" true
      "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
+     "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
+     "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
@@ -113,6 +115,8 @@
      "toasts: the timed one goes after its time, the x removes the other" true
      "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
+     "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
+     "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
@@ -193,6 +197,8 @@
      "toasts: the timed one goes after its time, the x removes the other" true
      "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
+     "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
+     "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
@@ -271,6 +277,8 @@
      "toasts: the timed one goes after its time, the x removes the other" true
      "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
+     "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
+     "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
@@ -349,6 +357,8 @@
      "toasts: the timed one goes after its time, the x removes the other" true
      "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
+     "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
+     "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true

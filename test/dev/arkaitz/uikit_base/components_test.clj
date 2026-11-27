@@ -309,7 +309,7 @@
                             (ui/rows (ui/row "x"))
                             (ui/rows {:plain? true} (ui/row "x"))
                             (ui/field req {:id "c" :label "C" :type "checkbox" :inline? true})
-                            (for [k [:neutral :success :danger :warning :info]] (ui/badge k "x"))
+                            (for [k [:neutral :primary :success :danger :warning :info]] (ui/badge k "x"))
                             (ui/card "x")
                             (for [v [:outline-primary :outline-secondary :outline-success :outline-danger :outline-warning :outline-info :link]] (ui/button {:variant v} "x"))
                             (ui/button {:block? true} "x")
@@ -322,6 +322,9 @@
                             (ui/alert req :ok {:heading "h" :dismiss-href "/a"} "x")
                             (ui/badge :info {:corner? true} "1")
                             (ui/progress {:label "p" :animated? true}) (ui/meter {:label "m" :value 1})
+                            (ui/progress req {:label "p" :value 0.4 :show-label? true})
+                            (for [p [:top-start :top-center :top-end :middle-start :middle-center :middle-end :bottom-start :bottom-center]]
+                              (ui/toasts {:placement p} (ui/toast req {:kind :ok :filled? true} "x")))
                             (ui/spinner req) (ui/placeholder req)
                             (ui/spinner req {:grow? true :size :sm}) (ui/spinner req {:size :lg})
                             (ui/placeholder req {:widths [25 50 75 100] :size :xs}) (ui/placeholder req {:size :sm}) (ui/placeholder req {:size :lg})
@@ -335,9 +338,17 @@
                             (ui/collapse {:summary "s"} "b") (ui/accordion {:items [["a" "b"]]})
                             (ui/scroller {:label "s"} "a")))
         classes (set (mapcat #(str/split % #" ") (map second (re-seq #"class=\"([^\"]*)\"" markup))))]
-    (is (= 125 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two; N5a's grown and two sized spinners, four bar widths and three bar heights — a count measured once: " (sort classes)))
-    (is (= [] (remove #(re-find (re-pattern (str "(?m)(^\\s*|[,{}]\\s*)\\." % "\\s*[,{>]")) kit) classes))
-        "each is the whole selector of a rule of kit.css: a class the kit does not style is a component nobody styled")))
+    (is (= 143 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two; N5a's grown and two sized spinners, four bar widths and three bar heights; N5b's toasts, never emitted here before, 14: the region and its eight placements, the toast, its kind, filled, its body and its close; N5c's primary badge and the shown progress's field, head and value, 4 — a count measured once: " (sort classes)))
+    ;; A rule may lead with the class alone, with another (`.ui-toast--filled.ui-toast--ok` styles a
+    ;; filled toast kind by kind), or as the parent of what it styles (`.ui-table--striped > tbody`, a
+    ;; modifier styling its rows); a class seen only further back, or after another, leads nothing.
+    (let [styled? (fn [css c] (re-find (re-pattern (str "(?m)(^\\s*|[,{}]\\s*)\\." c "(\\s*[,{>]|\\.[\\w-]+\\s*[,{>])")) css))]
+      (is (= [true true true false false] [(boolean (styled? ".a { x: 1; }" "a")) (boolean (styled? ".a.b { x: 1; }" "a"))
+                                          (boolean (styled? ".a > .b { x: 1; }" "a")) (boolean (styled? ".a .b { x: 1; }" "a"))
+                                          (boolean (styled? ".b.a { x: 1; }" "a"))])
+          "witness: a class alone, leading a compound or as a parent leads a rule; further back or trailing it does not")
+      (is (= [] (remove #(styled? kit %) classes))
+          "each is a rule's whole subject in kit.css, alone or with another class: a class the kit does not style is a component nobody styled"))))
 
 ;; --- table, pager, badge, card --------------------------------------------------------
 
@@ -784,12 +795,12 @@
 
 (deftest a-badge-has-its-kinds-class-and-neutral-has-none-of-its-own
   (is (= "<span class=\"ui-badge\">Open</span>" (html (ui/badge :neutral "Open"))))
-  (doseq [k [:success :danger :warning :info]]
+  (doseq [k [:primary :success :danger :warning :info]]
     (is (= (str "<span class=\"ui-badge ui-badge--" (name k) "\">Open</span>") (html (ui/badge k "Open"))) (name k)))
   (is (= "<span class=\"ui-badge ui-badge--success mine\" id=\"b\" title=\"t\">Paid<b>!&lt;</b></span>"
          (html (ui/badge :success {:class "mine" :id "b" :title "t"} "Paid" [:b "!<"]))))
-  (doseq [k [:bad nil "success" :ok :primary]]
-    (is (= ["uikit-base: a badge is :neutral, :success, :danger, :warning or :info" {:kind k}] (refusal #(ui/badge k "x"))) (pr-str k))))
+  (doseq [k [:bad nil "success" "primary" :ok :secondary]]
+    (is (= ["uikit-base: a badge is :neutral, :primary, :success, :danger, :warning or :info" {:kind k}] (refusal #(ui/badge k "x"))) (pr-str k))))
 
 (deftest a-card-is-a-surface-around-its-body
   (is (= "<div class=\"ui-card\"><h2>T</h2>body&lt;</div>" (html (ui/card [:h2 "T"] "body<"))))
@@ -1165,6 +1176,36 @@
     (is (= ["uikit-base: a progress's :max is a number above zero" {:max m}] (refusal #(ui/progress {:label "P" :max m}))) (pr-str m)))
   (doseq [v [-1 11 "4" ##NaN 1/3]]
     (is (= ["uikit-base: a progress's :value is a number from 0 to its :max" {:value v}] (refusal #(ui/progress {:label "P" :max 10 :value v}))) (pr-str v))))
+
+(deftest a-progress-shows-its-name-and-whole-percent-when-asked
+  (let [shown (fn [value text] (str "<div class=\"ui-progress-field\"><span aria-hidden=\"true\" class=\"ui-progress-field__head\"><span>Upload &lt;a&gt;</span>"
+                                    "<span class=\"ui-progress-field__value\">" text "</span></span>"
+                                    "<progress aria-describedby=\"d\" aria-label=\"Upload &lt;a&gt;\" class=\"ui-progress x\" id=\"p\" max=\"10\" value=\"" value "\"></progress></div>"))
+        opts  {:label "Upload <a>" :value 4 :max 10 :show-label? true
+               :attrs {:class "x" :id "p" :aria-label "o" "ARIA-LABELLEDBY" "y" :aria-describedby "d"}}
+        es    "40 %"]
+    (is (and (str/includes? es " ") (not (str/includes? es " "))) "witness: the Spanish percent's space is the no-break one")
+    (is (= (shown 4 "40%") (html (ui/progress {:wb/tr (tr-for :en)} opts)))
+        "the bar is named by the very text shown, what is shown is for the eye alone, and no host's name replaces the visible one")
+    (is (= (shown 4 es) (html (ui/progress {:wb/tr (tr-for :es)} opts))) "in the reader's language")
+    (doseq [p [(ui/progress opts) (ui/progress nil opts) (ui/progress {} opts)]]
+      (is (= (shown 4 "40%") (html p)) "the kit's English without a translator")))
+  (is (= (str "<div class=\"ui-progress-field\"><span aria-hidden=\"true\" class=\"ui-progress-field__head\"><span>Sync</span></span>"
+              "<progress aria-label=\"Sync\" class=\"ui-progress\" max=\"1\"></progress></div>")
+         (html (ui/progress {:label "Sync" :show-label? true :attrs {:value 0.5}})))
+      "under way, so the name alone")
+  (doseq [[v m want] [[0.29 1 "29%"] [0.58 1 "58%"] [0.57 1 "57%"] [0.995 1 "99%"] [0.999 1 "99%"] [0.005 1 "0%"]
+                      [2 3 "66%"] [1 3 "33%"] [0.1 0.3 "33%"] [0 1 "0%"] [1 1 "100%"] [3 3 "100%"] [0.3 0.3 "100%"]
+                      [999999999999999999 1000000000000000000 "99%"] [Long/MAX_VALUE Long/MAX_VALUE "100%"] [(dec Long/MAX_VALUE) Long/MAX_VALUE "99%"]]]
+    (let [said (map second (re-seq #"ui-progress-field__value\">([^<]*)<" (html (ui/progress {:label "P" :value v :max m :show-label? true}))))]
+      (is (= [want] said) (str "whole percent, rounded down and counted exactly, 100 only once full: " [v m]))))
+  (is (= "<progress aria-label=\"S\" aria-labelledby=\"x\" class=\"ui-progress\" max=\"1\"></progress>"
+         (html (ui/progress {:wb/tr (tr-for :en)} {:label "S" :attrs {:aria-labelledby "x"}})))
+      "not shown, the bar is as it was: its aria-label, and a host's own aria-labelledby kept")
+  (doseq [[o want] [[{:label nil :value 0} ["uikit-base: a progress is named by its label" {:label nil}]]
+                    [{:label "P" :max 0} ["uikit-base: a progress's :max is a number above zero" {:max 0}]]
+                    [{:label "P" :max 10 :value 11} ["uikit-base: a progress's :value is a number from 0 to its :max" {:value 11}]]]]
+    (is (= want (refusal #(ui/progress (assoc o :show-label? true)))) (str "refused shown as when not " o))))
 
 (deftest a-meter-is-a-named-measure-within-its-range
   (is (= "<meter aria-label=\"Places &lt;taken&gt;\" class=\"ui-meter x\" high=\"18\" low=\"5\" max=\"20\" min=\"0\" optimum=\"2\" value=\"17\"></meter>"
@@ -1660,7 +1701,7 @@
 
 (deftest every-word-of-the-kit-is-spoken-in-both-its-languages
   (let [ks (fn [l] (set (keys (get-in ui/words [l :uikit-base]))))]
-    (is (= 15 (count (ks :en))) "witness: the kit's words, a count measured once — N1's :menu, the navbar toggle's name, the fifteenth")
+    (is (= 16 (count (ks :en))) "witness: the kit's words, a count measured once — N1's :menu, the navbar toggle's name, the fifteenth, and N5c's :percent, a shown progress's value")
     (is (= (ks :en) (ks :es)) "a word missing in Spanish would fall back to English mid-page")))
 
 ;; --- K19: scrollspy ------------------------------------------------------------------------

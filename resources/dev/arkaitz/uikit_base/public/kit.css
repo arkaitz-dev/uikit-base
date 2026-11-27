@@ -425,6 +425,7 @@
       font-size: var(--ui-font-size-xs); line-height: calc(1.6em - 2px);
       border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-full); color: var(--ui-on-neutral); background: var(--ui-neutral);
     }
+    .ui-badge--primary { color: var(--ui-on-primary); background: var(--ui-primary); border-color: var(--ui-primary-border); }
     .ui-badge--success { color: var(--ui-on-success); background: var(--ui-success); border-color: var(--ui-success-border); }
     .ui-badge--danger { color: var(--ui-on-danger); background: var(--ui-danger); border-color: var(--ui-danger-border); }
     .ui-badge--warning { color: var(--ui-on-warning); background: var(--ui-warning); border-color: var(--ui-warning-border); }
@@ -437,6 +438,10 @@
      * shorthand: the user agent paints its own gradient image there, which a
      * background-color alone sits under (measured in Chrome: a grey track, a yellow sheen). */
     .ui-progress { inline-size: 100%; accent-color: var(--ui-primary-border); }
+    /* A progress shown with its name above it and its value at the line's end. */
+    .ui-progress-field { display: grid; gap: var(--ui-spacing-xxs); }
+    .ui-progress-field__head { display: flex; justify-content: space-between; gap: var(--ui-spacing-sm); }
+    .ui-progress-field__value { font-variant-numeric: tabular-nums; }
     .ui-progress--striped, .ui-progress--animated {
       appearance: none; block-size: 1rem; border: 0; border-radius: var(--ui-radius-full); overflow: hidden;
       background-color: var(--ui-surface-alt);
@@ -972,13 +977,13 @@
     .ui-toast--filled.ui-toast--warning { color: var(--ui-on-warning); background: var(--ui-warning); border-color: var(--ui-warning-border); }
     .ui-toast--filled.ui-toast--error { color: var(--ui-on-danger); background: var(--ui-danger); border-color: var(--ui-danger-border); }
     .ui-toast--filled.ui-toast--ok .ui-toast__close { color: var(--ui-on-success); background: var(--ui-success); }
-    .ui-toast--filled.ui-toast--ok .ui-toast__close:hover { color: var(--ui-on-success); background: var(--ui-success-hover); }
+    .ui-toast--filled.ui-toast--ok .ui-toast__close:hover:not(:disabled) { color: var(--ui-on-success); background: var(--ui-success-hover); }
     .ui-toast--filled.ui-toast--info .ui-toast__close { color: var(--ui-on-info); background: var(--ui-info); }
-    .ui-toast--filled.ui-toast--info .ui-toast__close:hover { color: var(--ui-on-info); background: var(--ui-info-hover); }
+    .ui-toast--filled.ui-toast--info .ui-toast__close:hover:not(:disabled) { color: var(--ui-on-info); background: var(--ui-info-hover); }
     .ui-toast--filled.ui-toast--warning .ui-toast__close { color: var(--ui-on-warning); background: var(--ui-warning); }
-    .ui-toast--filled.ui-toast--warning .ui-toast__close:hover { color: var(--ui-on-warning); background: var(--ui-warning-hover); }
+    .ui-toast--filled.ui-toast--warning .ui-toast__close:hover:not(:disabled) { color: var(--ui-on-warning); background: var(--ui-warning-hover); }
     .ui-toast--filled.ui-toast--error .ui-toast__close { color: var(--ui-on-danger); background: var(--ui-danger); }
-    .ui-toast--filled.ui-toast--error .ui-toast__close:hover { color: var(--ui-on-danger); background: var(--ui-danger-hover); }
+    .ui-toast--filled.ui-toast--error .ui-toast__close:hover:not(:disabled) { color: var(--ui-on-danger); background: var(--ui-danger-hover); }
     /* Placed elsewhere: the top or the middle of the block, the start or the centre of the
      * line, a middle or a centre the screen's. The middle is aligned in the box its insets
      * leave, as tall as its content: auto margins about a fit-content box sat a toasts
@@ -988,6 +993,9 @@
     .ui-toasts--middle-start, .ui-toasts--middle-center, .ui-toasts--middle-end { inset-block: 0; align-self: center; }
     .ui-toasts--top-start, .ui-toasts--middle-start, .ui-toasts--bottom-start { inset-inline: var(--ui-spacing-md) auto; }
     .ui-toasts--top-center, .ui-toasts--middle-center, .ui-toasts--bottom-center { inset-inline: 0; margin-inline: auto; }
+    /* A close mark that cannot be pressed, after every close rule it must win over, the filled
+     * toasts' among them, whose hover leaves it alone. */
+    .ui-close:disabled, .ui-toast--filled .ui-close:disabled { color: var(--ui-disabled-fg); background: var(--ui-disabled-bg); cursor: not-allowed; }
 
     /* Carousels: a row that scrolls a slide at a time, each as wide as it; its buttons hidden
      * until the script that drives them runs, and the one that turns it, where motion is

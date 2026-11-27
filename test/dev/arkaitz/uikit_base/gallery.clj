@@ -33,7 +33,7 @@
                   (for [v [:outline-primary :outline-danger]] (ui/button {:variant v :type "button"} (name v)))
                   [(ui/button {:size :sm :type "button"} "sm") (ui/button {:size :lg :type "button"} "lg")
                    (ui/link-button "/" {:variant :secondary :subject "the gallery"} "Home")
-                   (ui/close-button r)]))
+                   (ui/close-button r {:id "g-close-on"}) (ui/close-button r {:id "g-close-off" :disabled true})]))
     (ui/button {:block? true :type "button"} "block")
     (ui/button-group {:label "Alignment"} (ui/button {:type "button"} "Start") (ui/button {:type "button"} "Centre") (ui/button {:type "button"} "End"))
     (ui/button-group {:label "Lesson" :id "g-group-confirm"}
@@ -121,9 +121,11 @@
     (ui/notice :ok "Saved.") (ui/notice :error "Refused.")
     (ui/alert r :warning {:heading "Heads up" :dismiss-href "/"} "Something to read.")
     (ui/alert r :ok {:dismiss-param "outcome"} "Dismissed back to this page, its other parameters kept.")
-    [:p (ui/badge :neutral "draft") " " (ui/badge :success "paid") " " (ui/badge :info {:label "unread"} 3)]
+    [:p (ui/badge :neutral "draft") " " (ui/badge :primary "new") " " (ui/badge :success "paid") " " (ui/badge :info {:label "unread"} 3)]
     [:p.ui-position-relative "Inbox" (ui/badge :danger {:corner? true :label "new"} 9)]
     (ui/progress {:value 0.4 :label "Upload"}) (ui/progress {:label "Working" :striped? true :animated? true})
+    (ui/progress r {:value 0.4 :label "Upload" :show-label? true :attrs {:id "g-progress-shown"}})
+    (ui/progress r {:label "Working" :show-label? true :attrs {:id "g-progress-shown-busy"}})
     (ui/meter {:value 7 :max 10 :low 3 :high 8 :optimum 10 :label "Places taken"})
     (ui/spinner r) (ui/placeholder r {:lines 2 :id "g-ph"})
     [:p (ui/spinner r {:size :sm :id "g-spin-sm"}) " " (ui/spinner r {:size :lg :id "g-spin-lg"}) " "

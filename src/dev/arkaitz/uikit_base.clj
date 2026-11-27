@@ -628,11 +628,11 @@
   {:en {:uikit-base {:previous "Previous" :next "Next" :pages "Pages" :breadcrumbs "Breadcrumbs"
                      :shown-once "Copy it now: it will not be shown again." :close "Close" :loading "Loading…" :menu "Menu"
                      :carousel "carousel" :slide "slide" :slide-of "%1 of %2" :previous-slide "Previous slide"
-                     :next-slide "Next slide" :stop-rotation "Stop automatic slide show" :start-rotation "Start automatic slide show"}}
+                     :next-slide "Next slide" :stop-rotation "Stop automatic slide show" :start-rotation "Start automatic slide show" :percent "%1%"}}
    :es {:uikit-base {:previous "Anterior" :next "Siguiente" :pages "Páginas" :breadcrumbs "Ruta de navegación"
                      :shown-once "Cópialo ahora: no se volverá a mostrar." :close "Cerrar" :loading "Cargando…" :menu "Menú"
                      :carousel "carrusel" :slide "diapositiva" :slide-of "%1 de %2" :previous-slide "Diapositiva anterior"
-                     :next-slide "Diapositiva siguiente" :stop-rotation "Detener el pase automático" :start-rotation "Iniciar el pase automático"}}})
+                     :next-slide "Diapositiva siguiente" :stop-rotation "Detener el pase automático" :start-rotation "Iniciar el pase automático" :percent "%1\u00a0%"}}})
 
 (defn- kit-word
   "The caller's word, or the kit's `k` in the reader's language when the caller gave none
@@ -848,18 +848,18 @@
                (not (or (nil? meta) (false? meta) (and (string? meta) (str/blank? meta)))) (conj [:header.ui-message__meta meta]))
              body)])
 
-(def ^:private badge-kinds #{:neutral :success :danger :warning :info})
+(def ^:private badge-kinds #{:neutral :primary :success :danger :warning :info})
 
 (defn badge
   "`(badge kind attrs? & body)` → a status as a small filled label: `kind` is `:neutral`,
-  `:success`, `:danger`, `:warning` or `:info`. The colour is the kind's, never the only
-  sign: the body names it. A count says what it counts through `:label`, read after it by
-  a screen reader and never shown — `(badge :info {:label \"unread\"} 3)` is \"3 unread\".
-  `:corner? true` sets it on the corner of its container, at the inline end, which must be
-  positioned (`ui-position-relative`)."
+  `:primary`, in the brand's fill, `:success`, `:danger`, `:warning` or `:info`. The colour
+  is the kind's, never the only sign: the body names it. A count says what it counts
+  through `:label`, read after it by a screen reader and never shown — `(badge :info
+  {:label \"unread\"} 3)` is \"3 unread\". `:corner? true` sets it on the corner of its
+  container, at the inline end, which must be positioned (`ui-position-relative`)."
   [kind & more]
   (when-not (badge-kinds kind)
-    (throw (ex-info "uikit-base: a badge is :neutral, :success, :danger, :warning or :info" {:kind kind})))
+    (throw (ex-info "uikit-base: a badge is :neutral, :primary, :success, :danger, :warning or :info" {:kind kind})))
   (let [[attrs body] (split-attrs more)
         {:keys [label corner?]} attrs]
     (cond-> (into [:span (with-attrs {:class (str "ui-badge" (when (not= :neutral kind) (str " ui-badge--" (name kind))) (when corner? " ui-badge--corner"))}
@@ -869,25 +869,47 @@
 
 (defn- finite? [x] (and (number? x) (not (ratio? x)) (Double/isFinite (double x))))
 
+(declare kit-said)
+
+(defn- whole-percent
+  "`value` of `max` in whole percent, rounded down so a bar reads 100 only once full,
+  counted exactly: 0.29 is 29, never 28 by a binary fraction, and a value a hair short of
+  its max is 99, never 100 by a double's rounding."
+  [value max]
+  (long (quot (*' 100 (rationalize value)) (rationalize max))))
+
 (defn progress
-  "`(progress {:value :max :label :striped? :animated? :attrs})` → the platform's
-  `<progress>`, named by `:label`, which is required: a bar nobody names is read as a
-  number about nothing. `:value` runs from 0 to `:max` (1 unless given); without one it
-  says only that something is under way. `:striped? true` stripes its bar and
+  "`(progress request? {:value :max :label :show-label? :striped? :animated? :attrs})` → the
+  platform's `<progress>`, named by `:label`, which is required: a bar nobody names is read
+  as a number about nothing. `:value` runs from 0 to `:max` (1 unless given); without one it
+  says only that something is under way. `:show-label? true` shows the name above the bar
+  and the value beside it in whole percent, rounded down, in the kit's word
+  `:uikit-base/percent` in the reader's language when the `request` is given (in English
+  when it is not). The bar's name is its `aria-label` either way, the very text shown, and
+  what is shown is hidden from a screen reader, which hears the bar's name and value once;
+  a label element would name it only where an engine maps one to a progress. Shown, no
+  host's `aria-labelledby` names it instead. `:striped? true` stripes its bar and
   `:animated? true` moves the stripes, which stop where the reader asked for reduced
-  motion. Its value, max and name are its own; `attrs` are the rest."
-  [{:keys [value max label striped? animated? attrs]}]
-  (named! "a progress" label)
-  (let [mx (if (nil? max) 1 max)]
-    (when-not (and (finite? mx) (pos? mx))
-      (throw (ex-info "uikit-base: a progress's :max is a number above zero" {:max max})))
-    (when-not (or (nil? value) (and (finite? value) (<= 0 value mx)))
-      (throw (ex-info "uikit-base: a progress's :value is a number from 0 to its :max" {:value value})))
-    [:progress (with-attrs (cond-> {:class (str/join " " (cond-> ["ui-progress"] (or striped? animated?) (conj "ui-progress--striped")
-                                                           animated? (conj "ui-progress--animated")))
-                                    :max mx :aria-label label}
-                             (some? value) (assoc :value value))
-                           (dissoc (normalised attrs) :value) [:max :aria-label])]))
+  motion. Its value, max and name are its own; `attrs` are the rest, on the bar."
+  ([opts] (progress nil opts))
+  ([request {:keys [value max label show-label? striped? animated? attrs]}]
+   (named! "a progress" label)
+   (let [mx (if (nil? max) 1 max)]
+     (when-not (and (finite? mx) (pos? mx))
+       (throw (ex-info "uikit-base: a progress's :max is a number above zero" {:max max})))
+     (when-not (or (nil? value) (and (finite? value) (<= 0 value mx)))
+       (throw (ex-info "uikit-base: a progress's :value is a number from 0 to its :max" {:value value})))
+     (let [bar [:progress (with-attrs (cond-> {:class (str/join " " (cond-> ["ui-progress"] (or striped? animated?) (conj "ui-progress--striped")
+                                                                     animated? (conj "ui-progress--animated")))
+                                               :max mx :aria-label label}
+                                        (some? value) (assoc :value value))
+                                      (cond-> (dissoc (normalised attrs) :value) show-label? (dissoc :aria-labelledby)) [:max :aria-label])]]
+       (if show-label?
+         [:div.ui-progress-field
+          (cond-> [:span.ui-progress-field__head {:aria-hidden "true"} [:span label]]
+            (some? value) (conj [:span.ui-progress-field__value (kit-said request :uikit-base/percent [(whole-percent value mx)])]))
+          bar]
+         bar)))))
 
 (defn meter
   "`(meter {:value :min :max :low :high :optimum :label :attrs})` → the platform's

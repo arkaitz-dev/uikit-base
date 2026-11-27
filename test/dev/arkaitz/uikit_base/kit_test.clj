@@ -480,6 +480,19 @@
   text and marks nothing on a track. Named one by one, so a new one is decided."
   #{".ui-dialog::backdrop"})
 
+(defn- disabled-selector?
+  "Whether `s` selects a control that cannot be used: `:disabled` or `aria-disabled` outside
+  a `:not()`, which names what a rule leaves alone (`:hover:not(:disabled)` is the hover of
+  an enabled one)."
+  [s]
+  (let [bare (str/replace s #":not\([^)]*\)" "")]
+    (boolean (or (str/includes? bare ":disabled") (str/includes? bare "aria-disabled")))))
+
+(deftest the-disabled-predicate-reads-a-not-as-what-a-rule-leaves-alone
+  (is (= [true true true false false]
+         (mapv disabled-selector? [".ui-btn:disabled" ".ui-btn[aria-disabled=\"true\"]" ".ui-toast--filled .ui-close:disabled"
+                                   ".ui-toast__close:hover:not(:disabled)" ".ui-btn:hover"]))))
+
 (deftest every-text-the-kit-paints-is-an-audited-pair-and-reads-at-its-rule
   ;; The port's audit, basaku's pairs as raised and added (audit.clj), measured over the
   ;; corpus's 291 palettes: an AA pair at 4.5, an AAA one at 7, a disabled one under 4.5.
@@ -490,13 +503,13 @@
                                :when fg
                                bg (if bg [bg] [:background :surface :surface-alt])]
                            [s bg fg]))
-        disabled? (fn [[s]] (or (str/includes? s ":disabled") (str/includes? s "aria-disabled")))]
+        disabled? (fn [[s]] (disabled-selector? s))]
     (is (= backdrops (set (for [[sels decls] (leaf-rules) s sels :when (backdrops s) :when (palette-var (get decls "background-color"))] s)))
         "every backdrop named is still drawn, on a palette token")
     (is (= [0 2 1] (specificity ".ui-pager a:focus-visible")) "witness: the test's specificity")
     (is (= #{".ui-btn--primary:hover" ".ui-btn--primary" ".ui-btn:hover" ".ui-btn"} (set (selectors-implied ".ui-btn--primary:hover")))
         "witness: a variant's hover is also the base's hover")
-    (is (= 233 (count pairs)) (str "witness: every painted pair found — the kit's 175 (0.5.0's 80; K9's six outlines in three states, the link button in three, the pressed one and the pressed one hovered, the close button in two; K10's floating label on three canvases and the input group's text; K12's stripe, hovered row, current page, current pill, the list group, its link on three canvases, hovered and current; K13's card nav on its own ground, the figure's caption and the collapse's summary on three canvases each, the accordion and its open summary; K16's dialog; K17's menu and popover, the menu's link on three canvases and hovered, the tooltip; K18's toast; K19's scrollspy link on three canvases; N1's bar, its brand and its panel, its link on three canvases and hovered; then a host's own link in the items on three canvases and hovered, and a dropdown's toggle drawn as a link and hovered; then the rail design's 24 navbar pairs in place of those 13: the bar, its brand and its panel, the quiet ink of a link and of a dropdown's toggle on the bar, both hovered and focused on the hover ground, a link current as page, true or location, and inline both hovered and focused on the bar's ground at each of three breakpoints; then the hover ground's net -12: those 12 inline ones gone, as inline the item keeps the panel's hover ground, and the three current ones on the hover ground instead of the bar's; N2's responsive offcanvas drawn in the page at three breakpoints, the page's ink on its ground, 3; N2's dropdown header in muted ink on the three canvases, 3, and its disabled item, at rest and hovered, on the audited disabled pair, 2; N3's plaintext ink on the three canvases, since it paints no ground of its own, 3; N3's refused check, its label's and a radio choice's danger ink on the three canvases, 6; N3's client message in danger ink on the three canvases, 3; N3's file button, the kit's plain button at rest, hovered and disabled, 3), then the utilities' 46: seven fills, five link and eight text inks on three canvases each, then N5b's filled toasts, 12: each kind's toast and its close on the kind's fill, and the close hovered on its hover — a count measured once: " (count pairs)))
+    (is (= 236 (count pairs)) (str "witness: every painted pair found — the kit's 175 (0.5.0's 80; K9's six outlines in three states, the link button in three, the pressed one and the pressed one hovered, the close button in two; K10's floating label on three canvases and the input group's text; K12's stripe, hovered row, current page, current pill, the list group, its link on three canvases, hovered and current; K13's card nav on its own ground, the figure's caption and the collapse's summary on three canvases each, the accordion and its open summary; K16's dialog; K17's menu and popover, the menu's link on three canvases and hovered, the tooltip; K18's toast; K19's scrollspy link on three canvases; N1's bar, its brand and its panel, its link on three canvases and hovered; then a host's own link in the items on three canvases and hovered, and a dropdown's toggle drawn as a link and hovered; then the rail design's 24 navbar pairs in place of those 13: the bar, its brand and its panel, the quiet ink of a link and of a dropdown's toggle on the bar, both hovered and focused on the hover ground, a link current as page, true or location, and inline both hovered and focused on the bar's ground at each of three breakpoints; then the hover ground's net -12: those 12 inline ones gone, as inline the item keeps the panel's hover ground, and the three current ones on the hover ground instead of the bar's; N2's responsive offcanvas drawn in the page at three breakpoints, the page's ink on its ground, 3; N2's dropdown header in muted ink on the three canvases, 3, and its disabled item, at rest and hovered, on the audited disabled pair, 2; N3's plaintext ink on the three canvases, since it paints no ground of its own, 3; N3's refused check, its label's and a radio choice's danger ink on the three canvases, 6; N3's client message in danger ink on the three canvases, 3; N3's file button, the kit's plain button at rest, hovered and disabled, 3), then the utilities' 46: seven fills, five link and eight text inks on three canvases each, then N5b's filled toasts, 12: each kind's toast and its close on the kind's fill, and the close hovered on its hover; then N5c's 3: the primary badge on its fill, and a disabled close plain and in a filled toast on the audited disabled pair — a count measured once: " (count pairs)))
     (is (= 21.0 (o/contrast "#000000" "#ffffff")) "witness: the test's WCAG")
     (doseq [[s bg fg :as p] pairs]
       (testing s
@@ -743,7 +756,7 @@
         read     (fn [k v] (if (= "background-image" k) (mapcat tokens (remove #(re-matches angle %) (apply concat (gradients v)))) (tokens v)))]
     (is (= [6 20] [(count painted) (count stops)])
         (str "witness: the gradients read — the select's arrow, two halves of a square of two stops each, and the striped progress's four of four stops: " [(count painted) (count stops)]))
-    (is (= 460 (count bearing)) (str "witness: the colour-bearing declarations, the kit's 355 (0.5.0's 119; the striped progress with no value 2; K9's 42 outline, 4 link, 6 pressed (one hovered) and 5 close; K10's 13: touched edges, switch, range, floating label, group text; K11's 19: progress 6, meter 10, spinner 2, placeholder 1; K12's 21: table 5, pager 2, pills 5, list group 9; K13's 12: card nav 4, figure 1, collapse 1, accordion 6; K16's 7: dialog 4, backdrop 1, head and foot lines 2; K17's 10: menu and popover 4, the menu's link 3, the tooltip 3; K18's 9: the toast 5, its kinds 4; K19's 3: the scrollspy link's ink and edge, the current edge; N1's 21: the bar 3, the sticky header's ground 1, the brand 1, the bars' two edges 2, the panel 5, the link 1 and hovered 2, and at each of the three breakpoints the panel's border and shadow taken away 6; then 4 for a dropdown's toggle drawn as a link, its ground and no edge, hovered ink and ground; then the rail design's net 14: 7 in place of the old link rules' 7, then at each breakpoint the inline hover ground, the rail's start edge taken away and its bottom edge, and the current rail's colour, 12, and the caret's two edges in the button's ink, 2; then the inline items' ring drawn inside them, its inset halo at each breakpoint, 3; then the hover ground's net -5: the current item's ground, 1, and the toggle's rail, the neutral hover rail and the inline hover ground taken back gone, the current rail's colour folded into the inline rail, 13 rules out and 7 in; N2's vertical tabs, 6: the column's line and the bottom one taken back, the current one's rail and its shadow taken back, its focus halo, and the pills' line taken back; N2's responsive offcanvas at three breakpoints, its ink, ground, edge and shadow each, 12; N2's dropdown: the header's ink, the divider's line, the disabled item's ink and ground, 4; N3's plaintext field, its clear edge, its ink and its clear ground, 3; then background images read too, 5: the striped progress's four, which were there, and N3's select arrow, one; N3's checks drawn by the kit, net 4: the native check's accent and the switch's six rules of its own gone, then the box's ground and edge and the checked one's, which the switch shares, the marks' edge, the knob's edge and its checked one, and refused the danger edge, the checked ground, the marks' edge, the knob's too, and the label's ink; N3's file button, 10: its ink, ground, edge and separator, hovered ink and ground, disabled ink and ground, and each engine's swatch's edge taken away; N5a's 2: the growing dot's ground, and the ring's edge it takes away) and the utilities' 72, a count measured once: ; then C13's badge edges, 5: the neutral badge in the strong border and the four status families in their own; then N5b's filled toasts, 28: each kind's ink, fill and edge, its close's ink and ground, and hovered its ink and ground" (count bearing)))
+    (is (= 465 (count bearing)) (str "witness: the colour-bearing declarations, the kit's 355 (0.5.0's 119; the striped progress with no value 2; K9's 42 outline, 4 link, 6 pressed (one hovered) and 5 close; K10's 13: touched edges, switch, range, floating label, group text; K11's 19: progress 6, meter 10, spinner 2, placeholder 1; K12's 21: table 5, pager 2, pills 5, list group 9; K13's 12: card nav 4, figure 1, collapse 1, accordion 6; K16's 7: dialog 4, backdrop 1, head and foot lines 2; K17's 10: menu and popover 4, the menu's link 3, the tooltip 3; K18's 9: the toast 5, its kinds 4; K19's 3: the scrollspy link's ink and edge, the current edge; N1's 21: the bar 3, the sticky header's ground 1, the brand 1, the bars' two edges 2, the panel 5, the link 1 and hovered 2, and at each of the three breakpoints the panel's border and shadow taken away 6; then 4 for a dropdown's toggle drawn as a link, its ground and no edge, hovered ink and ground; then the rail design's net 14: 7 in place of the old link rules' 7, then at each breakpoint the inline hover ground, the rail's start edge taken away and its bottom edge, and the current rail's colour, 12, and the caret's two edges in the button's ink, 2; then the inline items' ring drawn inside them, its inset halo at each breakpoint, 3; then the hover ground's net -5: the current item's ground, 1, and the toggle's rail, the neutral hover rail and the inline hover ground taken back gone, the current rail's colour folded into the inline rail, 13 rules out and 7 in; N2's vertical tabs, 6: the column's line and the bottom one taken back, the current one's rail and its shadow taken back, its focus halo, and the pills' line taken back; N2's responsive offcanvas at three breakpoints, its ink, ground, edge and shadow each, 12; N2's dropdown: the header's ink, the divider's line, the disabled item's ink and ground, 4; N3's plaintext field, its clear edge, its ink and its clear ground, 3; then background images read too, 5: the striped progress's four, which were there, and N3's select arrow, one; N3's checks drawn by the kit, net 4: the native check's accent and the switch's six rules of its own gone, then the box's ground and edge and the checked one's, which the switch shares, the marks' edge, the knob's edge and its checked one, and refused the danger edge, the checked ground, the marks' edge, the knob's too, and the label's ink; N3's file button, 10: its ink, ground, edge and separator, hovered ink and ground, disabled ink and ground, and each engine's swatch's edge taken away; N5a's 2: the growing dot's ground, and the ring's edge it takes away) and the utilities' 72, a count measured once: ; then C13's badge edges, 5: the neutral badge in the strong border and the four status families in their own; then N5b's filled toasts, 28: each kind's ink, fill and edge, its close's ink and ground, and hovered its ink and ground; then N5c's 5: the primary badge's ink, fill and edge, and the disabled close's ink and ground" (count bearing)))
     (is (= see-through (set (for [[sels k v] decls :when (re-find #"\btransparent\b" v) s sels] [s k])))
         "transparent is declared where it is named and nowhere else")
     (is (= [] (for [[sels k v] bearing t (read k v) :when (not (token-ok t)) :when (not (clear? sels k t))] [sels k t]))
@@ -776,7 +789,7 @@
 (deftest every-control-edge-is-visible
   (let [found (distinct (for [[sels decls] (leaf-rules) s sels
                               :when (str/starts-with? s ".ui-")
-                              :when (not (or (str/includes? s ":disabled") (str/includes? s "aria-disabled")))
+                              :when (not (disabled-selector? s))
                               [k v] decls :when (re-find #"^(border|outline|accent-color)" k)
                               :let [t (palette-var v)] :when t]
                           [s t]))
@@ -788,7 +801,7 @@
         mark? (fn [s] (re-find #"^\.ui-check.*::before$" s))
         grounds (fn [s] (if-let [g (and (mark? s) (resolved (leaf-rules) (str/replace s #"::before$" "") backgrounds))] [g] [:background :surface :surface-alt]))]
     (is (= dividers (set (filter dividers found))) "every divider named is still drawn")
-    (is (= 96 (count edges)) (str "witness: the edges — the kit's 75 (0.5.0's 27; K9's six outline edges, the pressed edge and the close button's ring; K10's touched edges in success and danger, the switch's two, the range's accent and ring, the group's text; K11's progress accent and the spinner's two; K12's list link's ring, its lines named dividers; K13's rings on the collapse's and the accordion's summaries and the scroller; K16's ring on a scrollable dialog's body, its lines named dividers; K17's ring on a menu's link, the menu's and popover's edges named dividers; K18's toast edge and its four kinds, the carousel viewport's ring, the toast's outer line a divider; K19's ring on a scrollspy link and the current one's edge, the others' a divider; N1's rings on the navbar's brand, its links and any link in its items, and the toggle's two bars, the bar's and the panel's lines named dividers; the rail: its start edge in primary-border on a link and on a dropdown's toggle, 2, and inline at each breakpoint its bottom edge in border-strong on both, 6, and in primary-border on a link current as page, true or location, 9; then the hover ground's net -13: the toggle's rails, 4, and the neutral hover rails, 3, gone, and the current rail's colour at each breakpoint, 9, folded into the inline rail in primary-border, 3; N2's vertical tab current as page, its edge at the inline end in primary-border, its column's line a divider; N3's checks drawn by the kit, net 5: the native accent and the switch's two edges gone, then the box's edge and the checked one's, which the switch shares, the indeterminate edge, the checked mark and the indeterminate one, and refused the danger edge, the mark on danger and the indeterminate one's mark on danger; the switch's knob, a border now, is read on its track among the indicators; N3's file button's separator, the line between it and the file's name, 1), then the utilities' five borders, six edge colours and the ring — a count measured once: ; then C13's badge edges, 5: the neutral badge in the strong border and the four status families in their own; then N5b's filled toasts, 4: each kind's toast edged in its family's border" (count edges)))
+    (is (= 97 (count edges)) (str "witness: the edges — the kit's 75 (0.5.0's 27; K9's six outline edges, the pressed edge and the close button's ring; K10's touched edges in success and danger, the switch's two, the range's accent and ring, the group's text; K11's progress accent and the spinner's two; K12's list link's ring, its lines named dividers; K13's rings on the collapse's and the accordion's summaries and the scroller; K16's ring on a scrollable dialog's body, its lines named dividers; K17's ring on a menu's link, the menu's and popover's edges named dividers; K18's toast edge and its four kinds, the carousel viewport's ring, the toast's outer line a divider; K19's ring on a scrollspy link and the current one's edge, the others' a divider; N1's rings on the navbar's brand, its links and any link in its items, and the toggle's two bars, the bar's and the panel's lines named dividers; the rail: its start edge in primary-border on a link and on a dropdown's toggle, 2, and inline at each breakpoint its bottom edge in border-strong on both, 6, and in primary-border on a link current as page, true or location, 9; then the hover ground's net -13: the toggle's rails, 4, and the neutral hover rails, 3, gone, and the current rail's colour at each breakpoint, 9, folded into the inline rail in primary-border, 3; N2's vertical tab current as page, its edge at the inline end in primary-border, its column's line a divider; N3's checks drawn by the kit, net 5: the native accent and the switch's two edges gone, then the box's edge and the checked one's, which the switch shares, the indeterminate edge, the checked mark and the indeterminate one, and refused the danger edge, the mark on danger and the indeterminate one's mark on danger; the switch's knob, a border now, is read on its track among the indicators; N3's file button's separator, the line between it and the file's name, 1), then the utilities' five borders, six edge colours and the ring — a count measured once: ; then C13's badge edges, 5: the neutral badge in the strong border and the four status families in their own; then N5b's filled toasts, 4: each kind's toast edged in its family's border; then N5c's primary badge in the brand's border" (count edges)))
     (doseq [[s t] edges bg (grounds s)]
       (testing (str s " " t " on " bg)
         (is ((if (mark? s) #{:ui :aa :aaa} #{:ui}) (port-audited [bg t])) "an audited non-text pair, or a text pair for a mark")
@@ -805,8 +818,10 @@
   ;; plain there while the audits, which take pairs across environments, stayed green.
   (let [kinds  {"ok" "success" "info" "info" "warning" "warning" "error" "danger"}
         want-p (set (for [[k f] kinds :let [t (str ".ui-toast--filled.ui-toast--" k)]
-                          [sel bg] [[t f] [(str t " .ui-toast__close") f] [(str t " .ui-toast__close:hover") (str f "-hover")]]]
+                          [sel bg] [[t f] [(str t " .ui-toast__close") f] [(str t " .ui-toast__close:hover:not(:disabled)") (str f "-hover")]]]
                       [sel (keyword bg) (keyword (str "on-" f))]))
+        ;; A disabled close keeps the disabled look on any fill, at rest and hovered.
+        want-p (conj want-p [".ui-toast--filled .ui-close:disabled" :disabled-bg :disabled-fg])
         want-e (set (for [[k f] kinds] [(str ".ui-toast--filled.ui-toast--" k) "border-color" (keyword (str f "-border"))]))
         filled (fn [s] (str/includes? s "ui-toast--filled"))]
     (is (= 24 (count environments)) "witness: the six widths, both schemes, either motion preference")
@@ -820,6 +835,54 @@
             "each kind's toast and its close on its own fill, the close hovered on its own hover, in its own ink")
         (is (= want-e (set (for [[sels decls] rules s sels :when (filled s) [k v] decls :when (re-find #"^border" k)] [s k (palette-var v)])))
             "each kind's toast edged in its own family's border, on every side")))))
+
+(deftest a-disabled-close-keeps-the-disabled-look-on-any-ground-and-under-the-pointer
+  ;; The model cannot write a close inside a filled toast as one element (it does not split a
+  ;; compound's classes), so the cascade is checked as the browser runs it: every rule that
+  ;; paints a close mark and can reach a disabled one loses to the disabled rule that reaches
+  ;; it too, by specificity, then by coming later, in every environment. The filled hovers
+  ;; reach no disabled one: they are :hover:not(:disabled).
+  (let [paints?   (fn [decls] (some #(contains? decls %) ["color" "background" "background-color"]))
+        kinds     ["ok" "info" "warning" "error"]
+        exempt    (set (for [k kinds] (str ".ui-toast--filled.ui-toast--" k " .ui-toast__close:hover:not(:disabled)")))
+        plain     #{".ui-close" ".ui-close:hover"}
+        filled    (into plain (for [k kinds] (str ".ui-toast--filled.ui-toast--" k " .ui-toast__close")))]
+    (is (= [[0 2 0] [0 3 0] [0 5 0]] (mapv specificity [".ui-close:disabled" ".ui-toast--filled .ui-close:disabled" (first (sort exempt))]))
+        "witness: the test's specificity, the argument of a :not counted")
+    (doseq [env environments :let [rules (in-env (leaf-rules) env)
+                                   ;; The browser weighs each property apart, and a selector written twice where
+                                   ;; it comes last: so for the ink and for the ground, the last rule of the
+                                   ;; selector that sets that property.
+                                   at    (fn [sel props] (last (sort (for [[sels decls i] rules :when (some #(contains? decls %) props) :when (some #{sel} sels)]
+                                                                      [(specificity sel) i]))))
+                                   close (distinct (for [[sels decls] rules s sels :when (paints? decls)
+                                                         :when (re-find #"ui-close|ui-toast__close" s)
+                                                         :when (not (disabled-selector? s))] s))
+                                   reach (set (remove #(str/includes? % ":not(:disabled)") close))
+                                   loses (fn [competitors winner] (for [s competitors props [["color"] backgrounds]
+                                                                        :let [c (at s props)] :when c :when (not (neg? (compare c (at winner props))))] [s (first props)]))
+                                   where (str (:width env) " " (:scheme env) " " (:motion env))]]
+      (is (= #{["uikit" "components"]} (set (for [[sels decls _ layer] rules :when (paints? decls) s sels :when (re-find #"ui-close|ui-toast__close" s)] layer)))
+          (str "witness: every close rule in one layer, where specificity and order decide " where))
+      (is (= [] (for [[sels decls] rules s sels :when (re-find #"ui-close|ui-toast__close" s) :when (not (str/ends-with? s ":focus-visible"))
+                      p ["background-image" "box-shadow"] :when (contains? decls p)] [s p]))
+          (str "witness: no close rule paints a ground the ink and ground weighed here would miss, an image or an inset shadow " where))
+      (is (= exempt (set (filter #(str/includes? % ":not(:disabled)") close))) (str "the filled hovers, and only they, leave a disabled close alone " where))
+      (is (= filled reach) (str "witness: the close rules that can paint a disabled close " where))
+      (is (= [] (loses plain ".ui-close:disabled")) (str "a disabled close outranks every close rule, ink and ground each " where))
+      (is (= [] (loses filled ".ui-toast--filled .ui-close:disabled")) (str "and in a filled toast every filled close rule too " where))
+      (is (= [:disabled-bg :disabled-fg] [(resolved rules ".ui-close:disabled" backgrounds) (resolved rules ".ui-close:disabled" ["color"])])
+          (str "in the disabled pair " where)))))
+
+(deftest a-badge-paints-its-own-kind
+  ;; The audits hold a badge's pair to its rule whichever family it paints, so each kind's
+  ;; fill, ink and edge are named, in every environment.
+  (let [kinds {".ui-badge--primary" "primary" ".ui-badge--success" "success" ".ui-badge--danger" "danger"
+               ".ui-badge--warning" "warning" ".ui-badge--info" "info"}]
+    (doseq [env environments :let [rules (in-env (leaf-rules) env)] [sel f] kinds]
+      (is (= [(keyword f) (keyword (str "on-" f)) (keyword (str f "-border"))]
+             [(resolved rules sel backgrounds) (resolved rules sel ["color"]) (resolved rules sel ["border-color"])])
+          (str sel " at " (:width env) " " (:scheme env) " " (:motion env))))))
 
 (defn- space-items
   "`v` cut at its whitespace outside any parentheses: a shorthand's values, as

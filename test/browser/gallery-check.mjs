@@ -103,7 +103,7 @@ for (const [mode, init] of Object.entries(modes)) {
     const probe = v => { const d = document.createElement('div'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
     const bs = [...document.querySelectorAll('.ui-badge')];
     return bs.map(b => {
-      const cs = getComputedStyle(b), kind = (b.className.match(/ui-badge--(success|danger|warning|info)/) || [])[1];
+      const cs = getComputedStyle(b), kind = (b.className.match(/ui-badge--(primary|success|danger|warning|info)/) || [])[1];
       return { kind: kind || 'neutral', h: b.getBoundingClientRect().height, box: parseFloat(cs.fontSize) * 1.6,
                edge: cs.borderTopWidth, ink: cs.borderTopColor === probe(kind ? `--ui-${kind}-border` : '--ui-border-strong') };
     });
@@ -541,6 +541,11 @@ for (const [mode, init] of Object.entries(modes)) {
     await p.locator('.ui-toast .ui-toast__close').first().click();
     return { timed, left: await p.locator('.ui-toast').count() };
   }, s => s.timed === 0 && s.left === 0);
+  // A pixel of `sel` on page `q` at (x, y) of its image, or null when another element lies over
+  // that point, so a box moved over another reads as covered and not as a wrong colour.
+  const pixelOf = async (q, sel, x, y) => { const b = await q.locator(sel).boundingBox(); const img = pixels(await q.screenshot({ clip: b, animations: 'disabled' }));
+    const px = x(img), py = y(img), mine = await q.evaluate(([sel, cx, cy]) => document.querySelector(sel).contains(document.elementFromPoint(cx, cy)), [sel, b.x + px * b.width / img.w, b.y + py * b.height / img.h]);
+    return mine ? img.at(Math.round(px), Math.round(py)).split(',').map(Number) : null; };
   // N5b: each of the nine regions on /toasts, at a width where a 22rem column leaves room
   // on both sides (1024, in ltr and rtl) and at a phone's (360, where the three columns are
   // one box, so only overflow and the block axis are asserted there). Expected edges come
@@ -615,11 +620,7 @@ for (const [mode, init] of Object.entries(modes)) {
     const read = id => q.evaluate(id => { const t = document.getElementById(id), c = t.querySelector('.ui-toast__close'), s = getComputedStyle(t), k = getComputedStyle(c);
       return { bg: s.backgroundColor, ink: s.color, edges: [s.borderTopColor, s.borderRightColor, s.borderBottomColor, s.borderLeftColor], start: s.borderInlineStartWidth, top: s.borderTopWidth,
         closeBg: k.backgroundColor, closeInk: k.color, head: getComputedStyle(t.querySelector('.ui-toast__heading')).color }; }, id);
-    // A pixel of `sel` at (x, y) of its image, or null when another element lies over that
-    // point, so a region moved over another reads as covered and not as a wrong colour.
-    const shot = async (sel, x, y) => { const b = await q.locator(sel).boundingBox(); const img = pixels(await q.screenshot({ clip: b, animations: 'disabled' }));
-      const px = x(img), py = y(img), mine = await q.evaluate(([sel, cx, cy]) => document.querySelector(sel).contains(document.elementFromPoint(cx, cy)), [sel, b.x + px * b.width / img.w, b.y + py * b.height / img.h]);
-      return mine ? img.at(Math.round(px), Math.round(py)).split(',').map(Number) : null; };
+    const shot = (sel, x, y) => pixelOf(q, sel, x, y);
     for (const [kind, fam, id] of [['ok', 'success', 'g-toast-top-start'], ['info', 'info', 'g-toast-top-center'], ['warning', 'warning', 'g-toast-top-end'], ['error', 'danger', 'g-toast-middle-start']]) {
       const s = await read(id), close = `#${id} .ui-toast__close`; seen[kind] = s;
       if (s.bg !== rgb(sent[fam])) failed.push(`${kind}:ground ${s.bg}≠${rgb(sent[fam])}`);
@@ -651,6 +652,114 @@ for (const [mode, init] of Object.entries(modes)) {
     if (plain.edges[3] !== tok['success-border']) failed.push(`plain:start edge ${plain.edges[3]}`);
     if (plain.head !== tok['on-surface']) failed.push(`plain:heading ink ${plain.head}`);
     if (errs.length) failed.push(`errors:${errs}`);
+    await q.close();
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  // N5c: a progress shown with its name. Its name is read from its attributes, from
+  // Playwright's accessible-name computation (getByRole, exact) and, in Chromium only, from the
+  // engine's accessibility tree through CDP; WebKit's own tree is not reachable from here.
+  // Measured: a label element wrapping the bar named it in Chromium's tree and not in
+  // Playwright's computation, which is why the bar carries the shown text as its aria-label. A
+  // control takes that away and watches the exact-name reading lose the bar.
+  await check('progress field: named by its visible name alone, the name above the bar and the value at the line\'s end, mirrored right to left (WebKit\'s own accessibility tree not read)', async () => {
+    const failed = [], seen = {};
+    for (const dir of ['ltr', 'rtl']) {
+      const q = await fresh(true, { reducedMotion: 'reduce' }); const errs = []; q.on('pageerror', e => errs.push(String(e)));
+      await q.setViewportSize({ width: 1024, height: 768 }); await q.goto(url);
+      const m = await q.evaluate(dir => {
+        document.documentElement.dir = dir;
+        const bar = document.getElementById('g-progress-shown'), busy = document.getElementById('g-progress-shown-busy');
+        if (!bar || !busy) return null;
+        const field = bar.closest('.ui-progress-field'), head = field?.querySelector('.ui-progress-field__head'), name = head?.firstElementChild, value = head?.querySelector('.ui-progress-field__value');
+        const r = e => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
+        const d = document.createElement('div'); d.style.marginLeft = 'var(--ui-spacing-xxs)'; document.body.append(d); const xxs = parseFloat(getComputedStyle(d).marginLeft); d.remove();
+        return { lang: document.documentElement.lang, field: !!field && bar.parentElement === field,
+          own: [bar.getAttribute('aria-label'), bar.getAttribute('aria-labelledby')], hidden: head?.getAttribute('aria-hidden'), text: value?.textContent,
+          name: name?.textContent, head: r(head), nameBox: r(name), valueBox: r(value), bar: r(bar), xxs, lh: parseFloat(getComputedStyle(head).lineHeight),
+          tabular: getComputedStyle(value).fontVariantNumeric, busyValue: !!busy.closest('.ui-progress-field')?.querySelector('.ui-progress-field__value'), busyField: !!busy.closest('.ui-progress-field'),
+          busyIndeterminate: busy.matches(':indeterminate'), busyLabelled: busy.getAttribute('aria-label') === busy.closest('.ui-progress-field')?.querySelector('.ui-progress-field__head')?.textContent };
+      }, dir);
+      if (!m) { failed.push(`${dir}:fixtures missing`); await q.close(); continue; }
+      seen[dir] = m;
+      if (m.lang !== 'es') failed.push(`${dir}:lang ${m.lang}`);
+      if (!m.field) failed.push(`${dir}:not in its field`);
+      if (m.own[0] !== m.name || m.own[1] !== null) failed.push(`${dir}:named ${JSON.stringify(m.own)}, not by the text shown (${m.name})`);
+      if (m.hidden !== 'true') failed.push(`${dir}:shown text heard (${m.hidden})`);
+      if (m.text !== '40 %' || m.name !== 'Upload') failed.push(`${dir}:texts ${JSON.stringify([m.name, m.text])}`);
+      if (Math.abs(m.bar.t - m.head.b - m.xxs) > 0.5) failed.push(`${dir}:gap ${m.bar.t - m.head.b}≠${m.xxs}`);
+      if (Math.abs(m.head.l - m.bar.l) > 3 / 64 || Math.abs(m.head.w - m.bar.w) > 3 / 64) failed.push(`${dir}:head and bar not one column (${m.head.l},${m.head.w} / ${m.bar.l},${m.bar.w})`);
+      if (!(m.nameBox.w + m.valueBox.w < m.head.w)) failed.push(`${dir}:no room between name and value`);
+      if (m.head.h >= 2 * m.lh || m.nameBox.t >= m.valueBox.b || m.valueBox.t >= m.nameBox.b) failed.push(`${dir}:not one line`);
+      const start = dir === 'ltr' ? ['l', 'r'] : ['r', 'l'];
+      if (Math.abs(m.nameBox[start[0]] - m.head[start[0]]) > 3 / 64) failed.push(`${dir}:name not at the line's start`);
+      if (Math.abs(m.valueBox[start[1]] - m.head[start[1]]) > 3 / 64) failed.push(`${dir}:value not at the line's end`);
+      if (!m.tabular.includes('tabular-nums')) failed.push(`${dir}:figures ${m.tabular}`);
+      if (!m.busyField || m.busyValue || !m.busyIndeterminate || !m.busyLabelled) failed.push(`${dir}:busy ${JSON.stringify([m.busyField, m.busyValue, m.busyIndeterminate, m.busyLabelled])}`);
+      if (dir === 'ltr') {
+        const ids = await q.getByRole('progressbar', { name: 'Upload', exact: true }).evaluateAll(es => es.map(e => e.id));
+        await q.evaluate(() => document.getElementById('g-progress-shown').removeAttribute('aria-label'));
+        const control = await q.getByRole('progressbar', { name: 'Upload', exact: true }).evaluateAll(es => es.map(e => e.id));
+        await q.evaluate(() => document.getElementById('g-progress-shown').setAttribute('aria-label', 'Upload'));
+        seen.names = { ids, control };
+        if (!ids.includes('g-progress-shown')) failed.push(`name:${JSON.stringify(ids)}`);
+        if (control.includes('g-progress-shown')) failed.push(`name control: the bar kept its name without its aria-label (${control})`);
+        if (engine === 'chromium') {
+          const cdp = await q.context().newCDPSession(q);
+          const { root } = await cdp.send('DOM.getDocument'); const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#g-progress-shown' });
+          const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
+          const ax = nodes.find(n => n.role?.value === 'progressbar'); seen.ax = ax?.name?.value;
+          if (seen.ax !== 'Upload') failed.push(`ax name ${seen.ax}`);
+        }
+      }
+      if (errs.length) failed.push(`${dir}:errors ${errs}`);
+      await q.close();
+    }
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  // N5c: a disabled close mark under sentinel colours, plain on the gallery and in each kind of
+  // toast on /toasts, at rest and under the pointer; an enabled one and a filled one before it
+  // is disabled show the page is live.
+  await check('disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast', async () => {
+    const failed = [], seen = {};
+    const sent = { 'disabled-fg': [210, 20, 120], 'disabled-bg': [20, 210, 120], 'surface-hover': [120, 20, 210], 'on-surface': [250, 230, 10],
+      'surface-alt': [10, 120, 250], 'on-surface-alt': [250, 120, 10], success: [200, 40, 40], 'success-hover': [40, 200, 40], 'on-success': [250, 250, 0] };
+    const rgb = c => `rgb(${c.join(', ')})`, near = (a, b) => a.reduce((t, v, i) => t + (v - b[i]) ** 2, 0) <= 3 * 6 ** 2;
+    const page = async (path) => { const q = await fresh(true, { deviceScaleFactor: 4, reducedMotion: 'reduce' }); await q.setViewportSize({ width: 1280, height: 768 });
+      await q.goto(new URL(path, url).href); await q.mouse.move(0, 0);
+      await q.evaluate(sent => { for (const [t, c] of Object.entries(sent)) document.documentElement.style.setProperty('--ui-' + t, `rgb(${c.join(', ')})`); }, sent);
+      const took = await q.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--ui-disabled-bg)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+      if (took !== rgb(sent['disabled-bg'])) failed.push(`${path}:tokens:sentinels not applied (${took})`);
+      return q; };
+    const look = (q, sel) => q.evaluate(sel => { const c = document.querySelector(sel), k = getComputedStyle(c); return { bg: k.backgroundColor, ink: k.color, cursor: k.cursor, off: c.matches(':disabled') }; }, sel);
+    const hover = async (q, sel, who) => { const b = await q.locator(sel).boundingBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2; await q.mouse.move(cx, cy);
+      const on = await q.evaluate(([sel, cx, cy]) => { const c = document.querySelector(sel); return [c.contains(document.elementFromPoint(cx, cy)), c.matches(':hover')]; }, [sel, cx, cy]);
+      if (!on[0] || !on[1]) { failed.push(`hover:${who}:covered (${on})`); return null; }
+      return look(q, sel); };
+    const disabledLook = async (q, sel, who) => {
+      const rest = await look(q, sel); seen[who] = { rest };
+      if (!rest.off) failed.push(`${who}:not disabled`);
+      if (rest.bg !== rgb(sent['disabled-bg']) || rest.ink !== rgb(sent['disabled-fg']) || rest.cursor !== 'not-allowed') failed.push(`${who}:at rest ${JSON.stringify(rest)}`);
+      const restPx = await pixelOf(q, sel, img => img.w / 2, () => 3);
+      if (!restPx) failed.push(`${who}:covered`); else if (!near(restPx, sent['disabled-bg'])) failed.push(`${who}:painted at rest ${restPx}`);
+      const hov = await hover(q, sel, who); seen[who].hov = hov;
+      if (hov && (hov.bg !== rgb(sent['disabled-bg']) || hov.ink !== rgb(sent['disabled-fg']) || hov.cursor !== 'not-allowed')) failed.push(`${who}:hovered ${JSON.stringify(hov)}`);
+      if (hov) { const px = await pixelOf(q, sel, img => img.w / 2, () => 3); if (!px) failed.push(`${who}:covered hovered`); else if (!near(px, sent['disabled-bg'])) failed.push(`${who}:painted hovered ${px}`); }
+      await q.mouse.move(0, 0); };
+    let q = await page('/');
+    const on = await hover(q, '#g-close-on', 'enabled'); seen.enabled = on;
+    if (on && on.bg !== rgb(sent['surface-hover'])) failed.push(`enabled:hovered ${JSON.stringify(on)} (the control)`);
+    await q.mouse.move(0, 0);
+    await disabledLook(q, '#g-close-off', 'plain');
+    await q.close();
+    q = await page('/toasts');
+    const live = await hover(q, '#g-toast-top-start .ui-toast__close', 'filled control'); seen.control = live;
+    if (live && live.bg !== rgb(sent['success-hover'])) failed.push(`filled control:hovered ${JSON.stringify(live)}`);
+    await q.mouse.move(0, 0);
+    for (const [kind, id] of [['ok', 'g-toast-top-start'], ['info', 'g-toast-top-center'], ['warning', 'g-toast-top-end'], ['error', 'g-toast-middle-start'], ['plain', 'g-toast-middle-center']]) {
+      const sel = `#${id} .ui-toast__close`;
+      await q.evaluate(sel => { document.querySelector(sel).disabled = true; }, sel);
+      await disabledLook(q, sel, 'toast ' + kind);
+    }
     await q.close();
     return { seen, failed };
   }, s => s.failed.length === 0);
