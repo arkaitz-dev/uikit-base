@@ -1835,6 +1835,37 @@
   (is (str/includes? (html (ui/carousel {} {:label "C" :slides (list [:div "x"] [:div "y"])})) "aria-label=\"2 of 2\"")
       "a list of elements is a sequence of slides"))
 
+(deftest a-carousels-indicators-are-a-hidden-button-per-slide-named-as-its-slide
+  (let [opts  {:label "C" :slides ["A" [:b "B"]]}
+        plain (html (ui/carousel {} opts))
+        dots  (html (ui/carousel {} (assoc opts :indicators? true)))]
+    (is (str/ends-with? plain "<b>B</b></div></div></section>") "witness: the plain carousel ends at its viewport")
+    (is (= (str (subs plain 0 (- (count plain) (count "</section>")))
+                "<div class=\"ui-carousel__indicators\" hidden=\"hidden\">"
+                "<button aria-label=\"1 of 2\" class=\"ui-carousel__indicator\" data-ui-slide=\"0\" type=\"button\"></button>"
+                "<button aria-label=\"2 of 2\" class=\"ui-carousel__indicator\" data-ui-slide=\"1\" type=\"button\"></button></div></section>")
+           dots)
+        "after the viewport, hidden until the script, a button per slide: its index from 0, its slide's name, and nothing else changes")
+    (doseq [v [nil false]]
+      (is (= plain (html (ui/carousel {} (assoc opts :indicators? v)))) (str "no indicators with " (pr-str v)))))
+  (let [es (html (ui/carousel {:wb/tr (tr-for :es)} {:label "D" :slides ["A" "B" "C"] :indicators? true}))
+        named (fn [cls] (map second (re-seq (re-pattern (str "<[a-z]+ aria-label=\"([^\"]+)\"[^>]*class=\"" cls "\"")) es)))]
+    (is (= ["1 de 3" "2 de 3" "3 de 3"] (named "ui-carousel__indicator")) "in Spanish, each indicator named as its slide")
+    (is (= ["1 de 3" "2 de 3" "3 de 3"] (named "ui-carousel__slide")) "witness: the slides' own names, read from their own markup"))
+  (let [marked (html (ui/carousel {:wb/tr (fn [k args] (str "tr:" k ":" (pr-str args)))} {:label "D" :slides ["A" "B"] :indicators? true}))]
+    (is (= 2 (count (re-seq #"aria-label=\"tr::uikit-base/slide-of:\[2 2\]\"" marked)))
+        "the indicator's name is the slide's word with the same two arguments, translated once for each")))
+
+(deftest a-fading-carousel-differs-from-a-scrolling-one-only-by-its-class
+  (let [opts   {:label "C" :slides ["A" "B"] :indicators? true :attrs {:class "x"}}
+        plain  (html (ui/carousel {} opts))
+        faded  (html (ui/carousel {} (assoc opts :fade? true)))]
+    (is (not= plain faded) "witness: the option changes something")
+    (is (= faded (str/replace-first plain "class=\"ui-carousel x\"" "class=\"ui-carousel ui-carousel--fade x\""))
+        "the region's class gains the fade's, before the host's, and nothing else changes: the fade is the script's and the stylesheet's")
+    (doseq [v [nil false]]
+      (is (= plain (html (ui/carousel {} (assoc opts :fade? v)))) (str "no fade with " (pr-str v))))))
+
 (deftest every-word-of-the-kit-is-spoken-in-both-its-languages
   (let [ks (fn [l] (set (keys (get-in ui/words [l :uikit-base]))))]
     (is (= 16 (count (ks :en))) "witness: the kit's words, a count measured once — N1's :menu, the navbar toggle's name, the fifteenth, and N5c's :percent, a shown progress's value")

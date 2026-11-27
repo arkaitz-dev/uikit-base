@@ -2,11 +2,11 @@
 ;; tree: the kit's behaviour no JVM test can see. browser_checks_test holds that every check
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
-{:checked "2026-11-27"
- :files {"kit.css" "267a6d160a2d691926989c5663b6c82b0ce4d1711234a9948d5b5ed16c8c08ab"
+{:checked "2026-11-28"
+ :files {"kit.css" "d1186a248c56d6df23b11ec97a12b5d47a194ada1939823f72ea54b5cc1c5938"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
-         "ui.js" "e7904eb41dbe42352c02990e73da210f60ae6b038aa6f37614689ff8596218b9"
-         "gallery-check.mjs" "909c7b3bb9642ac07c17976aa86daf5a6487112fb2de8a6457009b5cff3d03ca"
+         "ui.js" "58617df2f5c0f8b35b917013b16d7d2aaefefa2b7230ce7fd47ac99acc6e36d7"
+         "gallery-check.mjs" "823b9aac00f8c51848c8a1068ac1d8b86f80e5354437d55a85b06fd0920ce02c"
          "wb.css" "551519f3b5b3de5eb2cdf9487e111dfd3f1bdf7d3d22337ed82b2fd9ad090595"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -47,6 +47,8 @@
      "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
      "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
      "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
+     "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
+     "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
      "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
      "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
      "scrollspy: the section in view is aria-current=location" true
@@ -139,6 +141,8 @@
      "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
      "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
      "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
+     "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
+     "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
      "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
      "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
      "scrollspy: the section in view is aria-current=location" true
@@ -233,6 +237,8 @@
      "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
      "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
      "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
+     "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
+     "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
      "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
      "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
      "scrollspy: the section in view is aria-current=location" true
@@ -325,6 +331,8 @@
      "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
      "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
      "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
+     "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
+     "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
      "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
      "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
      "scrollspy: the section in view is aria-current=location" true
@@ -417,6 +425,8 @@
      "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
      "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
      "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
+     "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
+     "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
      "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
      "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
      "scrollspy: the section in view is aria-current=location" true

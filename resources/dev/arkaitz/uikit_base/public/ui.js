@@ -172,19 +172,30 @@
     if (focused && near?.matches(".ui-toast")) near.querySelector(".ui-toast__close")?.focus();
   }
 
-  // Carousels: a button scrolls a slide; an interval advances them, never under reduced motion.
-  // Mid-scroll the position is between slides, so a press counts from the slide last aimed at.
-  function go(carousel, step) {
+  // Carousels: a button scrolls a slide, or an indicator to its own; a fade shows it in place;
+  // an interval advances them, never under reduced motion. Mid-scroll the position is between
+  // slides, so a press counts from the slide last aimed at.
+  function go(carousel, step, to) {
     var view = carousel.querySelector(".ui-carousel__viewport"), n = view ? view.children.length : 0;
     if (!n || !view.clientWidth) return;
     // While a scroll this started is under way, scrollLeft has not caught up (it may not have
     // moved at all yet): count from the slide aimed at. 1000 ms bounds a smooth scroll, declared.
-    var busy = performance.now() < (carousel.uiUntil || 0);
-    var from = busy ? carousel.uiAt : Math.round(Math.abs(view.scrollLeft) / view.clientWidth);
-    carousel.uiAt = (from + step + n) % n;
+    var fade = carousel.hasAttribute("data-ui-fade"), busy = performance.now() < (carousel.uiUntil || 0);
+    var from = busy || fade ? carousel.uiAt || 0 : Math.round(Math.abs(view.scrollLeft) / view.clientWidth);
+    carousel.uiAt = to ?? (from + step + n) % n;
     carousel.uiUntil = performance.now() + 1000;
+    show(carousel, carousel.uiAt);
+    if (fade) return;
     var sign = getComputedStyle(view).direction === "rtl" ? -1 : 1;
     view.scrollTo({ left: sign * carousel.uiAt * view.clientWidth, behavior: stillMotion.matches ? "auto" : "smooth" });
+  }
+  // The slide shown marks its indicator current, and in a fade is the only one not inert.
+  function show(carousel, i) {
+    var fade = carousel.hasAttribute("data-ui-fade");
+    carousel.querySelectorAll(".ui-carousel__slide").forEach(function (s, k) { if (fade) s.inert = k !== i; });
+    carousel.querySelectorAll(".ui-carousel__indicator").forEach(function (b, k) {
+      if (k === i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    });
   }
   function rotate(carousel, rotating) {
     carousel.toggleAttribute("data-ui-rotating", rotating);
@@ -193,8 +204,21 @@
   inits.push(function () {
     document.querySelectorAll(".ui-carousel").forEach(function (carousel) {
       var controls = carousel.querySelector(".ui-carousel__controls"), ms = Number(carousel.dataset.intervalMs);
-      if (!controls || !controls.hidden || !carousel.querySelector(".ui-carousel__viewport")) return;
+      var view = carousel.querySelector(".ui-carousel__viewport");
+      var dots = carousel.querySelector(".ui-carousel__indicators");
+      // Slides set inert as the fade starts would fade out on load, here or, in WebKit, when the
+      // stylesheet applies late, by the run on load: those transitions end where they start.
+      carousel.getAnimations({ subtree: true }).forEach(function (a) { if (a instanceof CSSTransition) a.finish(); });
+      if (!controls || !controls.hidden || !view) return;
       controls.hidden = false;
+      if (dots) dots.hidden = false;
+      carousel.toggleAttribute("data-ui-fade", carousel.classList.contains("ui-carousel--fade"));
+      show(carousel, Math.round(Math.abs(view.scrollLeft) / view.clientWidth) || 0);
+      // A row scrolled by hand, the keyboard or a swipe marks the slide it settles on.
+      view.addEventListener("scroll", function () {
+        if (carousel.hasAttribute("data-ui-fade") || performance.now() < (carousel.uiUntil || 0)) return;
+        show(carousel, Math.round(Math.abs(view.scrollLeft) / view.clientWidth));
+      }, { passive: true });
       if (!ms || stillMotion.matches) return;
       rotate(carousel, true);
       var timer = setInterval(function () {
@@ -214,11 +238,12 @@
   on("click", function (event) {
     var item = event.target.closest(".ui-dropdown__menu a, .ui-dropdown__menu button, .ui-navbar :popover-open a");
     var close = event.target.closest(".ui-toast__close"), carousel = event.target.closest(".ui-carousel");
-    var button = carousel && event.target.closest(".ui-carousel__controls button");
+    var button = carousel && event.target.closest(".ui-carousel__controls button, .ui-carousel__indicator");
     if (item) (item.closest(".ui-navbar__panel:popover-open") || item.closest("[popover]")).hidePopover();
     if (close) dismiss(close);
     if (!button) return;
     if (button.classList.contains("ui-carousel__rotate")) rotate(carousel, !carousel.hasAttribute("data-ui-rotating"));
+    else if (button.matches(".ui-carousel__indicator")) go(carousel, 0, Number(button.dataset.uiSlide));
     else go(carousel, button.classList.contains("ui-carousel__next") ? 1 : -1);
   });
 

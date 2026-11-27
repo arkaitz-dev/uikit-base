@@ -1155,6 +1155,177 @@ for (const [mode, init] of Object.entries(modes)) {
     const all = (await cdp.send('Accessibility.getFullAXTree')).nodes, byId = new Map(all.map(n => [n.nodeId, n])), top = all.find(n => n.backendDOMNodeId === nodes[0]?.backendDOMNodeId);
     const out = []; const walk = n => { if (!n) return; if (!n.ignored) out.push([n.role?.value, n.name?.value ?? '']); (n.childIds || []).forEach(c => walk(byId.get(c))); }; walk(top);
     await cdp.detach(); return out; };
+  // N5g: a carousel's indicators, on a still one of three slides, and a fading one.
+  await check('carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused', async () => {
+    const failed = [], seen = {};
+    const q = await fresh(true); const errs = []; q.on('pageerror', e => errs.push(String(e)));
+    await q.goto(url); await q.locator('#g-carousel-dots').scrollIntoViewIfNeeded();
+    const state = () => q.evaluate(() => { const c = document.getElementById('g-carousel-dots'), v = c.querySelector('.ui-carousel__viewport');
+      return { at: Math.round(Math.abs(v.scrollLeft) / v.clientWidth), sl: v.scrollLeft, n: v.children.length,
+        marks: [...c.querySelectorAll('.ui-carousel__indicator')].map(b => b.getAttribute('aria-current')) }; });
+    // Settled once no scroll has come for 300 ms: a smooth one starts slowly, a frame or two
+    // after the press (measured in Chromium: 2, 10, 24px), and two equal reads before it did
+    // said nothing. Chromium took over 1.2 s for two slides (measured); 40 reads bound it at 4 s.
+    // The viewport's own scrolls: the page's, as a click brings its target into view, are not the press's.
+    await q.evaluate(() => { window.__scrolled = 0; document.querySelector('#g-carousel-dots .ui-carousel__viewport').addEventListener('scroll', () => { window.__scrolled = performance.now(); window.__first ||= window.__scrolled;
+      window.__during.push(JSON.stringify([...document.querySelectorAll('#g-carousel-dots .ui-carousel__indicator')].map(b => b.getAttribute('aria-current')))); }); window.__during = []; });
+    const settle = async (moves) => { const began = await q.evaluate(() => { window.__first = 0; return performance.now(); });
+      for (let i = 0; i < 40; i++) { await q.waitForTimeout(100);
+        const [quiet, started] = await q.evaluate(b => [performance.now() - Math.max(b, window.__scrolled) >= 300, window.__first ? Math.round(window.__first - b) : null], began);
+        if (quiet && (started !== null || !moves)) return { ...(await state()), started }; }
+      return { ...(await state()), unsettled: true }; };
+    const want = (step, at, moves = true) => { return async () => { const s = await settle(moves); const marks = [0, 1, 2].map(k => k === at ? 'true' : null);
+      seen[step] = s; if (s.unsettled || s.at !== at || JSON.stringify(s.marks) !== JSON.stringify(marks)) failed.push(`${step}: at ${s.at}, marks ${JSON.stringify(s.marks)}`); }; };
+    const dot = k => q.locator('#g-carousel-dots .ui-carousel__indicator').nth(k);
+    const rem = await q.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+    const [strong, brand, ring] = [await probeColour(q, 'border-strong'), await probeColour(q, 'primary-border'), await probeColour(q, 'focus-ring')];
+    const look = () => q.evaluate(() => [...document.querySelectorAll('#g-carousel-dots .ui-carousel__indicator')].map(b => {
+      const r = b.getBoundingClientRect(), bar = getComputedStyle(b, '::before'), cs = getComputedStyle(b);
+      return { w: r.width, h: r.height, hit: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b, ground: cs.backgroundColor,
+        bar: [bar.borderTopStyle, bar.borderTopWidth, bar.width, bar.borderTopColor], current: b.getAttribute('aria-current') }; }));
+    seen.group = await q.evaluate(() => { const g = document.querySelector('#g-carousel-dots .ui-carousel__indicators'); return [g.hidden, g.getBoundingClientRect().height]; });
+    if (seen.group[0] || !(seen.group[1] > 0)) failed.push('shown: ' + JSON.stringify(seen.group));
+    seen.look = await look();
+    if (seen.look.length !== 3) failed.push('count: ' + seen.look.length);
+    for (const [k, b] of seen.look.entries()) {
+      // 2rem by 1.5rem: at the default size above WCAG 2.5.8's 24 by 24, which the height meets exactly.
+      if (b.w !== 2 * rem || b.h !== 1.5 * rem || !(b.h >= 24) || !b.hit) failed.push(`target ${k}: ${b.w}x${b.h} hit ${b.hit}`);
+      if (b.ground !== 'rgba(0, 0, 0, 0)') failed.push(`ground ${k}: ${b.ground}`);
+      const cur = b.current === 'true', bar = ['solid', `${(cur ? 0.5 : 0.25) * rem}px`, `${b.w}px`, cur ? brand : strong];
+      if (JSON.stringify(b.bar) !== JSON.stringify(bar)) failed.push(`bar ${k}: ${JSON.stringify(b.bar)} for ${JSON.stringify(bar)}`);
+    }
+    await want('load', 0, false)();
+    // While its scroll runs, the slide pressed stays the one marked: the scroll passes the others.
+    await q.evaluate(() => { window.__during = []; });
+    await dot(2).click(); await want('indicator 3', 2)();
+    seen.during = await q.evaluate(() => window.__during);
+    if (!seen.during.length || seen.during.some(m => m !== '[null,null,"true"]')) failed.push('during indicator 3: ' + JSON.stringify(seen.during));
+    await dot(0).click(); await want('indicator 1', 0)();
+    await q.locator('#g-carousel-dots .ui-carousel__next').click(); await want('next', 1)();
+    // A scroll by hand, past the second a press keeps the mark its own (ui.js's uiUntil).
+    await q.waitForTimeout(1100);
+    await q.evaluate(() => { const v = document.querySelector('#g-carousel-dots .ui-carousel__viewport'); v.scrollTo({ left: (getComputedStyle(v).direction === 'rtl' ? -1 : 1) * 2 * v.clientWidth, behavior: 'instant' }); });
+    // Instant, so it is over before the settling starts: nothing left to wait for.
+    await want('by hand', 2, false)();
+    // A viewport of a fractional width, as a scaled display lays one out: its slides start
+    // between whole pixels, and the slide in view is the nearest, never the one before.
+    await withSheet(q, '#g-carousel-dots .ui-carousel__viewport { inline-size: calc(100% - 0.4px); }', async () => {
+      await q.evaluate(() => document.querySelector('#g-carousel-dots .ui-carousel__viewport').scrollTo({ left: 0, behavior: 'instant' }));
+      await want('fractional width, first', 0, false)();
+      seen.fraction = await q.evaluate(() => { const v = document.querySelector('#g-carousel-dots .ui-carousel__viewport');
+        v.scrollTo({ left: 2 * v.clientWidth, behavior: 'instant' }); return [v.getBoundingClientRect().width, v.clientWidth, v.scrollLeft]; });
+      // The fixture discriminates only where the slide's start falls short of two whole widths
+      // (measured: a 735.6px viewport reads 736 wide, and its third slide starts at 1471).
+      if (!(seen.fraction[2] < 2 * seen.fraction[1])) failed.push('fraction fixture: ' + JSON.stringify(seen.fraction));
+      await want('fractional width, third', 2, false)();
+    });
+    seen.hidden = await q.evaluate(() => { const g = document.querySelector('#g-carousel-dots .ui-carousel__indicators'); g.hidden = true; const d = getComputedStyle(g).display; g.hidden = false; return d; });
+    if (seen.hidden !== 'none') failed.push('hidden: ' + seen.hidden);
+    // Reached by the keyboard from its viewport, the next stop: by Option-Tab in WebKit, whose Tab
+    // skips buttons on macOS as Safari's does unless the reader asked for every control.
+    await q.locator('#g-carousel-dots .ui-carousel__viewport').focus(); await q.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab');
+    seen.focus = await q.evaluate(() => { const b = document.activeElement, o = document.querySelectorAll('#g-carousel-dots .ui-carousel__indicator')[1];
+      const w = getComputedStyle(document.documentElement).getPropertyValue('--ui-focus-outline-width'), probe = document.createElement('div');
+      probe.style.outline = `${w} solid`; document.body.append(probe); const width = getComputedStyle(probe).outlineWidth; probe.remove();
+      const cs = getComputedStyle(b); return { first: b === document.querySelector('#g-carousel-dots .ui-carousel__indicator'), visible: b.matches(':focus-visible'),
+        outline: [cs.outlineStyle, cs.outlineWidth, cs.outlineColor], width, other: getComputedStyle(o).outlineStyle }; });
+    const f = seen.focus;
+    if (!f.first || !f.visible || JSON.stringify(f.outline) !== JSON.stringify(['solid', f.width, ring]) || f.other !== 'none') failed.push('focus: ' + JSON.stringify(f) + ' ring ' + ring);
+    if (engine === 'chromium') {
+      await q.emulateMedia({ forcedColors: 'active' });
+      seen.forced = await q.evaluate(() => ({ on: matchMedia('(forced-colors: active)').matches, page: getComputedStyle(document.body).backgroundColor,
+        bars: [...document.querySelectorAll('#g-carousel-dots .ui-carousel__indicator')].map(b => { const s = getComputedStyle(b, '::before'), r = b.getBoundingClientRect();
+          return [b.getAttribute('aria-current'), s.borderTopStyle, s.borderTopWidth, s.width === `${r.width}px`, s.borderTopColor]; }) }));
+      const fo = seen.forced;
+      if (!fo.on || fo.bars.some(([cur, st, w, full, col]) => st !== 'solid' || w !== `${(cur ? 0.5 : 0.25) * rem}px` || !full || col === fo.page)) failed.push('forced: ' + JSON.stringify(fo));
+      await q.emulateMedia({ forcedColors: 'none' });
+    }
+    // A press by the pointer draws no ring: the kit rings what the keyboard reached. Chromium
+    // focuses the button it presses, which is the witness; WebKit focuses none, as Safari.
+    await dot(1).click();
+    seen.pressed = await q.evaluate(() => { const b = document.querySelectorAll('#g-carousel-dots .ui-carousel__indicator')[1]; return [document.activeElement === b, getComputedStyle(b).outlineStyle]; });
+    if ((engine === 'chromium' && !seen.pressed[0]) || seen.pressed[1] !== 'none') failed.push('pressed: ' + JSON.stringify(seen.pressed));
+    await want('pressed slide', 1)();
+    // Right to left, the row scrolls the other way: an indicator still reaches its slide.
+    await q.evaluate(() => { document.getElementById('g-carousel-dots').dir = 'rtl'; });
+    await q.waitForTimeout(1100);
+    await dot(2).click(); await want('rtl indicator 3', 2)();
+    if (!(seen['rtl indicator 3'].sl < 0)) failed.push('rtl scroll: ' + seen['rtl indicator 3'].sl);
+    if (errs.length) failed.push('errors: ' + errs.join(' | '));
+    await q.close();
+    return { failed, seen };
+  }, s => s.failed.length === 0);
+  await check('carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls', async () => {
+    const failed = [], seen = {};
+    const open = async (opts = {}) => { const q = await fresh(true, opts); const errs = []; q.on('pageerror', e => errs.push(String(e)));
+      await q.goto(url); await q.locator('#g-carousel-fade').scrollIntoViewIfNeeded(); return [q, errs]; };
+    const read = q => q.evaluate(() => { const c = document.getElementById('g-carousel-fade'), v = c.querySelector('.ui-carousel__viewport'), sl = [...v.children];
+      const vr = v.getBoundingClientRect(), hit = document.elementFromPoint(vr.x + vr.width / 2, vr.y + vr.height / 2);
+      return { fade: c.hasAttribute('data-ui-fade'), inert: sl.map(s => s.inert), opacity: sl.map(s => getComputedStyle(s).opacity),
+        moving: sl.map(s => s.getAnimations().filter(a => a.transitionProperty === 'opacity' && a.playState === 'running').length),
+        rects: sl.map(s => { const r = s.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); }), vh: vr.height,
+        scroll: [v.scrollLeft, v.scrollWidth, v.clientWidth], hit: sl.findIndex(s => s.contains(hit)),
+        marks: [...c.querySelectorAll('.ui-carousel__indicator')].map(b => b.getAttribute('aria-current')) }; });
+    const done = q => q.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.target?.matches?.('#g-carousel-fade .ui-carousel__slide')).map(a => a.finished)));
+    let [q, errs] = await open();
+    // At once after load: nothing fading out, the others already clear.
+    seen.load = await read(q);
+    if (!seen.load.fade || JSON.stringify(seen.load.inert) !== '[false,true,true]' || JSON.stringify(seen.load.opacity) !== '["1","0","0"]' || seen.load.moving.some(m => m))
+      failed.push('load: ' + JSON.stringify(seen.load));
+    // The fixture tells a shared box from a first slide's: its slides are of different heights.
+    seen.natural = await withSheet(q, '#g-carousel-fade .ui-carousel__slide { align-self: start; }', () => q.evaluate(() =>
+      [...document.querySelectorAll('#g-carousel-fade .ui-carousel__slide')].map(s => s.getBoundingClientRect().height)));
+    const tallest = Math.max(...seen.natural);
+    if (!(seen.natural[0] < tallest)) failed.push('fixture: ' + JSON.stringify(seen.natural));
+    const step = async (name, act, shown, left) => {
+      await act(); const now = await read(q); await done(q); const s = await read(q); seen[name] = { now, s };
+      const inert = [0, 1, 2].map(k => k !== shown), marks = [0, 1, 2].map(k => k === shown ? 'true' : null), op = [0, 1, 2].map(k => k === shown ? '1' : '0');
+      if (JSON.stringify(s.inert) !== JSON.stringify(inert) || JSON.stringify(s.marks) !== JSON.stringify(marks) || JSON.stringify(s.opacity) !== JSON.stringify(op)) failed.push(`${name}: ${JSON.stringify(s)}`);
+      if (new Set(s.rects).size !== 1 || Math.abs(s.vh - tallest) > 1 / 64) failed.push(`${name} box: ${JSON.stringify([s.rects, s.vh, tallest])}`);
+      // In place: nothing to scroll, so a scroll would show as neither.
+      if (s.scroll[0] !== 0 || s.scroll[1] !== s.scroll[2]) failed.push(`${name} scroll: ${s.scroll}`);
+      if (s.hit !== shown) failed.push(`${name} hit: ${s.hit}`);
+      // Motion welcome: as the press returns the slide coming in fades in and the one leaving
+      // fades out, the two at once, and the third stays still.
+      const cross = [0, 1, 2].map(k => k === shown || k === left ? 1 : 0);
+      if (JSON.stringify(now.moving) !== JSON.stringify(cross)) failed.push(`${name} crossfade: ${JSON.stringify(now.moving)} for ${JSON.stringify(cross)}`);
+    };
+    const btn = sel => () => q.locator(`#g-carousel-fade ${sel}`).click();
+    await step('next', btn('.ui-carousel__next'), 1, 0);
+    if (engine === 'chromium') {
+      seen.ax = (await axNames(q, '#g-carousel-fade .ui-carousel__viewport')).map(([, n]) => n).join('|');
+      seen.axControl = (await axNames(q, 'section[aria-label=Featured] .ui-carousel__viewport')).map(([, n]) => n).join('|');
+      if (!/\bTwo\b/.test(seen.ax) || /\bOne\b|\bThree\b/.test(seen.ax)) failed.push('ax: ' + seen.ax);
+      if (!(/\bOne\b/.test(seen.axControl) && /\bTwo\b/.test(seen.axControl) && /\bThree\b/.test(seen.axControl))) failed.push('ax control: ' + seen.axControl);
+    }
+    await step('indicator 3', () => q.locator('#g-carousel-fade .ui-carousel__indicator').nth(2).click(), 2, 1);
+    // Past the second ui.js keeps the slide it aimed at (uiUntil): a fade that then counted from
+    // its scroll, which never moves, would go to the second slide and not wrap to the first.
+    await q.waitForTimeout(1100);
+    await step('next wraps', btn('.ui-carousel__next'), 0, 2);
+    await step('previous wraps', btn('.ui-carousel__prev'), 2, 0);
+    if (errs.length) failed.push('errors: ' + errs.join(' | '));
+    await q.close();
+    [q, errs] = await open({ reducedMotion: 'reduce' });
+    await q.locator('#g-carousel-fade .ui-carousel__next').click();
+    seen.still = await read(q);
+    if (JSON.stringify(seen.still.opacity) !== '["0","1","0"]' || seen.still.moving.some(m => m)) failed.push('reduced: ' + JSON.stringify(seen.still));
+    if (errs.length) failed.push('errors: ' + errs.join(' | '));
+    await q.close();
+    [q, errs] = await open({ javaScriptEnabled: false });
+    seen.bare = await q.evaluate(() => { const c = document.getElementById('g-carousel-fade'), v = c.querySelector('.ui-carousel__viewport');
+      return { fade: c.hasAttribute('data-ui-fade'), inert: [...v.children].map(s => s.inert), opacity: [...v.children].map(s => getComputedStyle(s).opacity),
+        scroll: [v.scrollWidth, v.clientWidth], parts: ['.ui-carousel__indicators', '.ui-carousel__controls'].map(s => getComputedStyle(c.querySelector(s)).display),
+        // Wide is not enough: a clipped row is as wide, so the reader's own scroll must move it.
+        overflow: getComputedStyle(v).overflowX, moved: (v.scrollTo({ left: v.clientWidth, behavior: 'instant' }), v.scrollLeft) }; });
+    const b = seen.bare;
+    // A row of three slides each the viewport's width, to the pixel each one's rounding may cost.
+    if (b.fade || b.inert.some(Boolean) || b.opacity.some(o => o !== '1') || Math.abs(b.scroll[0] - 3 * b.scroll[1]) > 3 || b.parts.some(d => d !== 'none')
+        || !['auto', 'scroll'].includes(b.overflow) || b.moved !== b.scroll[1])
+      failed.push('without the script: ' + JSON.stringify(b));
+    await q.close();
+    return { failed, seen };
+  }, s => s.failed.length === 0);
   await check('pager gap: muted ink in a page number\'s box on the numbers\' line, in its place, out of the accessibility tree', async () => {
     const failed = [], seen = {};
     for (const [w, dir] of [[1280, 'ltr'], [1280, 'rtl'], [360, 'ltr']]) {

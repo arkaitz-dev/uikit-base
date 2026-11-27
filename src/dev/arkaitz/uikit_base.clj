@@ -1487,9 +1487,14 @@
   button first that stops and starts it; the advance waits while the pointer rests on the
   carousel, stops for good once the focus enters it — from 334 ms, three changes a second
   (WCAG 2.3.1), to 2147483647, the most a browser's timer holds — and never starts where the reader
-  asked for reduced motion. `:attrs` go on the region; its role description and name are
-  its own. The buttons and the advance are the plugin's `/ui/ui.js`."
-  [request {:keys [label slides interval-ms attrs]}]
+  asked for reduced motion. `:indicators? true` adds a button per slide under it, each named
+  as its slide is (\"2 of 5\"), the one shown marked `aria-current`, hidden without the
+  script as the other buttons are. `:fade? true` lays the slides in one place, the one shown
+  over the others, fading in where motion is welcome, the others out of the keyboard's and a
+  screen reader's way; without the script it scrolls as any. `:attrs` go on the region; its
+  role description and name are its own. The buttons, the indicators, the fade and the
+  advance are the plugin's `/ui/ui.js`."
+  [request {:keys [label slides interval-ms indicators? fade? attrs]}]
   (named! "a carousel" label)
   (when-not (and (sequential? slides) (not (and (vector? slides) (keyword? (first slides)))))
     (throw (ex-info "uikit-base: a carousel's :slides is a sequence of slides, never one element or a string" {})))
@@ -1500,7 +1505,7 @@
     (throw (ex-info "uikit-base: a carousel's :interval-ms is a whole number of milliseconds from 334 to 2147483647" {:interval-ms interval-ms})))
   (let [w (fn [k] (kit-word request nil k))
         n (count slides)]
-    [:section (with-attrs (cond-> {:class "ui-carousel" :aria-roledescription (w :uikit-base/carousel) :aria-label label}
+    [:section (with-attrs (cond-> {:class (cond-> "ui-carousel" fade? (str " ui-carousel--fade")) :aria-roledescription (w :uikit-base/carousel) :aria-label label}
                             interval-ms (assoc :data-interval-ms interval-ms))
                           (dissoc (normalised attrs) :data-interval-ms) [:aria-roledescription :aria-label])
      (cond-> [:div {:class "ui-carousel__controls" :hidden true}]
@@ -1511,7 +1516,11 @@
      (into [:div {:class "ui-carousel__viewport" :tabindex "0" :aria-live "polite"}]
            (map-indexed (fn [i s] [:div {:class "ui-carousel__slide" :role "group" :aria-roledescription (w :uikit-base/slide)
                                          :aria-label (kit-said request :uikit-base/slide-of [(inc i) n])} s])
-                        slides))]))
+                        slides))
+     (when indicators?
+       (into [:div {:class "ui-carousel__indicators" :hidden true}]
+             (for [i (range n)] [:button {:type "button" :class "ui-carousel__indicator" :data-ui-slide i
+                                          :aria-label (kit-said request :uikit-base/slide-of [(inc i) n])}])))]))
 
 (defn scrollspy
   "`(scrollspy opts)` → links to the sections of this page, `:items` `[[\"#id\" label] …]`,

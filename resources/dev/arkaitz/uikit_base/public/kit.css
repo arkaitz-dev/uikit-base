@@ -25,7 +25,7 @@
     .ui-prose a:focus-visible, .ui-crumbs a:focus-visible, .ui-tabs a:focus-visible,
     .ui-table-wrap:focus-visible, .ui-close:focus-visible, .ui-range:focus-visible, .ui-list-group__action:focus-visible,
     .ui-collapse__summary:focus-visible, .ui-accordion__summary:focus-visible, .ui-scroller:focus-visible, .ui-dialog__body:focus-visible,
-    .ui-dropdown__item:focus-visible, .ui-carousel__viewport:focus-visible,
+    .ui-dropdown__item:focus-visible, .ui-carousel__viewport:focus-visible, .ui-carousel__indicator:focus-visible,
     .ui-scrollspy a:focus-visible, .ui-navbar__brand:focus-visible, .ui-navbar__link:focus-visible,
     .ui-navbar__items a:focus-visible {
       outline: var(--ui-focus-outline-width) solid var(--ui-focus-ring);
@@ -1118,6 +1118,22 @@
     .ui-carousel:has(> .ui-carousel__controls:not([hidden])) > .ui-carousel__viewport { scrollbar-width: none; }
     .ui-carousel__slide { flex: 0 0 100%; min-inline-size: 0; scroll-snap-align: start; }
     .ui-carousel[data-ui-rotating] .ui-carousel__start, .ui-carousel:not([data-ui-rotating]) .ui-carousel__stop { display: none; }
+    /* Indicators, once the script shows them: a bar per slide on the carousel's own ground, a
+     * target of 1.5rem whatever the bar draws, the one shown thicker and in the brand's edge,
+     * never colour alone. The bar is an edge, which forced colours keep and a gradient's is not. */
+    .ui-carousel__indicators { display: flex; justify-content: center; gap: var(--ui-spacing-xs); }
+    .ui-carousel__indicators[hidden] { display: none; }
+    .ui-carousel__indicator {
+      display: inline-flex; align-items: center; inline-size: 2rem; block-size: 1.5rem; padding: 0;
+      border: 0; background: transparent; cursor: pointer;
+    }
+    .ui-carousel__indicator::before { content: ""; flex: 1; border-block-start: 0.25rem solid var(--ui-border-strong); }
+    .ui-carousel__indicator[aria-current="true"]::before { border-block-start: 0.5rem solid var(--ui-primary-border); }
+    /* A fade, once the script runs it: the slides in one cell, as tall as the tallest, the one
+     * shown over the others, which are inert and faded out. */
+    .ui-carousel--fade[data-ui-fade] > .ui-carousel__viewport { display: grid; overflow: hidden; scroll-snap-type: none; }
+    .ui-carousel--fade[data-ui-fade] .ui-carousel__slide { grid-area: 1 / 1; opacity: 1; transition: opacity var(--ui-duration-slow); }
+    .ui-carousel--fade[data-ui-fade] .ui-carousel__slide[inert] { opacity: 0; }
 
     /* Scrollspies: the sections of a page, the one in view marked by a thicker, coloured edge
      * as well as its weight, so the mark is never colour alone. */
@@ -1159,7 +1175,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       .ui-btn, .ui-switch::before, .ui-field--floating > .ui-field__label, .ui-dialog,
-      .ui-dropdown__menu, .ui-popover, .ui-tooltip, .ui-toast, .ui-input::file-selector-button { transition: none; }
+      .ui-dropdown__menu, .ui-popover, .ui-tooltip, .ui-toast, .ui-input::file-selector-button, .ui-carousel--fade[data-ui-fade] .ui-carousel__slide { transition: none; }
       .ui-navbar .ui-navbar__items > li > a, .ui-navbar .ui-navbar__items > li > .ui-dropdown > .ui-btn, .ui-navbar .ui-navbar__items > li > a::after, .ui-dropdown > .ui-btn::before { transition: none; }
       .ui-carousel__rotate { display: none; }
       .ui-progress--animated::-webkit-progress-value { animation: none; }

@@ -202,9 +202,12 @@
     (ui/dialog r {:id "g-top-tall" :title "Long" :align :top :scrollable? true :footer (ui/button {:type "button" :commandfor "g-top-tall" :command "close"} "Done")}
       (for [i (range 1 41)] [:p "Paragraph " i "."]))]
    ["motion"
-    (ui/carousel r {:label "Featured" :interval-ms 5000 :slides [(ui/card {:title "One"} "The first slide.") (ui/card {:title "Two"} "The second slide.")
+    (ui/carousel r {:label "Featured" :interval-ms 5000 :indicators? true :slides [(ui/card {:title "One"} "The first slide.") (ui/card {:title "Two"} "The second slide.")
                                                                  (ui/card {:title "Three"} "The third slide.")]})
     (ui/carousel r {:label "Still" :slides ["A slide that waits." "Another."]})
+    (ui/carousel r {:label "Dotted" :indicators? true :attrs {:id "g-carousel-dots"} :slides ["The first of three." "The second." "The third."]})
+    (ui/carousel r {:label "Faded" :fade? true :indicators? true :attrs {:id "g-carousel-fade"}
+                    :slides [(ui/card {:title "One"} "The first, short.") (ui/card {:title "Two"} [:p "The second, taller:"] [:p "a second line."]) (ui/card {:title "Three"} "The third.")]})
     (ui/toasts (ui/toast r {:kind :ok :heading "Saved" :timeout-ms 8000} "Your draft was saved; it is in Drafts too.")
                (ui/toast r {:kind :error} "This one stays until it is closed."))]
    ["text"
