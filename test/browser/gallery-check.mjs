@@ -983,6 +983,162 @@ for (const [mode, init] of Object.entries(modes)) {
     await q2.close();
     return { flush, framed };
   }, s => s.flush.edges.every(e => e === '0px') && s.flush.radii.every(r => r === '0px') && s.flush.divider === '1px' && s.framed.edge === '1px' && s.framed.radius > 0);
+  // N5e: cards on /cards.
+  const cardsAt = async (width, opts = {}) => { const q = await fresh(true, { reducedMotion: 'reduce', ...opts }); const errs = []; q.on('pageerror', e => errs.push(String(e)));
+    await q.setViewportSize({ width, height: 900 }); await q.goto(new URL('/cards', url).href);
+    await q.waitForFunction(() => [...document.images].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 10000 }).catch(() => errs.push('images not loaded'));
+    await q.mouse.move(0, 0); return [q, errs]; };
+  const inner = el => { const o = el.getBoundingClientRect(); return { l: o.left + el.clientLeft, t: o.top + el.clientTop, r: o.left + el.clientLeft + el.clientWidth, b: o.top + el.clientTop + el.clientHeight, w: el.clientWidth, h: el.clientHeight }; };
+  await check('card in a row: its image on top below its width, beside its content from it, a third wide and as tall as the card, its start corners the card\'s', async () => {
+    const failed = [], seen = {};
+    const ids = ['g-card-row', 'g-card-row-sm', 'g-card-row-md', 'g-card-row-lg'];
+    const want = w => new Set(['g-card-row', ...(w >= 640 ? ['g-card-row-sm'] : []), ...(w >= 768 ? ['g-card-row-md'] : []), ...(w >= 1024 ? ['g-card-row-lg'] : [])]);
+    for (const [w, dir] of [[360, 'ltr'], [639, 'ltr'], [640, 'ltr'], [767, 'ltr'], [768, 'ltr'], [1023, 'ltr'], [1024, 'ltr'], [1024, 'rtl']]) {
+      const [q, errs] = await cardsAt(w);
+      const m = await q.evaluate(([ids, dir, inner]) => { document.documentElement.dir = dir; const box = eval(inner);
+        const r = e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+        const plain = document.getElementById('g-card-plain-img');
+        const d = document.createElement('div'); d.style.marginLeft = 'var(--ui-spacing-md)'; document.body.append(d); const md = parseFloat(getComputedStyle(d).marginLeft); d.remove();
+        return { md, vw: document.documentElement.clientWidth, over: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          plain: { gap: plain.querySelector('h2').getBoundingClientRect().top - plain.querySelector('img').getBoundingClientRect().bottom, ratio: plain.querySelector('img').getBoundingClientRect().width / plain.clientWidth },
+          cards: Object.fromEntries(ids.map(id => { const c = document.getElementById(id), img = c.querySelector(':scope > .ui-card__img'), body = c.querySelector(':scope > .ui-card__body'), cs = getComputedStyle(img);
+            return [id, { card: box(c), img: r(img), body: r(body), fit: cs.objectFit, radius: getComputedStyle(c).borderTopLeftRadius,
+              radii: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius], head: body.querySelector('h2').getBoundingClientRect().top, natural: img.naturalWidth,
+              pad: parseFloat(getComputedStyle(body).paddingTop) }]; })),
+          group: [...document.querySelectorAll('#g-card-group > .ui-card')].map(c => { const k = getComputedStyle(c), i = getComputedStyle(c.querySelector('img'));
+            return { card: [k.borderTopLeftRadius, k.borderTopRightRadius, k.borderBottomRightRadius, k.borderBottomLeftRadius].join(), img: [i.borderTopLeftRadius, i.borderTopRightRadius, i.borderBottomRightRadius, i.borderBottomLeftRadius].join() }; }) };
+      }, [ids, dir, `(${inner.toString()})`]);
+      const cell = `${w}${dir}`; seen[cell] = m;
+      if (m.vw !== w) failed.push(`${cell}:viewport ${m.vw}`);
+      if (m.over) failed.push(`${cell}:the page scrolls sideways`);
+      const rows = new Set(), near = (a, b) => Math.abs(a - b) <= 0.5;
+      for (const id of ids) { const c = m.cards[id];
+        if (!(c.natural > 0)) { failed.push(`${cell}:${id}:image not loaded`); continue; }
+        const startOk = dir === 'ltr' ? near(c.img.l, c.card.l) : near(c.img.r, c.card.r);
+        const beside = near(c.img.t, c.card.t) && startOk && (dir === 'ltr' ? c.body.l >= c.img.r - 0.5 : c.body.r <= c.img.l + 0.5);
+        const onTop = c.img.b <= c.body.t + 0.5 && near(c.img.w, c.card.w);
+        if (beside) { rows.add(id);
+          if (!near(c.img.w, c.card.w / 3)) failed.push(`${cell}:${id}:image ${c.img.w} wide, a third of ${c.card.w} wanted`);
+          if (!near(c.img.h, c.card.h)) failed.push(`${cell}:${id}:image ${c.img.h} tall in a card ${c.card.h} tall`);
+          if (c.fit !== 'cover') failed.push(`${cell}:${id}:fit ${c.fit}`);
+          const R = c.radius, wantR = dir === 'ltr' ? [R, '0px', '0px', R] : ['0px', R, R, '0px'];
+          if (c.radii.join() !== wantR.join()) failed.push(`${cell}:${id}:corners ${c.radii}`);
+          if (!near(c.pad, m.md) || !near(c.head - c.body.t, m.md)) failed.push(`${cell}:${id}:content ${c.head - c.body.t} under the top of its box (padding ${c.pad}), the card's padding ${m.md} wanted`);
+        } else if (onTop) {
+          if (!near(c.head - c.img.b, m.plain.gap)) failed.push(`${cell}:${id}:on top, its content ${c.head - c.img.b} under the image, a plain card's ${m.plain.gap}`);
+        } else failed.push(`${cell}:${id}:neither beside nor on top`);
+      }
+      for (const id of ids) if (want(w).has(id) !== rows.has(id)) failed.push(`${cell}:${id}:${rows.has(id) ? 'beside' : 'on top'}, ${want(w).has(id) ? 'beside' : 'on top'} wanted`);
+      // In a card group the second card's start corners are squared, and its image's with them.
+      if (m.group.length !== 2) failed.push(`${cell}:witness: the group's cards ${m.group.length}`);
+      else { const g = m.group[1], startOf = (r, d) => { const v = r.split(','); return d === 'ltr' ? [v[0], v[3]] : [v[1], v[2]]; };
+        if (startOf(g.card, dir).some(v => v !== '0px')) failed.push(`${cell}:witness: the group squares its second card ${g.card}`);
+        if (startOf(g.img, dir).some(v => v !== '0px')) failed.push(`${cell}:the second card's image keeps rounded start corners ${g.img} on a squared card ${g.card}`); }
+      if (errs.length) failed.push(`${cell}:errors ${errs}`);
+      await q.close();
+    }
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('card overlaid: the band at the image\'s foot inside the card\'s corners, the image above it, its text and links in the band\'s ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band', async () => {
+    const failed = [], seen = {};
+    const sent = { 'surface-inverse': [200, 40, 40], 'on-surface-inverse': [250, 250, 0], 'text-muted': [40, 200, 40], link: [40, 40, 200], 'link-inverse': [0, 240, 120] };
+    const rgb = c => `rgb(${c.join(', ')})`, near = (a, b) => a && a.reduce((t, v, i) => t + (v - b[i]) ** 2, 0) <= 3 * 6 ** 2;
+    for (const w of [360, 1024]) {
+      const [q, errs] = await cardsAt(w, { deviceScaleFactor: 4 });
+      await q.evaluate(sent => { for (const [t, c] of Object.entries(sent)) document.documentElement.style.setProperty('--ui-' + t, `rgb(${c.join(', ')})`); }, sent);
+      if ((await probeColour(q, 'surface-inverse')) !== rgb(sent['surface-inverse'])) failed.push(`${w}:tokens:sentinels not applied`);
+      const m = await q.evaluate(inner => { const box = eval(inner);
+        const o = id => { const c = document.getElementById(id), img = c.querySelector(':scope > .ui-card__img'), band = c.querySelector(':scope > .ui-card__overlay'), r = e => e.getBoundingClientRect();
+          return { inner: box(c), img: r(img), band: r(band), bandBg: getComputedStyle(band).backgroundColor, clip: band.scrollHeight > band.clientHeight,
+            inks: [...band.querySelectorAll('h2, p, .ui-card__subtitle, a:not([class])')].map(e => getComputedStyle(e).color), under: [...band.querySelectorAll('a:not([class])')].map(a => getComputedStyle(a).textDecorationLine),
+            texts: [...band.querySelectorAll('h2, p')].map(e => { const rr = document.createRange(); rr.selectNodeContents(e); const b = rr.getBoundingClientRect(); return [b.top, b.bottom]; }) }; };
+        const btn = document.getElementById('g-card-over-button'), bc = getComputedStyle(btn);
+        const word = document.getElementById('g-card-over-word'), wh = word.querySelector('h2'), wr = document.createRange(); wr.selectNodeContents(wh);
+        return { over: o('g-card-over'), long: o('g-card-over-long'), prose: o('g-card-over-prose'), word: o('g-card-over-word'), button: [bc.color, bc.backgroundColor],
+          wordText: [...wr.getClientRects()].map(r => [r.left, r.right]), wordCard: word.getBoundingClientRect().width, page: [document.documentElement.scrollWidth, document.documentElement.clientWidth] };
+      }, `(${inner.toString()})`);
+      seen[w] = m;
+      if (m.page[0] > m.page[1]) failed.push(`${w}:the page scrolls sideways ${m.page}`);
+      if (m.wordText.some(([l, r]) => l < m.word.inner.l - 0.5 || r > m.word.inner.r + 0.5)) failed.push(`${w}:word:a long word runs out of the band ${JSON.stringify(m.wordText)}`);
+      for (const [name, c] of [['over', m.over], ['long', m.long], ['prose', m.prose], ['word', m.word]]) {
+        const n = (a, b) => Math.abs(a - b) <= 0.5;
+        if (!n(c.band.left, c.inner.l) || !n(c.band.right, c.inner.r) || !n(c.band.bottom, c.inner.b)) failed.push(`${w}:${name}:the band is not across the card's foot`);
+        if (!n(c.img.top, c.inner.t) || !n(c.img.left, c.inner.l) || !n(c.img.right, c.inner.r)) failed.push(`${w}:${name}:the image is not the card's width at its top`);
+        if (c.clip || c.texts.some(([t, b]) => t < c.band.top - 0.5 || b > c.band.bottom + 0.5 || t < c.inner.t - 0.5)) failed.push(`${w}:${name}:text clipped or outside the band`);
+        if (c.bandBg !== rgb(sent['surface-inverse']) || c.inks.some(x => x !== rgb(sent['on-surface-inverse']))) failed.push(`${w}:${name}:band ${c.bandBg} inks ${c.inks}`);
+        if (c.under.some(u => !u.includes('underline'))) failed.push(`${w}:${name}:a link without its underline`);
+      }
+      if (!(m.over.band.top > m.over.img.top + 1)) failed.push(`${w}:over:the band covers the whole image`);
+      await q.locator('#g-card-over').scrollIntoViewIfNeeded();
+      const top = await pixelOf(q, '#g-card-over', img => img.w / 2, () => 12), foot = await pixelOf(q, '#g-card-over', () => 16, img => img.h - 12);
+      if (!top || near(top, sent['surface-inverse'])) failed.push(`${w}:over:the image does not show above the band (${top})`);
+      if (!near(foot, sent['surface-inverse'])) failed.push(`${w}:over:the band's ground ${foot}`);
+      // Read straight from the image: the point lies outside the corner's curve, where no
+      // element of the card is hit, so a coverage-checked read would see nothing at all.
+      const shotAt = async (sel, x, y) => { const b = await q.locator(sel).boundingBox(); const img = pixels(await q.screenshot({ clip: b, animations: 'disabled' })); return img.at(Math.round(x(img)), Math.round(y(img))).split(',').map(Number); };
+      const corner = await shotAt('#g-card-over', () => 6, img => img.h - 7), inside = await shotAt('#g-card-over', () => 48, img => img.h - 7);
+      if (!near(inside, sent['surface-inverse'])) failed.push(`${w}:over:witness: the band's ground near its corner ${inside}`);
+      if (near(corner, sent['surface-inverse'])) failed.push(`${w}:over:the band runs past the card's rounded corner ${corner}`);
+      if (w === 360 && !(m.long.band.height > m.long.img.height)) failed.push(`360:long:witness: the long band should be taller than its image (${m.long.band.height} vs ${m.long.img.height})`);
+      if (w === 360 && !(Math.abs(m.long.inner.b - m.long.band.bottom) <= 0.5 && m.long.inner.h >= m.long.band.height - 0.5)) failed.push(`360:long:the card did not grow to its band`);
+      if (m.button[0] === rgb(sent['on-surface-inverse'])) failed.push(`${w}:a link button in the band took the band's ink ${m.button}`);
+      if (errs.length) failed.push(`${w}:errors ${errs}`);
+      await q.close();
+    }
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding', async () => {
+    const failed = [], seen = {};
+    for (const w of [360, 1024]) {
+      const [q] = await cardsAt(w);
+      const m = await q.evaluate(() => { const px = v => parseFloat(v), probe = (prop, v) => { const d = document.createElement('div'); d.style[prop] = v; document.body.append(d); const c = getComputedStyle(d)[prop]; d.remove(); return c; };
+        const sub = document.querySelector('#g-card-sub .ui-card__subtitle'), head = document.querySelector('#g-card-sub .ui-card__head'), lone = document.querySelector('#g-card-row-sm .ui-card__head');
+        const holders = [...document.querySelectorAll('.ui-card, .ui-card__body, .ui-card__overlay')].filter(h => !h.matches('.ui-card--horizontal, .ui-card--horizontal-sm, .ui-card--horizontal-md, .ui-card--horizontal-lg, .ui-card--overlay') || getComputedStyle(h).display !== 'flex' && !h.matches('.ui-card--overlay'));
+        return { ink: getComputedStyle(sub).color, muted: probe('color', 'var(--ui-text-muted)'), gap: sub.getBoundingClientRect().top - head.getBoundingClientRect().bottom,
+          xxs: px(probe('marginLeft', 'var(--ui-spacing-xxs)')), sm: px(probe('marginLeft', 'var(--ui-spacing-sm)')), lone: px(getComputedStyle(lone).marginBottom), subMb: px(getComputedStyle(sub).marginBottom),
+          firstP: px(getComputedStyle(document.querySelector('#g-card-sub > p')).marginBottom),
+          // The holder's padding box ends its padding under its last block, no more.
+          lasts: holders.map(h => { const l = h.lastElementChild, hb = h.getBoundingClientRect();
+            // A row card's content is stretched to its image's height, so its foot is no measure.
+            const stretched = h.matches('.ui-card__body') && getComputedStyle(h.parentElement).display === 'flex';
+            return { id: h.id || h.className, stretched, mb: getComputedStyle(l).marginBottom, gap: hb.top + h.clientTop + h.clientHeight - l.getBoundingClientRect().bottom, pad: px(getComputedStyle(h).paddingBottom) }; }) };
+      });
+      seen[w] = m;
+      if (m.ink !== m.muted) failed.push(`${w}:subtitle ink ${m.ink}`);
+      if (Math.abs(m.gap - m.xxs) > 0.5 || Math.abs(m.subMb - m.sm) > 0.5 || Math.abs(m.lone - m.sm) > 0.5 || m.xxs === m.sm) failed.push(`${w}:subtitle spacing gap ${m.gap} xxs ${m.xxs} mb ${m.subMb} lone ${m.lone} sm ${m.sm}`);
+      if (!(m.firstP > 0)) failed.push(`${w}:witness: a paragraph that is not last keeps its margin`);
+      if (m.lasts.length < 8) failed.push(`${w}:witness: ${m.lasts.length} holders found`);
+      for (const l of m.lasts) if (l.mb !== '0px' || (!l.stretched && Math.abs(l.gap - l.pad) > 0.5)) failed.push(`${w}:${l.id}:last block margin ${l.mb}, ${l.gap} above the foot, ${l.pad} wanted`);
+      if (m.lasts.filter(l => !l.stretched).length < 8) failed.push(`${w}:witness: too few holders measured at their foot`);
+      await q.close();
+    }
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('card flush list group: edge to edge, a line between it and what is beside it, none at an open end', async () => {
+    const failed = [], seen = {};
+    for (const [w, dir] of [[1024, 'ltr'], [1024, 'rtl'], [360, 'ltr']]) {
+      const [q] = await cardsAt(w);
+      const m = await q.evaluate(([dir, inner]) => { document.documentElement.dir = dir; const box = eval(inner);
+        // Edge to edge of what holds it: a row card's content beside its image, else the card's
+        // inner box (a row card stacked below its width included).
+        const l = id => { const e = document.getElementById(id), body = e.closest('.ui-card__body'), beside = body && parseFloat(getComputedStyle(body).paddingLeft) > 0,
+            cs = getComputedStyle(e), b = e.getBoundingClientRect(), hb = beside ? body.getBoundingClientRect() : box(e.closest('.ui-card'));
+          return { beside, l: b.left, r: b.right, cl: hb.left ?? hb.l, cr: hb.right ?? hb.r, lines: [cs.borderTopWidth, cs.borderBottomWidth], sides: [cs.borderLeftWidth, cs.borderRightWidth], colour: cs.borderTopColor, items: e.children.length }; };
+        const d = document.createElement('div'); d.style.color = 'var(--ui-border)'; document.body.append(d); const border = getComputedStyle(d).color; d.remove();
+        return { border, mid: l('g-card-list-1'), end: l('g-card-list-2'), row: l('g-card-list-3'), first: l('g-card-list-0') };
+      }, [dir, `(${inner.toString()})`]);
+      const cell = `${w}${dir}`; seen[cell] = m;
+      if (m.row.beside !== (w >= 768)) failed.push(`${cell}:witness: the row card's content beside its image ${m.row.beside}`);
+      for (const [name, x, lines] of [['mid', m.mid, ['1px', '1px']], ['end', m.end, ['1px', '0px']], ['row', m.row, ['1px', '1px']], ['first', m.first, ['0px', '1px']]]) {
+        if (x.items < 2) failed.push(`${cell}:${name}:witness: items ${x.items}`);
+        if (Math.abs(x.l - x.cl) > 0.5 || Math.abs(x.r - x.cr) > 0.5) failed.push(`${cell}:${name}:not edge to edge (${x.l}-${x.r} in ${x.cl}-${x.cr})`);
+        if (x.lines.join() !== lines.join() || x.sides.some(v => v !== '0px')) failed.push(`${cell}:${name}:lines ${x.lines} sides ${x.sides}, ${lines} wanted`);
+        if (lines.includes('1px') && x.lines[0] === '1px' && x.colour !== m.border) failed.push(`${cell}:${name}:line colour ${x.colour}`);
+      }
+      await q.close();
+    }
+    return { seen, failed };
+  }, s => s.failed.length === 0);
   await check('scrollspy: the section in view is aria-current=location', async () => {
     await p.evaluate(() => document.getElementById('cards').scrollIntoView({ block: 'start' })); await p.waitForTimeout(500);
     return await p.evaluate(() => [...document.querySelectorAll('.ui-scrollspy [aria-current]')].map(a => a.getAttribute('href') + '=' + a.getAttribute('aria-current')));

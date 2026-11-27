@@ -326,6 +326,9 @@
                             (ui/accordion {:items [["a" "b"]] :flush? true})
                             (ui/list-group {:items [["/a" "A"] [nil (ui/action req "/do" {:label "X"})]] :numbered? true})
                             (for [h [true :sm :md :lg]] (ui/list-group {:items [["/a" "A"]] :horizontal h}))
+                            (ui/card {:title "t" :subtitle "s"} "b")
+                            (for [h [true :sm :md :lg]] (ui/card {:image {:src "/i" :alt "i"} :horizontal h} "b"))
+                            (ui/card {:image {:src "/i" :alt "i"} :overlay? true :title "t"} "b")
                             (for [p [:top-start :top-center :top-end :middle-start :middle-center :middle-end :bottom-start :bottom-center]]
                               (ui/toasts {:placement p} (ui/toast req {:kind :ok :filled? true} "x")))
                             (ui/spinner req) (ui/placeholder req)
@@ -341,7 +344,7 @@
                             (ui/collapse {:summary "s"} "b") (ui/accordion {:items [["a" "b"]]})
                             (ui/scroller {:label "s"} "a")))
         classes (set (mapcat #(str/split % #" ") (map second (re-seq #"class=\"([^\"]*)\"" markup))))]
-    (is (= 150 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two; N5a's grown and two sized spinners, four bar widths and three bar heights; N5b's toasts, never emitted here before, 14: the region and its eight placements, the toast, its kind, filled, its body and its close; N5c's primary badge and the shown progress's field, head and value, 4; N5d's flush accordion, numbered list group, its four rows and an action's row, 7 — a count measured once: " (sort classes)))
+    (is (= 158 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two; N5a's grown and two sized spinners, four bar widths and three bar heights; N5b's toasts, never emitted here before, 14: the region and its eight placements, the toast, its kind, filled, its body and its close; N5c's primary badge and the shown progress's field, head and value, 4; N5d's flush accordion, numbered list group, its four rows and an action's row, 7; N5e's card subtitle, body, band, four rows and overlay, 8 — a count measured once: " (sort classes)))
     ;; A rule may lead with the class alone, with another (`.ui-toast--filled.ui-toast--ok` styles a
     ;; filled toast kind by kind), or as the parent of what it styles (`.ui-table--striped > tbody`, a
     ;; modifier styling its rows); a class seen only further back, or after another, leads nothing.
@@ -1388,6 +1391,57 @@
               "<h2 class=\"ui-card__head\">T</h2>b<div class=\"ui-card__foot\">f</div></div>")
          (html (ui/card {:image {:src "/i.png" :alt "i"} :nav [:nav "n"] :title "T" :footer "f"} "b")))
       "image, nav, title, body, footer; neither option an attribute"))
+
+(def ^:private card-img "<img alt=\"i\" class=\"ui-card__img\" src=\"/i.png\" />")
+
+(deftest a-cards-subtitle-sits-under-its-title-in-its-own-paragraph
+  (is (= "<div class=\"ui-card\"><h2 class=\"ui-card__head\">T</h2><p class=\"ui-card__subtitle\">S&lt;</p>b</div>" (html (ui/card {:title "T" :subtitle "S<"} "b"))))
+  (doseq [sub [nil "" "  "]]
+    (is (= "<div class=\"ui-card\"><h2 class=\"ui-card__head\">T</h2>b</div>" (html (ui/card {:title "T" :subtitle sub} "b"))) (str "nothing to say, no paragraph " (pr-str sub))))
+  (is (= (str "<div class=\"ui-card\">" card-img "<div class=\"ui-card__nav\">n</div><h2 class=\"ui-card__head\">T</h2><p class=\"ui-card__subtitle\">S</p>b<div class=\"ui-card__foot\">f</div></div>")
+         (html (ui/card {:image {:src "/i.png" :alt "i"} :nav "n" :title "T" :subtitle "S" :footer "f"} "b")))
+      "image, nav, title, subtitle, body, footer, in that order")
+  (is (= "<div class=\"ui-card\"><p class=\"ui-card__subtitle\">S</p>b</div>" (html (ui/card {:subtitle "S"} "b"))) "a subtitle may stand without a title, as Bootstrap's"))
+
+(deftest a-horizontal-card-wraps-its-content-beside-its-image
+  (doseq [[h class] [[true "ui-card--horizontal"] [:sm "ui-card--horizontal-sm"] [:md "ui-card--horizontal-md"] [:lg "ui-card--horizontal-lg"]]]
+    (is (= (str "<div class=\"ui-card " class " x\" id=\"c\">" card-img "<div class=\"ui-card__body\"><h2 class=\"ui-card__head\">T</h2><p class=\"ui-card__subtitle\">S</p><p>b</p><div class=\"ui-card__foot\">f</div></div></div>")
+           (html (ui/card {:image {:src "/i.png" :alt "i"} :horizontal h :title "T" :subtitle "S" :footer "f" :class "x" :id "c"} [:p "b"])))
+        (pr-str h)))
+  (doseq [h [false nil]]
+    (is (= (str "<div class=\"ui-card\">" card-img "b</div>") (html (ui/card {:image {:src "/i.png" :alt "i"} :horizontal h} "b"))) (str "a plain card unless asked " h)))
+  (let [plain (html (ui/card {} {:data-x "1"} [:p "b"]))
+        body  (subs plain (count "<div class=\"ui-card\">") (- (count plain) (count "</div>")))]
+    (is (str/starts-with? plain "<div class=\"ui-card\">{") "witness: a plain card holds a map in its body as content")
+    (is (= (str "<div class=\"ui-card ui-card--horizontal\">" card-img "<div class=\"ui-card__body\">" body "</div></div>")
+           (html (ui/card {:image {:src "/i.png" :alt "i"} :horizontal true} {:data-x "1"} [:p "b"])))
+        "the wrapper has its own attributes, so a body opening with a map is content there too, never the wrapper's attributes")))
+
+(deftest an-overlaid-card-lays-its-content-in-a-band-over-its-image
+  (is (= (str "<div class=\"ui-card ui-card--overlay\">" card-img "<div class=\"ui-card__overlay\"><h2 class=\"ui-card__head\">T</h2><p class=\"ui-card__subtitle\">S</p><p>b</p></div></div>")
+         (html (ui/card {:image {:src "/i.png" :alt "i"} :overlay? true :title "T" :subtitle "S"} [:p "b"]))))
+  (doseq [o [false nil]]
+    (is (= (str "<div class=\"ui-card\">" card-img "<div class=\"ui-card__foot\">f</div></div>") (html (ui/card {:image {:src "/i.png" :alt "i"} :overlay? o :footer "f"})))
+        (str "a plain card unless asked " o)))
+  (is (= "<div class=\"ui-card ui-card--overlay\"><img alt=\"\" class=\"ui-card__img\" src=\"/d.png\" /><div class=\"ui-card__overlay\"><h2 class=\"ui-card__head\">T</h2></div></div>"
+         (html (ui/card {:image {:src "/d.png" :decorative? true} :overlay? true :title "T"})))
+      "a decorative image under a band says nothing, as any card's"))
+
+(deftest a-card-refuses-a-layout-it-cannot-draw
+  (let [im {:src "/i.png" :alt "i"}]
+    (doseq [h ["sm" :xl 1 :true 'sm []]]
+      (is (= ["uikit-base: a card's :horizontal is true or false, :sm, :md or :lg" {:horizontal h}] (refusal #(ui/card {:image im :horizontal h} "b"))) (pr-str h)))
+    (doseq [o [{:horizontal true} {:horizontal :md} {:overlay? true} {:horizontal true :image nil} {:overlay? true :image false}]]
+      (is (= ["uikit-base: a horizontal or overlaid card lays its content against its :image, so it has one" {}] (refusal #(ui/card o "b"))) (pr-str o)))
+    (is (= ["uikit-base: a card is horizontal or overlaid, not both" {}] (refusal #(ui/card {:image im :horizontal true :overlay? true} "b"))))
+    (doseq [o [{:horizontal true} {:overlay? true}]]
+      (is (= ["uikit-base: a horizontal or overlaid card has no :nav: its top is its image's" {}] (refusal #(ui/card (merge {:image im :nav "n"} o) "b"))) (pr-str o)))
+    (is (= ["uikit-base: an overlaid card has no :footer: its foot is its image's" {}] (refusal #(ui/card {:image im :overlay? true :footer "f"} "b"))))
+    (doseq [o [{:horizontal true} {:overlay? true}]]
+      (is (= ["uikit-base: a card's image has an alt that says what it shows, or is :decorative? true" {:alt nil}] (refusal #(ui/card (merge {:image {:src "/a.png"}} o) "b")))
+          (str "its image is checked as any card's " o)))
+    (doseq [o [{:image im :horizontal true :footer "f"} {:horizontal false :nav "n"} {:overlay? false :footer "f"}]]
+      (is (nil? (refusal #(ui/card o "b"))) (str "drawn " o)))))
 
 (deftest a-card-group-holds-cards-side-by-side
   (is (= "<div class=\"ui-card-group x\"><div class=\"ui-card\">a</div><div class=\"ui-card\">b</div></div>"

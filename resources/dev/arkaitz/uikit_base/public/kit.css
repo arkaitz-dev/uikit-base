@@ -594,21 +594,69 @@
       border: 1px solid var(--ui-border); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow-sm);
     }
     .ui-card__head { margin: 0 0 var(--ui-spacing-sm); font-size: var(--ui-font-size-lg); line-height: 1.25; }
+    .ui-card__head:has(+ .ui-card__subtitle) { margin-block-end: var(--ui-spacing-xxs); }
+    .ui-card__subtitle { margin: 0 0 var(--ui-spacing-sm); color: var(--ui-text-muted); }
+    /* The body's last block sits on the card's padding, not on a margin of its own. */
+    .ui-card > :last-child, .ui-card__body > :last-child, .ui-card__overlay > :last-child { margin-block-end: 0; }
     .ui-card__foot { margin-block-start: var(--ui-spacing-md); padding-block-start: var(--ui-spacing-sm); border-top: 1px solid var(--ui-border); }
-    /* An image edge to edge at the top, and a header strip for a nav, over the padding. */
+    /* An image edge to edge at the top, and a header strip for a nav, over the padding. The
+     * image takes its corners from the card, so a card group that squares a card squares it. */
     .ui-card__img {
       display: block; inline-size: calc(100% + 2 * var(--ui-spacing-md)); max-inline-size: none; block-size: auto;
       margin: calc(-1 * var(--ui-spacing-md)) calc(-1 * var(--ui-spacing-md)) var(--ui-spacing-md);
-      border-start-start-radius: var(--ui-radius-lg); border-start-end-radius: var(--ui-radius-lg);
+      border-start-start-radius: inherit; border-start-end-radius: inherit;
     }
     .ui-card__nav {
       margin: calc(-1 * var(--ui-spacing-md)) calc(-1 * var(--ui-spacing-md)) var(--ui-spacing-md);
       padding: var(--ui-spacing-xs) var(--ui-spacing-md) 0; color: var(--ui-on-surface-alt); background: var(--ui-surface-alt);
-      border-block-end: 1px solid var(--ui-border); border-start-start-radius: var(--ui-radius-lg); border-start-end-radius: var(--ui-radius-lg);
+      border-block-end: 1px solid var(--ui-border); border-start-start-radius: inherit; border-start-end-radius: inherit;
     }
     .ui-card__img + .ui-card__nav { margin-block-start: calc(-1 * var(--ui-spacing-md)); border-radius: 0; }
     .ui-card__nav > .ui-tabs { margin-block-end: 0; }
     .ui-card__nav > .ui-tabs > ul { border-block-end: 0; }
+    /* A flush list group in a card runs edge to edge, a line between it and what is beside it. */
+    .ui-card > .ui-list-group--flush, .ui-card__body > .ui-list-group--flush { margin-inline: calc(-1 * var(--ui-spacing-md)); }
+    .ui-card > * + .ui-list-group--flush, .ui-card__body > * + .ui-list-group--flush { border-block-start: 1px solid var(--ui-border); }
+    .ui-card > .ui-list-group--flush:has(+ *), .ui-card__body > .ui-list-group--flush:has(+ *) { border-block-end: 1px solid var(--ui-border); }
+    /* Horizontal: the image at the line's start, a third of the card, the content beside it;
+     * always, or from a width up, the image on top below it. The image's own size is zero, so
+     * its width is the third alone: WebKit counted its natural width into the card's least
+     * width and widened the page at 360px (measured), shrinking or not. */
+    .ui-card--horizontal { display: flex; padding: 0; }
+    .ui-card--horizontal > .ui-card__img { flex: 0 0 calc(100% / 3); inline-size: 0; min-inline-size: 0; margin: 0; object-fit: cover; border-radius: 0; border-start-start-radius: inherit; border-end-start-radius: inherit; }
+    .ui-card--horizontal > .ui-card__body { flex: 1 1 0; min-inline-size: 0; padding: var(--ui-spacing-md); }
+    @media (min-width: 40em) {
+      .ui-card--horizontal-sm { display: flex; padding: 0; }
+      .ui-card--horizontal-sm > .ui-card__img { flex: 0 0 calc(100% / 3); inline-size: 0; min-inline-size: 0; margin: 0; object-fit: cover; border-radius: 0; border-start-start-radius: inherit; border-end-start-radius: inherit; }
+      .ui-card--horizontal-sm > .ui-card__body { flex: 1 1 0; min-inline-size: 0; padding: var(--ui-spacing-md); }
+    }
+    @media (min-width: 48em) {
+      .ui-card--horizontal-md { display: flex; padding: 0; }
+      .ui-card--horizontal-md > .ui-card__img { flex: 0 0 calc(100% / 3); inline-size: 0; min-inline-size: 0; margin: 0; object-fit: cover; border-radius: 0; border-start-start-radius: inherit; border-end-start-radius: inherit; }
+      .ui-card--horizontal-md > .ui-card__body { flex: 1 1 0; min-inline-size: 0; padding: var(--ui-spacing-md); }
+    }
+    @media (min-width: 64em) {
+      .ui-card--horizontal-lg { display: flex; padding: 0; }
+      .ui-card--horizontal-lg > .ui-card__img { flex: 0 0 calc(100% / 3); inline-size: 0; min-inline-size: 0; margin: 0; object-fit: cover; border-radius: 0; border-start-start-radius: inherit; border-end-start-radius: inherit; }
+      .ui-card--horizontal-lg > .ui-card__body { flex: 1 1 0; min-inline-size: 0; padding: var(--ui-spacing-md); }
+    }
+    /* Overlaid: the image and the band in one cell, the band at its foot over it, the card
+     * as tall as the taller, so a band longer than the image grows the card and clips
+     * nothing; its text is read on the band whatever the photograph shows. The cell is the
+     * card's width, and a word too long for it breaks rather than widen it, which the card's
+     * clipped corners would hide. */
+    .ui-card--overlay { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; }
+    .ui-card--overlay > .ui-card__img { grid-area: 1 / 1; align-self: start; inline-size: 100%; margin: 0; border-radius: inherit; }
+    .ui-card__overlay {
+      grid-area: 1 / 1; align-self: end; padding: var(--ui-spacing-sm) var(--ui-spacing-md); overflow-wrap: anywhere;
+      color: var(--ui-on-surface-inverse); background: var(--ui-surface-inverse);
+    }
+    /* On the band, its subtitle and its plain links take the band's own ink, the one inverse
+     * pair the audit holds at 7:1 (the inverse link it holds at 4.5, measured 4.70 at worst);
+     * a link keeps the user agent's underline, the cue beyond colour. A link with a class of
+     * its own, a link button or a list's link, keeps its own colours, and prose around the
+     * card does not reach into the band. */
+    .ui-card__overlay .ui-card__subtitle, .ui-card .ui-card__overlay a:not([class]) { color: var(--ui-on-surface-inverse); }
     .ui-card-group { display: flex; flex-wrap: wrap; }
     .ui-card-group > .ui-card { flex: 1 0 16rem; }
     .ui-card-group > .ui-card:not(:first-child) { margin-inline-start: -1px; border-start-start-radius: 0; border-end-start-radius: 0; }

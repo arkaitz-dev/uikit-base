@@ -315,6 +315,34 @@
                                                      [nil (ui/action request "/do" {:label "Remove" :subject "report 8" :before "Report 8" :attrs {:id "g-lg-mixed-before"}})]]})
                              (ui/accordion {:flush? true :items [["First" "One."] ["Second" "Two."]] :attrs {:id "g-acc-flush"}})]}))))
 
+(defn- cards-page
+  "Cards with a subtitle, in a row always and from each width, overlaid, and holding a flush
+  list group, so the browser checks see each where it changes."
+  [request]
+  (let [img {:src image :alt "A grey field" :attrs {:width 320 :height 160}}
+        list (fn [id] (ui/list-group {:flush? true :items [["/" "Home"] ["/open" "Open items"]] :attrs {:id id}}))]
+    (response/ok
+      (shell/page {:request request :title "uikit-base gallery: cards"
+                   :content [:div.ui-stack
+                             (ui/card {:id "g-card-sub" :title "Title" :subtitle "A subtitle"} [:p "First."] [:p {:id "g-card-sub-last"} "Last."])
+                             (ui/card {:id "g-card-row" :image img :horizontal true :title "In a row" :subtitle "Always"} [:p "Beside its image."])
+                             (ui/card {:id "g-card-row-sm" :image img :horizontal :sm :title "From sm"} [:p "Beside its image from 40em."])
+                             (ui/card {:id "g-card-row-md" :image img :horizontal :md :title "From md"} [:p "Beside its image from 48em."])
+                             (ui/card {:id "g-card-row-lg" :image img :horizontal :lg :title "From lg" :footer "A footer"} [:p "Beside its image from 64em."])
+                             (ui/card {:id "g-card-over" :image img :overlay? true :title "Over its image" :subtitle "In a band"}
+                                      [:p "A line with " [:a {:href "/" :id "g-card-over-link"} "a link"] "."])
+                             (ui/card {:id "g-card-plain-img" :image img :title "On top"} [:p "Under its image."])
+                             (ui/card {:id "g-card-row-list" :image img :horizontal :md :title "A list beside"} [:p "Before."] (list "g-card-list-3") [:p "After."])
+                             (ui/card {:id "g-card-over-long" :image img :overlay? true :title "A long band"}
+                                      [:p "A body long enough to be taller than its image on a narrow screen: one line, then another, then another, then another, then another, then yet another, then one more, and the last."])
+                             (ui/card {:id "g-card-over-btn" :image img :overlay? true :title "A button in the band"} (ui/link-button "/" {:variant :primary :id "g-card-over-button"} "Go"))
+                             [:div.ui-prose (ui/card {:id "g-card-over-prose" :image img :overlay? true :title "In prose"} [:p [:a {:href "/" :id "g-card-over-prose-link"} "a link"]])]
+                             (ui/card {:id "g-card-list-first"} (list "g-card-list-0") [:p "After."])
+                             (ui/card {:id "g-card-over-word" :image img :overlay? true :title "Supercalifragilisticexpialidociousandmoreandmorebeyond"} [:p "x"])
+                             (ui/card-group {:id "g-card-group"} (ui/card {:image img :horizontal true :title "One"} "a") (ui/card {:image img :horizontal true :title "Two"} "b"))
+                             (ui/card {:id "g-card-list-mid" :title "A list between"} [:p "Before."] (list "g-card-list-1") [:p "After."])
+                             (ui/card {:id "g-card-list-end" :title "A list last"} (list "g-card-list-2"))]}))))
+
 (defn handler
   "The gallery's handler: the kit as a plugin, Spanish and English, the template's CSP."
   []
@@ -322,6 +350,7 @@
                          ["/second" {:get second-page}]
                          ["/toasts" {:get toasts-page}]
                          ["/lists" {:get lists-page}]
+                         ["/cards" {:get cards-page}]
                          ["/aligned" {:get (width-page :aligned)}]
                          ["/aligned/tall" {:get (width-page :aligned "tall")}]
                          ["/aligned/themed" {:get (width-page :aligned "themed")}]

@@ -1088,24 +1088,49 @@
       (throw (ex-info (str "uikit-base: " component "'s image has an alt that says what it shows, or is :decorative? true") {:alt alt}))))
   [:img (with-attrs {:class class :src src :alt (if decorative? "" alt)} attrs [:src :alt])])
 
+(def ^:private card-breakpoints #{:sm :md :lg})
+
 (defn card
   "`(card attrs? & body)` → a raised surface holding its body. `attrs` may name a `:title`,
-  drawn as the card's heading (an `h2`, or the `:level`, 2 to 4), and a `:footer`, set
-  under the body; an `:image`, `{:src :alt :decorative? :attrs}`, drawn edge to edge at
-  its top — its alt says what it shows, and is empty only when `:decorative? true`; and a
-  `:nav` — a `tabs-nav`, say — in a header strip above the title. The rest are the card's
-  attributes."
+  drawn as the card's heading (an `h2`, or the `:level`, 2 to 4), with a `:subtitle` under
+  it in muted ink, and a `:footer`, set under the body; an `:image`, `{:src :alt
+  :decorative? :attrs}`, drawn edge to edge at its top — its alt says what it shows, and is
+  empty only when `:decorative? true`; and a `:nav` — a `tabs-nav`, say — in a header strip
+  above the title. With an image, `:horizontal true` sets it at the line's start, a third
+  of the card wide, its content beside it, and `:sm`, `:md` or `:lg` from that width up,
+  the image on top below it; `:overlay? true` lays the title, subtitle and body over the
+  image's foot in a band of the inverse surface, which no photograph can make unreadable,
+  the card growing past the image when the band is the taller.
+  Neither takes a `:nav`, and an overlay no `:footer`: their places are the image's. The
+  body's last block sits on the card's padding, and a flush `list-group` in the body runs
+  edge to edge. The rest are the card's attributes."
   [& more]
   (let [[opts body] (split-attrs more)
-        {:keys [title level footer image nav] :or {level 2}} opts]
+        {:keys [title subtitle level footer image nav horizontal overlay?] :or {level 2}} opts]
     (when (and title (not (#{2 3 4} level)))
       (throw (ex-info "uikit-base: a card's level is 2, 3 or 4" {:level level})))
-    (cond-> (into (cond-> [:div (with-attrs {:class "ui-card"} (dissoc opts :title :level :footer :image :nav) [])]
-                    image (conj (image! "a card" "ui-card__img" image))
-                    nav (conj [:div.ui-card__nav nav])
-                    title (conj [(keyword (str "h" level)) {:class "ui-card__head"} title]))
-                  body)
-      footer (conj [:div.ui-card__foot footer]))))
+    (when-not (or (nil? horizontal) (boolean? horizontal) (card-breakpoints horizontal))
+      (throw (ex-info "uikit-base: a card's :horizontal is true or false, :sm, :md or :lg" {:horizontal horizontal})))
+    (when (and (or horizontal overlay?) (not image))
+      (throw (ex-info "uikit-base: a horizontal or overlaid card lays its content against its :image, so it has one" {})))
+    (when (and horizontal overlay?)
+      (throw (ex-info "uikit-base: a card is horizontal or overlaid, not both" {})))
+    (when (and (or horizontal overlay?) nav)
+      (throw (ex-info "uikit-base: a horizontal or overlaid card has no :nav: its top is its image's" {})))
+    (when (and overlay? footer)
+      (throw (ex-info "uikit-base: an overlaid card has no :footer: its foot is its image's" {})))
+    (let [head    (cond-> [] title (conj [(keyword (str "h" level)) {:class "ui-card__head"} title])
+                          (not (nothing? subtitle)) (conj [:p.ui-card__subtitle subtitle]))
+          content (cond-> (into (cond-> [] nav (conj [:div.ui-card__nav nav])) (concat head body))
+                    footer (conj [:div.ui-card__foot footer]))
+          class   (str/join " " (cond-> ["ui-card"]
+                                  horizontal (conj (str "ui-card--horizontal" (when (keyword? horizontal) (str "-" (name horizontal)))))
+                                  overlay? (conj "ui-card--overlay")))
+          attrs   (with-attrs {:class class} (dissoc opts :title :subtitle :level :footer :image :nav :horizontal :overlay?) [])]
+      (cond
+        overlay?   [:div attrs (image! "a card" "ui-card__img" image) (into [:div {:class "ui-card__overlay"}] content)]
+        horizontal [:div attrs (image! "a card" "ui-card__img" image) (into [:div {:class "ui-card__body"}] content)]
+        :else      (into (cond-> [:div attrs] image (conj (image! "a card" "ui-card__img" image))) content)))))
 
 (defn card-group
   "`(card-group attrs? & cards)` → cards side by side as one, their edges joined, wrapping
