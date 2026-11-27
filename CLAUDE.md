@@ -28,10 +28,17 @@ The plan this repository was built from is the last section of
 The components and the plugin never require `color`, `brand`, `audit`, `emit` or
 `build`, and `structure_test` holds them to it.
 
-**2 · Fidelity to basaku is measured, never assumed.** The port answers the same hex as
-basaku for every token, seed and scheme of the golden table in `test/resources`, which
-basaku itself produced (its commit sha is recorded beside it). `StrictMath`, exact
-equality, no tolerance: a mismatch is a bug to diagnose.
+**2 · Fidelity to basaku is measured, and every departure is registered.** The port answers
+the same hex as basaku for every token, seed and scheme of the golden table in
+`test/resources`, which basaku itself produced (its commit sha is recorded beside it) —
+except where `test/resources/improved-tokens.edn` registers an improvement the user
+decided (2026-11-26: AAA text, perceptible states, status colours by our own rule, canvas
+states, and their consequences). Each entry names the token and the scheme, the decision,
+why, and the properties that hold it instead, which `palette_test` measures over a corpus
+of 291 brands with an oracle written apart from the engine. A change no entry names reds; so
+does an entry that changes nothing; tokens and audited pairs the palette adds are registered
+too. Improve where it is better, never to differ: `StrictMath`, exact equality, no tolerance
+for an unregistered token — a mismatch is a bug to diagnose.
 
 **3 · Hand CSS always wins.** Every rule of `kit.css` is inside `@layer uikit` and none
 carries `!important`; a host's unlayered stylesheet therefore overrides any of them with

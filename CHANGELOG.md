@@ -5,6 +5,32 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
+## 0.7.0 — unreleased
+
+**Breaking: every brand's colours change.** Regenerate your `ui-colors.css`
+(`(build/write! "brand.edn" "resources/public/ui-colors.css")`) and commit it with your
+`look_test`. Nothing in your markup changes.
+
+- **AAA.** Every text the kit paints reads at 7:1 on the ground it paints it on: body and
+  muted text, links, and every button's label, brand and status. A brand fill too near an
+  end of the range for its states moves the least its states need.
+- **States you see.** Each state of a fill stands ΔE_OK 0.10 from the last. A status
+  button's hover desaturates (warning's also lightens), its pressed state a step further; a
+  brand button's hover and pressed states keep moving its lightness.
+- **Canvas states.** A plain control's hover ground stands ΔE_OK 0.05 from its rest, and a
+  new token, `--ui-surface-active`, a further step where a pressed or toggled-on plain button
+  sinks (it painted the cards' tier, lighter than the rest in light).
+- **Status colours by our own rule.** They turn toward your primary — half the hue
+  difference, at most 15°, never out of their family, none for a grey brand or one nearly
+  opposite — while staying apart under every colour vision and clear of your primary. Where
+  no colour holds all of it, the family keeps basaku's and the build **warns**, in the
+  file's header and on stderr, naming the family, the scheme and the distance.
+- **Badges** carry a 1px edge in their family's border (the neutral one in the strong
+  border), so a status fill that stands near its canvas keeps its shape; the height is
+  unchanged.
+- The dark canvas darkens only as far as muted text at 7:1 needs; links and muted text read
+  at 7:1 in a hovered table row too.
+
 ## 0.6.0 — 2026-11-16
 
 basaku's scales and personality, Bootstrap 5.3's utilities and grid, and the components

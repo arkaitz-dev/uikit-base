@@ -72,18 +72,30 @@ It needs web-base 0.25.0 or later, and 0.27.0 or later from uikit-base 0.7.0.
 
 ## The palette
 
-From the seeds come the 72 colours of basaku's `brandTheme`: `--ui-background`,
+From the seeds come the 72 colours of basaku's `brandTheme` — `--ui-background`,
 `--ui-surface`, `--ui-on-surface`, `--ui-primary`, `--ui-on-primary`, `--ui-primary-hover`,
-`--ui-danger`, `--ui-danger-ink`, `--ui-focus-ring`, … The engine is a faithful port, held
-to basaku's own output for nineteen seeds and for 201 cases of its options. Every pair
-basaku audits holds by construction, in light and in dark:
+`--ui-danger`, `--ui-danger-ink`, `--ui-focus-ring`, … — and one of the kit's own,
+`--ui-surface-active`. The engine is basaku's, held to its output for nineteen seeds and 201
+cases of its options wherever this palette keeps basaku's colour; where it improves on it,
+the change is registered and held by properties measured over 291 brands, in light and in
+dark:
 
-- text on its surfaces at 4.5:1;
-- strong text at 7:1;
-- boundaries at 3:1;
-- the focus ring against its halo at 9:1.
+- every text the kit paints reads at 7:1 (AAA) on the ground it paints it on — body, muted,
+  links and every button's label;
+- each state of a fill is a visible step from the last (ΔE_OK 0.10). A brand fill's hover
+  and pressed states move its lightness; a status fill's hover desaturates it, and its
+  pressed state is a step further;
+- a plain control's hover and pressed grounds stand a visible step apart (ΔE_OK 0.05), and
+  the pressed one sinks, in both schemes;
+- the status colours turn toward your brand by a rule of their own — half the hue
+  difference, at most 15° and never out of their family — while staying distinguishable
+  under the three colour-vision deficiencies and clear of your primary. Where one cannot,
+  it keeps basaku's colour and the build says so, in the colours file's header and on
+  stderr: your brand sits in that status's family;
+- boundaries read at 3:1 and the focus ring against its halo at 9:1.
 
-The status colours stay distinguishable under the three colour-vision deficiencies.
+The dark canvas is basaku's, darkened only as far as muted text at 7:1 needs (at most 0.012
+in OKLab lightness, none for most brands).
 
 Dark follows `prefers-color-scheme`; a page with `class="dark"` or `class="light"` on
 `<html>` says it instead. web-base's own `--wb-*` follow the palette, so the shell and
