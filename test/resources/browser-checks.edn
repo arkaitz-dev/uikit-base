@@ -3,10 +3,10 @@
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
 {:checked "2026-11-27"
- :files {"kit.css" "3f3e329a2939de8cd3f23fdcbd88c62c8588e2f3ebec5ed046b742ba22f2d901"
+ :files {"kit.css" "77167d05e9919b2ad327b2398d2f9d92285ed902719c756768e8d93ff341d2fa"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "e7904eb41dbe42352c02990e73da210f60ae6b038aa6f37614689ff8596218b9"
-         "gallery-check.mjs" "28533cfbeb117d824fe411329aa4d6bcbc9ac9c58972c5efa9a597fae5002b5f"
+         "gallery-check.mjs" "076f913ac6d91711c3eff97a03ef286ffef2c260faf2cd1579b071cd2c69bf94"
          "wb.css" "551519f3b5b3de5eb2cdf9487e111dfd3f1bdf7d3d22337ed82b2fd9ad090595"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -37,6 +37,12 @@
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+     "list group in a row: a column below its width, a row from it, at each of its widths" true
+     "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
+     "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
+     "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
+     "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
+     "accordion flush: no outer edge or corners, its dividers kept" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
@@ -117,6 +123,12 @@
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+     "list group in a row: a column below its width, a row from it, at each of its widths" true
+     "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
+     "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
+     "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
+     "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
+     "accordion flush: no outer edge or corners, its dividers kept" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
@@ -199,6 +211,12 @@
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+     "list group in a row: a column below its width, a row from it, at each of its widths" true
+     "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
+     "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
+     "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
+     "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
+     "accordion flush: no outer edge or corners, its dividers kept" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
@@ -279,6 +297,12 @@
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+     "list group in a row: a column below its width, a row from it, at each of its widths" true
+     "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
+     "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
+     "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
+     "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
+     "accordion flush: no outer edge or corners, its dividers kept" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true
@@ -359,6 +383,12 @@
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+     "list group in a row: a column below its width, a row from it, at each of its widths" true
+     "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
+     "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
+     "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
+     "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
+     "accordion flush: no outer edge or corners, its dividers kept" true
      "scrollspy: the section in view is aria-current=location" true
      "forced: native invoker commands were cancelled, so the script acted" true
      "no CSP violation, no script error" true

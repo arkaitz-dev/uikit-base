@@ -790,16 +790,37 @@
                                            c)]))]]
                     (not (nothing? end)) (conj [:div.ui-navbar__end end]))]))))
 
+(def ^:private list-group-breakpoints #{:sm :md :lg})
+
+(defn- lone-action?
+  "Whether `c` is an `action` that shows nothing but its button: the kit's form whose
+  children are hidden fields and one button, with no sentence before it. Only such a row
+  is filled by its button; a row holding text beside an action keeps its padding."
+  [c]
+  (and (vector? c) (= :form (first c)) (map? (second c))
+       (some #{"ui-action"} (str/split (str (:class (second c))) #"\s+"))
+       (let [kids  (mapcat #(if (seq? %) % [%]) (nnext c))
+             shown (remove #(or (nil? %) (and (vector? %) (= :input (first %)) (= "hidden" (str (:type (second %)))))) kids)]
+         (and (= 1 (count shown)) (vector? (first shown)) (= :button (ffirst shown))))))
+
 (defn list-group
   "`(list-group opts)` → items in one bordered column. `:items`, `[[path content attrs?] …]`:
   an item with a path is a `wb/link` that fills its row, the one whose path is `:current`
   marked `aria-current=page`; an item with a nil path holds its content as it is — text,
-  or an `action` whose button acts on it. An item's `attrs`, a map, go on its `<li>` — an
-  `id`, `data-*`, `draggable` or a hook class a host's script and tests read — its `:class`
-  joined to the kit's. `:flush? true` drops the outer edge and corners, for a list inside
-  a card; `:attrs` go on the list. No items, a current that is no item's path, an item
-  with nothing in it, or an item's attrs that are not a map, is refused."
-  [{:keys [items current flush? attrs]}]
+  or an `action` whose button acts on it, which, alone in its row with no sentence before
+  it, fills the row as a link does: the row's ink, grounds, type and padding, no edge,
+  unless the action has a `:variant`, whose colours it keeps. An item's `attrs`, a map, go on
+  its `<li>` — an `id`, `data-*`, `draggable` or a hook class a host's script and tests read
+  — its `:class` joined to the kit's; `{:disabled? true}` there draws a linked item as a link
+  that goes nowhere — no address, out of the keyboard's way, said to be unavailable — and is
+  refused on an item without a path, whose own controls say what they allow, and on the
+  `:current` one. `:numbered? true` numbers the items, an ordered list, each number for the
+  eye, since the list tells a screen reader each item's place. `:horizontal true` lays them
+  in a row, and `:sm`, `:md` or `:lg` from that width up, in a column below it. `:flush?
+  true` drops the outer edge and every corner, for a list inside a card; `:attrs` go on the
+  list. No items, a current that is no item's path, an item with nothing in it, or an item's
+  attrs that are not a map, is refused."
+  [{:keys [items current flush? numbered? horizontal attrs]}]
   (when (empty? items)
     (throw (ex-info "uikit-base: a list-group's items are one or more" {})))
   (named-items! "list-group" items)
@@ -807,10 +828,24 @@
     (throw (ex-info "uikit-base: a list-group item's attributes are a map" {:attributes (first bad)})))
   (when (and (some? current) (not-any? #(= current (first %)) items))
     (throw (ex-info "uikit-base: a list-group's current is one of its items' paths" {:current current})))
-  (into [:ul (with-attrs {:class (cond-> "ui-list-group" flush? (str " ui-list-group--flush"))} attrs [])]
-        (for [[p c item-attrs] items]
-          [:li (with-attrs {:class "ui-list-group__item"} item-attrs [])
-           (if (some? p) (wb/link p (cond-> {:class "ui-list-group__action"} (= p current) (assoc :aria-current "page")) c) c)])))
+  (when (some (fn [[p _ a]] (and (nil? p) (:disabled? a))) items)
+    (throw (ex-info "uikit-base: a list-group item without a path is not disabled: its own controls say what they allow" {})))
+  (when (some (fn [[p _ a]] (and (some? p) (= p current) (:disabled? a))) items)
+    (throw (ex-info "uikit-base: a list-group's current item is not disabled: it is where the reader is" {:current current})))
+  (when-not (or (nil? horizontal) (boolean? horizontal) (list-group-breakpoints horizontal))
+    (throw (ex-info "uikit-base: a list-group's :horizontal is true or false, :sm, :md or :lg" {:horizontal horizontal})))
+  (into [(if numbered? :ol :ul)
+         (with-attrs {:class (str/join " " (cond-> ["ui-list-group"]
+                                             numbered? (conj "ui-list-group--numbered")
+                                             horizontal (conj (str "ui-list-group--horizontal" (when (keyword? horizontal) (str "-" (name horizontal)))))
+                                             flush? (conj "ui-list-group--flush")))}
+                     attrs [])]
+        (for [[p c item-attrs] items
+              :let [disabled? (:disabled? item-attrs), item-attrs (dissoc item-attrs :disabled?)]]
+          [:li (with-attrs {:class (cond-> "ui-list-group__item" (and (nil? p) (lone-action? c)) (str " ui-list-group__item--action"))} item-attrs [])
+           (cond (nil? p) c
+                 disabled? [:a {:class "ui-list-group__action" :role "link" :aria-disabled "true"} c]
+                 :else (wb/link p (cond-> {:class "ui-list-group__action"} (= p current) (assoc :aria-current "page")) c))])))
 
 (defn secret
   "`(secret request {:id :label :value :attrs})` → a value shown once — a token, a feed's
@@ -1116,15 +1151,16 @@
   "`(accordion {:items :name :open :attrs})` → collapses in one bordered column. `:items`,
   `[[summary body] …]`, each summary required. With `:name` they are one group, opening
   one closing the one open, by the platform's `details name`; without, each opens alone.
-  `:open` is the index of the item drawn open. `:attrs` go on the column."
-  [{:keys [items name open attrs]}]
+  `:open` is the index of the item drawn open. `:flush? true` drops the outer edge and
+  corners, for an accordion inside a card or edge to edge. `:attrs` go on the column."
+  [{:keys [items name open flush? attrs]}]
   (when (empty? items) (throw (ex-info "uikit-base: an accordion's items are one or more" {})))
   (when (some (comp nothing? first) items)
     (throw (ex-info "uikit-base: every item of an accordion has a summary" {})))
   (group-name! "an accordion" name)
   (when-not (or (nil? open) (and (int? open) (< -1 open (count items))))
     (throw (ex-info "uikit-base: an accordion's :open is the index of one of its items" {:open open})))
-  (into [:div (with-attrs {:class "ui-accordion"} attrs [])]
+  (into [:div (with-attrs {:class (cond-> "ui-accordion" flush? (str " ui-accordion--flush"))} attrs [])]
         (map-indexed (fn [i [s b]]
                        [:details (cond-> {:class "ui-accordion__item"} name (assoc :name name) (= i open) (assoc :open true))
                         [:summary.ui-accordion__summary s]

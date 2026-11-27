@@ -763,6 +763,226 @@ for (const [mode, init] of Object.entries(modes)) {
     await q.close();
     return { seen, failed };
   }, s => s.failed.length === 0);
+  // N5d: list groups and a flush accordion on /lists.
+  const listsAt = async (width, opts = {}) => { const q = await fresh(true, { reducedMotion: 'reduce', ...opts }); const errs = []; q.on('pageerror', e => errs.push(String(e)));
+    await q.setViewportSize({ width, height: 900 }); await q.goto(new URL('/lists', url).href); await q.mouse.move(0, 0); return [q, errs]; };
+  const probeColour = (q, t) => q.evaluate(t => { const d = document.createElement('div'); d.style.color = `var(--ui-${t})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, t);
+  await check('list group in a row: a column below its width, a row from it, at each of its widths', async () => {
+    const failed = [], seen = {};
+    const ids = ['g-lg-row', 'g-lg-row-sm', 'g-lg-row-md', 'g-lg-row-lg'];
+    const want = w => new Set(['g-lg-row', ...(w >= 640 ? ['g-lg-row-sm'] : []), ...(w >= 768 ? ['g-lg-row-md'] : []), ...(w >= 1024 ? ['g-lg-row-lg'] : [])]);
+    for (const w of [360, 639, 640, 767, 768, 1023, 1024]) {
+      const [q, errs] = await listsAt(w);
+      const m = await q.evaluate(ids => ({ vw: document.documentElement.clientWidth, over: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        lists: Object.fromEntries(ids.map(id => [id, [...document.getElementById(id).children].map(li => { const r = li.getBoundingClientRect(); return [r.left, r.top, r.width]; })])) }), ids);
+      seen[w] = m;
+      if (m.vw !== w) failed.push(`${w}:viewport ${m.vw}`);
+      if (m.over) failed.push(`${w}:the page scrolls sideways`);
+      const rows = new Set();
+      for (const id of ids) {
+        const b = m.lists[id];
+        if (b.length !== 3 || b.some(x => !(x[2] > 0))) { failed.push(`${w}:${id}:items ${b.length}`); continue; }
+        const row = b.every(x => Math.abs(x[1] - b[0][1]) <= 0.5) && b[0][0] < b[1][0] && b[1][0] < b[2][0];
+        const col = b.every(x => Math.abs(x[0] - b[0][0]) <= 0.5) && b[0][1] < b[1][1] && b[1][1] < b[2][1];
+        if (!row && !col) failed.push(`${w}:${id}:neither a row nor a column`);
+        if (row) rows.add(id);
+      }
+      const exp = want(w);
+      for (const id of ids) if (exp.has(id) !== rows.has(id)) failed.push(`${w}:${id}:${rows.has(id) ? 'a row' : 'a column'}, ${exp.has(id) ? 'a row' : 'a column'} wanted`);
+      if (errs.length) failed.push(`${w}:errors ${errs}`);
+      await q.close();
+    }
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('list group in a row: its lines and corners turn to the row\'s ends, mirrored right to left; its links take their item\'s corners', async () => {
+    const failed = [], seen = {};
+    for (const [w, dir] of [[1280, 'ltr'], [1280, 'rtl'], [360, 'ltr']]) {
+      const [q] = await listsAt(w);
+      const m = await q.evaluate(dir => { document.documentElement.dir = dir;
+        const px = v => parseFloat(v), info = el => { const c = getComputedStyle(el);
+          return { b: [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth].map(px), bc: [c.borderLeftColor, c.borderRightColor],
+            r: [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius].map(px) }; };
+        const of = id => { const ul = document.getElementById(id); return { ul: info(ul), lis: [...ul.children].map(li => ({ ...info(li), a: li.firstElementChild ? info(li.firstElementChild) : null })) }; };
+        return { lg: of('g-lg-row-lg'), always: of('g-lg-row'), one: of('g-lg-row-one'), column: of('g-lg-disabled'), flush: of('g-lg-flush'), flushRow: of('g-lg-flush-row'), flushOne: of('g-lg-flush-one') };
+      }, dir);
+      const border = await probeColour(q, 'border'); seen[`${w}${dir}`] = m;
+      const R = m.always.ul.r[0], cell = `${w}${dir}`;
+      if (!(R > 0)) failed.push(`${cell}:the list's radius ${R}`);
+      const rowCase = w === 1280, start = dir === 'ltr' ? 3 : 1, end = dir === 'ltr' ? 1 : 3;
+      for (const [name, g] of [['always', m.always], ['lg', m.lg]]) {
+        const asRow = name === 'always' || rowCase, L = g.lis;
+        if (L.some(x => x.b[0] !== 0 && asRow)) failed.push(`${cell}:${name}:a top line in a row`);
+        if (asRow) {
+          if (L[0].b.some(v => v !== 0)) failed.push(`${cell}:${name}:first item edged ${L[0].b}`);
+          for (const x of L.slice(1)) { if (x.b[start] !== 1 || x.b[end] !== 0 || x.bc[start === 3 ? 0 : 1] !== border) failed.push(`${cell}:${name}:line not at the start ${x.b} ${x.bc}`); }
+          const [f, mid, l] = [L[0].r, L[1].r, L[2].r]; // TL TR BR BL
+          const fw = dir === 'ltr' ? [R, 0, 0, R] : [0, R, R, 0], lw = dir === 'ltr' ? [0, R, R, 0] : [R, 0, 0, R];
+          if (f.join() !== fw.join() || l.join() !== lw.join() || mid.some(v => v !== 0)) failed.push(`${cell}:${name}:corners ${JSON.stringify([f, mid, l])}`);
+        } else {
+          for (const x of L.slice(1)) if (x.b[0] !== 1 || x.b[1] !== 0 || x.b[3] !== 0) failed.push(`${cell}:${name}:column line ${x.b}`);
+          if (L[0].r.join() !== [R, R, 0, 0].join() || L[2].r.join() !== [0, 0, R, R].join()) failed.push(`${cell}:${name}:column corners ${JSON.stringify([L[0].r, L[2].r])}`);
+        }
+        for (const x of L) if (x.a && x.a.r.join() !== x.r.join()) failed.push(`${cell}:${name}:a link's corners ${x.a.r} not its item's ${x.r}`);
+      }
+      if (rowCase && m.one.lis[0].r.join() !== [R, R, R, R].join()) failed.push(`${cell}:one item's corners ${m.one.lis[0].r}`);
+      const C = m.column.lis; if (C[0].a.r.join() !== C[0].r.join() || C[2].a.r.join() !== C[2].r.join()) failed.push(`${cell}:column links' corners`);
+      // Flush, in a column, in a row, and a lone item in a row (the corner rule it must outrank
+      // is as specific as it): no corner on the list, its items or their links.
+      for (const [name, g] of [['flush', m.flush], ['flush row', m.flushRow], ['flush lone', m.flushOne]]) {
+        const corners = [g.ul.r, ...g.lis.flatMap(x => [x.r, x.a.r])];
+        if (corners.some(r => r.some(v => v !== 0))) failed.push(`${cell}:${name}:a corner ${JSON.stringify(corners)}`);
+      }
+      await q.close();
+    }
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link\'s hover covering it', async () => {
+    const failed = [], seen = {};
+    const [q, errs] = await listsAt(1024, { deviceScaleFactor: 2 });
+    const kinds = await q.evaluate(() => { const ol = document.getElementById('g-lg-numbered'); return { tag: ol.tagName, items: [...ol.children].map(li => li.querySelector(':scope > .ui-list-group__action') ? 'a' : li.querySelector(':scope > .ui-action > .ui-btn') ? 'button' : 'li') }; });
+    seen.kinds = kinds;
+    if (kinds.tag !== 'OL') failed.push(`tag ${kinds.tag}`);
+    if (kinds.items.join() !== 'a,a,a,li,li,a,button') failed.push(`fixture ${kinds.items}`);
+    const host = (k, kind) => `#g-lg-numbered > li:nth-child(${k})${kind === 'a' ? ' > .ui-list-group__action' : kind === 'button' ? ' > .ui-action > .ui-btn' : ''}`;
+    for (const [i, kind] of kinds.items.entries()) {
+      const k = i + 1, li = `#g-lg-numbered > li:nth-child(${k})`;
+      const shot = async () => (await q.locator(li).screenshot({ animations: 'disabled' })).toString('base64');
+      const plain = await shot();
+      const as = async (text) => { await q.evaluate(([sel, text]) => { const sh = new CSSStyleSheet(); sh.replaceSync(`${sel}::before { content: "${text}" / "" !important; }`); document.adoptedStyleSheets = [sh]; }, [host(k, kind), text]);
+        const img = await shot(); await q.evaluate(() => { document.adoptedStyleSheets = []; }); return img; };
+      const same = await as(`${k}.`), other = await as(`${k + 1}.`);
+      if (same !== plain) failed.push(`item ${k}:its number is not "${k}."`);
+      if (other === plain) failed.push(`item ${k}:control: a different number did not show`);
+    }
+    // One number per item: a row whose link or button carries it shows none of its own, and
+    // the figures are of one width, so the items' starts line up past nine.
+    const own = await q.evaluate(() => [...document.getElementById('g-lg-numbered').children].map(li => {
+      const host = li.querySelector(':scope > .ui-list-group__action, :scope > .ui-action > .ui-btn');
+      return { li: getComputedStyle(li, '::before').content, host: host ? getComputedStyle(host, '::before').fontVariantNumeric : getComputedStyle(li, '::before').fontVariantNumeric }; }));
+    seen.own = own;
+    own.forEach((o, i) => { const k = kinds.items[i];
+      if (k !== 'li' && o.li !== 'none') failed.push(`item ${i + 1}:a number of its own beside its ${k}'s (${o.li})`);
+      if (!/tabular-nums/.test(o.host)) failed.push(`item ${i + 1}:figures ${o.host}`); });
+    const geo = await q.evaluate(() => { const ol = document.getElementById('g-lg-numbered'), lis = [...ol.children];
+      const textStart = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.textContent.trim()) { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; } return null; };
+      return lis.map(li => ({ start: textStart(li), li: li.getBoundingClientRect().left, a: li.querySelector('.ui-list-group__action')?.getBoundingClientRect() })); });
+    seen.geo = geo;
+    const starts = [geo[0], geo[1], geo[3], geo[6]].map(g => g.start);
+    if (starts.some(x => x === null || Math.abs(x - starts[0]) > 0.5)) failed.push(`text starts ${starts}: a linked, a plain and an action's row should line up`);
+    // Mixed content stays one run of text: the item is no flex or grid box that would make each
+    // piece an item of its own, its spaces lost, and it lies on one line.
+    const mixed = await q.evaluate(() => { const li = document.querySelector('#g-lg-numbered > li:nth-child(5)'), r = document.createRange(); r.selectNodeContents(li);
+      const tops = [...r.getClientRects()].map(x => Math.round(x.top)); return { display: getComputedStyle(li).display, lines: new Set(tops).size, text: li.textContent }; });
+    seen.mixed = mixed;
+    if (/flex|grid/.test(mixed.display) || mixed.lines !== 1 || mixed.text !== 'A bold word') failed.push(`mixed content ${JSON.stringify(mixed)}`);
+    const a = '#g-lg-numbered > li:nth-child(1) > .ui-list-group__action', b = await q.locator(a).boundingBox(); await q.mouse.move(b.x + b.width - 4, b.y + b.height / 2);
+    const hov = await q.evaluate(a => { const e = document.querySelector(a), li = e.parentElement.getBoundingClientRect(), r = e.getBoundingClientRect(); return { hover: e.matches(':hover'), full: Math.abs(r.left - li.left) <= 0.5 && Math.abs(r.right - li.right) <= 0.5, bg: getComputedStyle(e).backgroundColor }; }, a);
+    const hoverBg = await q.evaluate(() => { const d = document.createElement('div'); d.style.backgroundColor = 'var(--ui-surface-hover)'; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
+    if (!hov.hover || !hov.full || hov.bg !== hoverBg) failed.push(`hovered link ${JSON.stringify(hov)}: it should fill its row, number and all`);
+    if (engine === 'chromium') {
+      const cdp = await q.context().newCDPSession(q); const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+      const names = nodes.filter(n => n.role?.value === 'link').map(n => n.name?.value);
+      seen.ax = names.slice(0, 4);
+      if (!names.includes('Home') || names.some(n => /^\d*\.\s?\S/.test(n ?? ''))) failed.push(`ax names ${names.slice(0, 6)}`);
+    }
+    if (errs.length) failed.push(`errors ${errs}`);
+    await q.close();
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('list group disabled link: no address, out of the keyboard\'s way, a click goes nowhere, the disabled look at rest and under the pointer', async () => {
+    const failed = [], seen = {};
+    const [q] = await listsAt(1024, { deviceScaleFactor: 4 });
+    const off = '#g-lg-gone > .ui-list-group__action';
+    const dom = await q.evaluate(off => { const a = document.querySelector(off); return { href: a.hasAttribute('href'), role: a.getAttribute('role'), dis: a.getAttribute('aria-disabled'), tab: a.getAttribute('tabindex') }; }, off);
+    seen.dom = dom;
+    if (dom.href || dom.role !== 'link' || dom.dis !== 'true' || dom.tab !== null) failed.push(`markup ${JSON.stringify(dom)}`);
+    // Focus asked of each link: WebKit on macOS tabs to no link unless the reader turned that
+    // on, so Tab is walked in Chromium only, and focus() is asked in both.
+    const focusable = await q.evaluate(() => [...document.querySelectorAll('#g-lg-disabled .ui-list-group__action')].map(a => { a.focus(); return [a.textContent, document.activeElement === a]; }));
+    seen.focusable = focusable;
+    if (JSON.stringify(focusable) !== JSON.stringify([['Home', true], ['Gone', false], ['Open items', true]])) failed.push(`focus ${JSON.stringify(focusable)}`);
+    if (engine === 'chromium') {
+      await q.evaluate(() => { const b = document.createElement('button'); b.id = 'g-before'; b.textContent = 'before'; document.getElementById('g-lg-disabled').before(b); b.focus(); });
+      const order = []; for (let i = 0; i < 2; i++) { await q.keyboard.press('Tab'); order.push(await q.evaluate(() => document.activeElement.textContent)); }
+      seen.order = order;
+      if (order.join('|') !== 'Home|Open items') failed.push(`tab order ${order}`);
+    }
+    const reqs = []; q.on('request', r => reqs.push(r.url()));
+    const at = q.url(); await q.locator(off).click({ force: true }); await q.waitForTimeout(500);
+    if (q.url() !== at || reqs.length) failed.push(`a click went somewhere ${q.url()} ${reqs}`);
+    const fg = await probeColour(q, 'disabled-fg'), bgc = (await probeColour(q, 'disabled-bg')).match(/\d+/g).map(Number);
+    for (const st of ['rest', 'hover']) {
+      if (st === 'hover') { const b = await q.locator(off).boundingBox(); await q.mouse.move(b.x + b.width / 2, b.y + b.height / 2); }
+      const c = await q.evaluate(off => { const a = document.querySelector(off), k = getComputedStyle(a); return { ink: k.color, cursor: k.cursor, hover: a.matches(':hover') }; }, off);
+      const px = await pixelOf(q, off, img => img.w - 6, img => img.h / 2);
+      if (c.ink !== fg || c.cursor !== 'default' || (st === 'hover' && !c.hover)) failed.push(`${st}:${JSON.stringify(c)}`);
+      if (!px || px.reduce((t, v, i) => t + (v - bgc[i]) ** 2, 0) > 3 * 6 ** 2) failed.push(`${st}:ground ${px}`);
+    }
+    const ctrl = []; q.on('request', r => ctrl.push(r.url()));
+    await q.mouse.move(0, 0); await q.locator('#g-lg-disabled a[href="/open"]').click(); await q.waitForTimeout(500);
+    if (!ctrl.length && q.url() === at) failed.push('control: the enabled link did not go either');
+    await q.close();
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('list group row action: fills its row as a link does; plain on the row\'s ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding', async () => {
+    const failed = [], seen = {};
+    const sent = { surface: [200, 40, 40], 'on-surface': [250, 250, 0], 'surface-hover': [40, 200, 40], 'surface-active': [40, 40, 200], 'surface-alt': [200, 40, 200],
+      danger: [240, 120, 0], 'on-danger': [0, 120, 60], 'danger-hover': [120, 0, 240], 'disabled-bg': [20, 210, 120], 'disabled-fg': [210, 20, 120] };
+    const rgb = c => `rgb(${c.join(', ')})`, near = (a, b) => a && a.reduce((t, v, i) => t + (v - b[i]) ** 2, 0) <= 3 * 6 ** 2;
+    const [q, errs] = await listsAt(1024, { deviceScaleFactor: 4 });
+    await q.evaluate(sent => { for (const [t, c] of Object.entries(sent)) document.documentElement.style.setProperty('--ui-' + t, `rgb(${c.join(', ')})`); }, sent);
+    if ((await probeColour(q, 'surface')) !== rgb(sent.surface)) failed.push('tokens:sentinels not applied');
+    const geo = await q.evaluate(() => { const g = id => { const f = document.getElementById(id), li = f.closest('li'), b = f.querySelector('.ui-btn'), c = getComputedStyle(b), lc = getComputedStyle(li), fr = b.getBoundingClientRect(), o = li.getBoundingClientRect();
+        // The item's box inside its own edge: a line above every item but the first.
+        const lr = { left: o.left + li.clientLeft, top: o.top + li.clientTop, right: o.left + li.clientLeft + li.clientWidth, bottom: o.top + li.clientTop + li.clientHeight, height: li.clientHeight, width: li.clientWidth };
+        const t = document.createTreeWalker(b, NodeFilter.SHOW_TEXT).nextNode(), r = document.createRange(); r.selectNodeContents(t);
+        return { pad: [lc.paddingTop, lc.paddingRight, lc.paddingBottom, lc.paddingLeft], form: getComputedStyle(f).display, fill: [fr.left - lr.left, lr.right - fr.right, fr.top - lr.top, lr.bottom - fr.bottom].map(v => Math.round(v * 64) / 64),
+          edges: [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth], text: r.getBoundingClientRect().left, h: lr.height, w: fr.width, lw: lr.width,
+          radii: [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius].join(),
+          liRadii: [lc.borderTopLeftRadius, lc.borderTopRightRadius, lc.borderBottomRightRadius, lc.borderBottomLeftRadius].join() }; };
+      const link = document.getElementById('g-lg-act-link'), la = link.querySelector('a'), t = document.createTreeWalker(la, NodeFilter.SHOW_TEXT).nextNode(), r = document.createRange(); r.selectNodeContents(t);
+      return { plain: g('g-lg-act-plain'), danger: g('g-lg-act-danger'), off: g('g-lg-act-off'), link: { text: r.getBoundingClientRect().left, h: link.clientHeight },
+        mixed: [g('g-lg-mixed-text'), g('g-lg-mixed-before')] }; });
+    seen.geo = geo;
+    for (const k of ['plain', 'danger', 'off']) { const g = geo[k];
+      if (g.pad.some(p => p !== '0px') || g.form !== 'block' || g.fill.some(v => Math.abs(v) > 3 / 64) || g.edges.some(e => e !== '0px')) failed.push(`${k}:does not fill its row ${JSON.stringify(g)}`);
+      if (Math.abs(g.text - geo.link.text) > 0.5 || Math.abs(g.h - geo.link.h) > 0.5) failed.push(`${k}:not a link's row (text at ${g.text} vs ${geo.link.text}, ${g.h} tall vs ${geo.link.h})`);
+      if (g.radii !== g.liRadii) failed.push(`${k}:corners ${g.radii}, its item's ${g.liRadii}`); }
+    if (!/[1-9]/.test(geo.plain.liRadii) || !/[1-9]/.test(geo.off.liRadii)) failed.push(`witness: the first and last rows have corners (${geo.plain.liRadii} / ${geo.off.liRadii})`);
+    for (const g of geo.mixed) if (g.pad.every(p => p === '0px') || Math.abs(g.w - g.lw) <= 0.5) failed.push(`mixed:filled its row ${JSON.stringify(g.pad)} ${g.w}/${g.lw}`);
+    const look = sel => q.evaluate(sel => { const b = document.querySelector(sel), c = getComputedStyle(b); return { bg: c.backgroundColor, ink: c.color, cursor: c.cursor, hover: b.matches(':hover'), active: b.matches(':active') }; }, sel);
+    const cells = [['plain', '#g-lg-act-plain .ui-btn', [['rest', 'surface', 'on-surface'], ['hover', 'surface-hover', 'on-surface'], ['press', 'surface-active', 'on-surface']]],
+                   ['danger', '#g-lg-act-danger .ui-btn', [['rest', 'danger', 'on-danger'], ['hover', 'danger-hover', 'on-danger']]],
+                   ['off', '#g-lg-act-off .ui-btn', [['rest', 'disabled-bg', 'disabled-fg'], ['hover', 'disabled-bg', 'disabled-fg']]]];
+    const at = q.url();
+    for (const [k, sel, states] of cells) {
+      for (const [st, bg, ink] of states) {
+        await q.locator(sel).scrollIntoViewIfNeeded(); const b = await q.locator(sel).boundingBox();
+        if (st !== 'rest') await q.mouse.move(b.x + b.width - 8, b.y + b.height / 2);
+        if (st === 'press') await q.mouse.down();
+        const c = await look(sel), px = await pixelOf(q, sel, img => img.w - 6, img => img.h / 2);
+        if (st === 'press') { await q.mouse.move(0, 0); await q.mouse.up(); }
+        if ((st === 'hover' && !c.hover) || (st === 'press' && !c.active)) failed.push(`${k}:${st}:state not reached ${JSON.stringify(c)}`);
+        else if (c.bg !== rgb(sent[bg]) || c.ink !== rgb(sent[ink]) || !near(px, sent[bg])) failed.push(`${k}:${st} ${JSON.stringify(c)} ${px}`);
+        if (k === 'off' && c.cursor !== 'default') failed.push(`off:${st}:cursor ${c.cursor}, the disabled button's default wanted`);
+        await q.mouse.move(0, 0);
+      }
+    }
+    if (q.url() !== at) failed.push('a press posted the form');
+    if (errs.length) failed.push(`errors ${errs}`);
+    await q.close();
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('accordion flush: no outer edge or corners, its dividers kept', async () => {
+    const [q] = await listsAt(1024);
+    const flush = await q.evaluate(() => { const c = getComputedStyle(document.getElementById('g-acc-flush')), d = getComputedStyle(document.querySelector('#g-acc-flush > details + details'));
+      return { edges: [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth], radii: [c.borderTopLeftRadius, c.borderBottomRightRadius], divider: d.borderTopWidth }; });
+    await q.close();
+    const q2 = await fresh(true); await q2.goto(url);
+    const framed = await q2.evaluate(() => { const c = getComputedStyle(document.querySelector('.ui-accordion:not(.ui-accordion--flush)')); return { edge: c.borderTopWidth, radius: parseFloat(c.borderTopLeftRadius) }; });
+    await q2.close();
+    return { flush, framed };
+  }, s => s.flush.edges.every(e => e === '0px') && s.flush.radii.every(r => r === '0px') && s.flush.divider === '1px' && s.framed.edge === '1px' && s.framed.radius > 0);
   await check('scrollspy: the section in view is aria-current=location', async () => {
     await p.evaluate(() => document.getElementById('cards').scrollIntoView({ block: 'start' })); await p.waitForTimeout(500);
     return await p.evaluate(() => [...document.querySelectorAll('.ui-scrollspy [aria-current]')].map(a => a.getAttribute('href') + '=' + a.getAttribute('aria-current')));

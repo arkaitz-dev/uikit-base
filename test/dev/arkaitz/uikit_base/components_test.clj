@@ -323,6 +323,9 @@
                             (ui/badge :info {:corner? true} "1")
                             (ui/progress {:label "p" :animated? true}) (ui/meter {:label "m" :value 1})
                             (ui/progress req {:label "p" :value 0.4 :show-label? true})
+                            (ui/accordion {:items [["a" "b"]] :flush? true})
+                            (ui/list-group {:items [["/a" "A"] [nil (ui/action req "/do" {:label "X"})]] :numbered? true})
+                            (for [h [true :sm :md :lg]] (ui/list-group {:items [["/a" "A"]] :horizontal h}))
                             (for [p [:top-start :top-center :top-end :middle-start :middle-center :middle-end :bottom-start :bottom-center]]
                               (ui/toasts {:placement p} (ui/toast req {:kind :ok :filled? true} "x")))
                             (ui/spinner req) (ui/placeholder req)
@@ -338,7 +341,7 @@
                             (ui/collapse {:summary "s"} "b") (ui/accordion {:items [["a" "b"]]})
                             (ui/scroller {:label "s"} "a")))
         classes (set (mapcat #(str/split % #" ") (map second (re-seq #"class=\"([^\"]*)\"" markup))))]
-    (is (= 143 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two; N5a's grown and two sized spinners, four bar widths and three bar heights; N5b's toasts, never emitted here before, 14: the region and its eight placements, the toast, its kind, filled, its body and its close; N5c's primary badge and the shown progress's field, head and value, 4 — a count measured once: " (sort classes)))
+    (is (= 150 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two; N5a's grown and two sized spinners, four bar widths and three bar heights; N5b's toasts, never emitted here before, 14: the region and its eight placements, the toast, its kind, filled, its body and its close; N5c's primary badge and the shown progress's field, head and value, 4; N5d's flush accordion, numbered list group, its four rows and an action's row, 7 — a count measured once: " (sort classes)))
     ;; A rule may lead with the class alone, with another (`.ui-toast--filled.ui-toast--ok` styles a
     ;; filled toast kind by kind), or as the parent of what it styles (`.ui-table--striped > tbody`, a
     ;; modifier styling its rows); a class seen only further back, or after another, leads nothing.
@@ -1409,6 +1412,65 @@
     (is (= ["uikit-base: a collapse's :name is the text that joins its details into one group" {:name n}] (refusal #(ui/collapse {:summary "S" :name n} "b"))) (pr-str n)))
   (doseq [s [nil "" " "]]
     (is (= ["uikit-base: a collapse has a summary" {}] (refusal #(ui/collapse {:summary s} "b"))) (pr-str s))))
+
+(deftest an-accordion-drawn-flush-says-so
+  (let [one "<details class=\"ui-accordion__item\"><summary class=\"ui-accordion__summary\">A</summary><div class=\"ui-accordion__body\">a</div></details>"]
+    (is (= (str "<div class=\"ui-accordion ui-accordion--flush x\">" one "</div>") (html (ui/accordion {:items [["A" "a"]] :flush? true :attrs {:class "x"}}))))
+    (doseq [f [false nil]]
+      (is (= (str "<div class=\"ui-accordion\">" one "</div>") (html (ui/accordion {:items [["A" "a"]] :flush? f}))) (str "not unless asked " f)))))
+
+(deftest a-numbered-list-group-is-an-ordered-list
+  (let [items (str "<li class=\"ui-list-group__item\">" (with-class (L "/a" nil "A") "ui-list-group__action") "</li><li class=\"ui-list-group__item\">B</li>")]
+    (is (= (str "<ol class=\"ui-list-group ui-list-group--numbered\">" items "</ol>") (html (ui/list-group {:items [["/a" "A"] [nil "B"]] :numbered? true}))))
+    (doseq [n [false nil]]
+      (is (= (str "<ul class=\"ui-list-group\">" items "</ul>") (html (ui/list-group {:items [["/a" "A"] [nil "B"]] :numbered? n}))) (str "an unordered one unless asked " n)))))
+
+(deftest a-list-group-lies-in-a-row-always-or-from-a-breakpoint-and-refuses-any-other
+  (doseq [[h class] [[true "ui-list-group ui-list-group--horizontal"] [:sm "ui-list-group ui-list-group--horizontal-sm"]
+                     [:md "ui-list-group ui-list-group--horizontal-md"] [:lg "ui-list-group ui-list-group--horizontal-lg"]
+                     [nil "ui-list-group"] [false "ui-list-group"]]]
+    (is (= (str "<ul class=\"" class "\"><li class=\"ui-list-group__item\">B</li></ul>") (html (ui/list-group {:items [[nil "B"]] :horizontal h}))) (pr-str h)))
+  (doseq [v [:xl :xs "sm" 1 :true]]
+    (is (= ["uikit-base: a list-group's :horizontal is true or false, :sm, :md or :lg" {:horizontal v}] (refusal #(ui/list-group {:items [[nil "B"]] :horizontal v})))
+        (pr-str v))))
+
+(deftest a-disabled-linked-item-is-a-link-that-goes-nowhere
+  (is (= (str "<ul class=\"ui-list-group\"><li class=\"ui-list-group__item row\" id=\"r\"><a aria-disabled=\"true\" class=\"ui-list-group__action\" role=\"link\">A&lt;</a></li>"
+              "<li class=\"ui-list-group__item\">" (with-class (L "/b" nil "B") "ui-list-group__action") "</li></ul>")
+         (html (ui/list-group {:items [["/a" "A<" {:disabled? true :id "r" :class "row"}] ["/b" "B" {:disabled? false}]]})))
+      "no address and none of a link's swap attributes, said unavailable; the host's attrs stay on its li, and false is no disabling")
+  (is (= ["uikit-base: a list-group item without a path is not disabled: its own controls say what they allow" {}]
+         (refusal #(ui/list-group {:items [[nil "B" {:disabled? true}]]}))))
+  (is (= "<ul class=\"ui-list-group\"><li class=\"ui-list-group__item\">B</li></ul>" (html (ui/list-group {:items [[nil "B" {:disabled? false}]]})))
+      "a path-less item merely not disabled is held as it is")
+  (is (= ["uikit-base: a list-group's current item is not disabled: it is where the reader is" {:current "/a"}]
+         (refusal #(ui/list-group {:items [["/a" "A" {:disabled? true}]] :current "/a"}))))
+  (is (= (str "<ul class=\"ui-list-group\"><li class=\"ui-list-group__item\">" (str/replace (with-class (L "/a" nil "A") "ui-list-group__action") "<a class" "<a aria-current=\"page\" class") "</li></ul>")
+         (html (ui/list-group {:items [["/a" "A" {:disabled? false}]] :current "/a"})))
+      "the current item merely not disabled is current")
+  (is (= ["uikit-base: a list-group item's attributes are a map" {:attributes "x"}] (refusal #(ui/list-group {:items [[nil "B" "x"]]})))
+      "witness: a non-map's refusal still comes first"))
+
+(deftest a-list-group-combines-its-options
+  (is (= (str "<ol class=\"ui-list-group ui-list-group--numbered ui-list-group--horizontal-md ui-list-group--flush x\" id=\"l\">"
+              "<li class=\"ui-list-group__item\">" (str/replace (with-class (L "/a" nil "A") "ui-list-group__action") "<a class" "<a aria-current=\"page\" class") "</li>"
+              "<li class=\"ui-list-group__item\"><a aria-disabled=\"true\" class=\"ui-list-group__action\" role=\"link\">B</a></li></ol>")
+         (html (ui/list-group {:numbered? true :horizontal :md :flush? true :current "/a" :attrs {:class "x" :id "l"}
+                               :items [["/a" "A"] ["/b" "B" {:disabled? true}]]})))))
+
+(deftest only-an-action-showing-its-button-alone-fills-its-row
+  (let [li  (fn [items] (re-seq #"<li class=\"([^\"]*)\"" (html (ui/list-group {:items items}))))
+        act (fn [opts] (ui/action req "/do" (merge {:label "X" :subject "s" :hidden {:id 1}} opts)))]
+    (is (str/includes? (html (act {})) "type=\"hidden\"") "witness: the action carries hidden fields beside its button")
+    (is (= [["<li class=\"ui-list-group__item ui-list-group__item--action\"" "ui-list-group__item ui-list-group__item--action"]] (li [[nil (act {})]])) "an action alone")
+    (is (= [["<li class=\"ui-list-group__item ui-list-group__item--action\"" "ui-list-group__item ui-list-group__item--action"]] (li [[nil (act {:variant :danger})]])) "a variant one too")
+    (doseq [[why c] [["text beside it" (list "Report 7 " (act {}))] ["a sentence before its button" (act {:before "Sure?"})]
+                     ["a form of the host's" [:form {:class "ui-action"} [:input {:type "text"}] [:button "X"]]] ["plain text" "B"]
+                     ["a host's form without the kit's class" [:form {} [:input {:type "hidden"}] [:button "X"]]]
+                     ["a kit form whose one shown child is no button" [:form {:class "ui-action"} [:input {:type "hidden"}] [:input {:type "text"}]]]
+                     ["a confirm, which shows its first step" (ui/confirm req "/do" {:label "Delete" :confirm-label "Yes, delete" :subject "s"})]]]
+      (is (= [["<li class=\"ui-list-group__item\"" "ui-list-group__item"]] (li [[nil c]])) (str "not when it holds " why)))
+    (is (= [["<li class=\"ui-list-group__item\"" "ui-list-group__item"]] (li [["/a" (act {})]])) "a linked item is a link, whatever it shows")))
 
 (deftest an-accordion-is-one-group-of-details-one-open-at-a-time
   (is (= (str "<div class=\"ui-accordion x\"><details class=\"ui-accordion__item\" name=\"faq\"><summary class=\"ui-accordion__summary\">A&lt;</summary><div class=\"ui-accordion__body\">a</div></details>"

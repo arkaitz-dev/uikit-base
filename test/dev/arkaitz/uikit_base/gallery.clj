@@ -283,12 +283,45 @@
                                        [:top-start :top-center :top-end :middle-start :middle-center :middle-end :bottom-start :bottom-center :bottom-end]
                                        kinds))}))))
 
+(defn- lists-page
+  "List groups numbered, in a row from each width, with a disabled link and with actions
+  that fill their rows, and a flush accordion, so the browser checks see each at the widths
+  where it changes."
+  [request]
+  (let [links [["/" "Home"] ["/open" "Open items"] ["/closed" "Closed items"]]
+        act   (fn [label opts] [nil (ui/action request "/do" (merge {:label label :subject "the list"} opts))])]
+    (response/ok
+      (shell/page {:request request :title "uikit-base gallery: lists"
+                   :content [:div.ui-stack
+                             (ui/list-group {:numbered? true :current "/open" :attrs {:id "g-lg-numbered"}
+                                             :items (conj links [nil "A line of text"] [nil (list "A " [:strong "bold"] " word")]
+                                                          ["/gone" "Gone" {:disabled? true}] (act "Archive" {}))})
+                             (ui/list-group {:horizontal true :items links :attrs {:id "g-lg-row"}})
+                             (ui/list-group {:horizontal :sm :items links :attrs {:id "g-lg-row-sm"}})
+                             (ui/list-group {:horizontal :md :items links :attrs {:id "g-lg-row-md"}})
+                             (ui/list-group {:horizontal :lg :items links :attrs {:id "g-lg-row-lg"}})
+                             (ui/list-group {:horizontal true :items [["/" "Alone"]] :attrs {:id "g-lg-row-one"}})
+                             (ui/list-group {:flush? true :items links :attrs {:id "g-lg-flush"}})
+                             (ui/list-group {:flush? true :horizontal true :items links :attrs {:id "g-lg-flush-row"}})
+                             (ui/list-group {:flush? true :horizontal true :items [["/" "Alone"]] :attrs {:id "g-lg-flush-one"}})
+                             (ui/list-group {:items [["/" "Home"] ["/gone" "Gone" {:disabled? true :id "g-lg-gone"}] ["/open" "Open items"]] :attrs {:id "g-lg-disabled"}})
+                             (ui/list-group {:attrs {:id "g-lg-actions"}
+                                             :items [(act "Archive" {:attrs {:id "g-lg-act-plain"}})
+                                                     ["/" "Home" {:id "g-lg-act-link"}]
+                                                     (act "Delete" {:variant :danger :attrs {:id "g-lg-act-danger"}})
+                                                     (act "Locked" {:attrs {:id "g-lg-act-off"} :button {:disabled true}})]})
+                             (ui/list-group {:attrs {:id "g-lg-mixed"}
+                                             :items [[nil (list "Report 7 " (ui/action request "/do" {:label "Remove" :subject "report 7" :attrs {:id "g-lg-mixed-text"}}))]
+                                                     [nil (ui/action request "/do" {:label "Remove" :subject "report 8" :before "Report 8" :attrs {:id "g-lg-mixed-before"}})]]})
+                             (ui/accordion {:flush? true :items [["First" "One."] ["Second" "Two."]] :attrs {:id "g-acc-flush"}})]}))))
+
 (defn handler
   "The gallery's handler: the kit as a plugin, Spanish and English, the template's CSP."
   []
   (wb/handler {:routes  [["/" {:get page}]
                          ["/second" {:get second-page}]
                          ["/toasts" {:get toasts-page}]
+                         ["/lists" {:get lists-page}]
                          ["/aligned" {:get (width-page :aligned)}]
                          ["/aligned/tall" {:get (width-page :aligned "tall")}]
                          ["/aligned/themed" {:get (width-page :aligned "themed")}]
