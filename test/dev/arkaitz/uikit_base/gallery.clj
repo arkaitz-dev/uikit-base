@@ -248,7 +248,8 @@
   Chromium launched without --hide-scrollbars then lays out, so the body's width and 100vw
   differ; `themed` is a host's own gap and measure."
   {"tall"   "::-webkit-scrollbar { width: 15px; background: #888; }\n"
-   "themed" ":root { --wb-gap: 24px; --wb-measure: 40rem; }\n"})
+   "themed" ":root { --wb-gap: 24px; --wb-measure: 40rem; }\n"
+   "crumbs" ".g-crumbs-arrow.ui-crumbs { --ui-crumbs-divider: \"\\203A\"; }\n"})
 
 (defn- width-sheet [variant]
   {:status 200 :headers {"Content-Type" "text/css; charset=utf-8"} :body (width-css variant)})
@@ -343,6 +344,21 @@
                              (ui/card {:id "g-card-list-mid" :title "A list between"} [:p "Before."] (list "g-card-list-1") [:p "After."])
                              (ui/card {:id "g-card-list-end" :title "A list last"} (list "g-card-list-2"))]}))))
 
+(defn- nav-page
+  "A pager with a run left out on each side, and two crumbs, one whose divider a host's own
+  sheet changes, so the browser checks see each."
+  [request]
+  (response/ok
+    (shell/page {:request request :title "uikit-base gallery: navigation"
+                 :head [:link {:rel "stylesheet" :href "/width-crumbs.css"}]
+                 :content [:div.ui-stack
+                           (ui/pager request {:previous "/nav?p=4" :next "/nav?p=6" :current 5 :attrs {:id "g-pager-gaps"}
+                                              :pages [["/nav?p=1" 1] :ellipsis ["/nav?p=4" 4] ["/nav?p=5" 5] ["/nav?p=6" 6] :ellipsis ["/nav?p=10" 10]]})
+                           (ui/pager request {:size :lg :current 5 :attrs {:id "g-pager-gaps-lg"}
+                                              :pages [["/nav?p=1" 1] :ellipsis ["/nav?p=4" 4] ["/nav?p=5" 5] ["/nav?p=6" 6] :ellipsis ["/nav?p=10" 10]]})
+                           (ui/crumbs request {:items [["/" "Home"] ["/nav" "Navigation"] [nil "Here"]] :attrs {:id "g-crumbs"}})
+                           (ui/crumbs request {:items [["/" "Home"] ["/nav" "Navigation"] [nil "Here"]] :attrs {:id "g-crumbs-arrow" :class "g-crumbs-arrow"}})]})))
+
 (defn handler
   "The gallery's handler: the kit as a plugin, Spanish and English, the template's CSP."
   []
@@ -351,6 +367,8 @@
                          ["/toasts" {:get toasts-page}]
                          ["/lists" {:get lists-page}]
                          ["/cards" {:get cards-page}]
+                         ["/nav" {:get nav-page}]
+                         ["/width-crumbs.css" {:get (fn [_] (width-sheet "crumbs"))}]
                          ["/aligned" {:get (width-page :aligned)}]
                          ["/aligned/tall" {:get (width-page :aligned "tall")}]
                          ["/aligned/themed" {:get (width-page :aligned "themed")}]

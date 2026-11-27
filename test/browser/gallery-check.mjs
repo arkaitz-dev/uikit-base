@@ -763,6 +763,14 @@ for (const [mode, init] of Object.entries(modes)) {
     await q.close();
     return { seen, failed };
   }, s => s.failed.length === 0);
+  // A sheet adopted beside the page's own (and the harness's, which a mode may add) for as long
+  // as `f` runs, then taken back: the others stay as they were.
+  // Each call takes back its own sheet alone, so calls nest.
+  const withSheet = async (q, css, f) => {
+    const id = await q.evaluate(css => { const sh = new CSSStyleSheet(); sh.replaceSync(css); window.__sheets = window.__sheets || new Map();
+      const id = window.__sheets.size + 1 + Math.random(); window.__sheets.set(id, sh); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sh]; return id; }, css);
+    try { return await f(); } finally { await q.evaluate(id => { const sh = window.__sheets.get(id); window.__sheets.delete(id); document.adoptedStyleSheets = document.adoptedStyleSheets.filter(x => x !== sh); }, id); }
+  };
   // N5d: list groups and a flush accordion on /lists.
   const listsAt = async (width, opts = {}) => { const q = await fresh(true, { reducedMotion: 'reduce', ...opts }); const errs = []; q.on('pageerror', e => errs.push(String(e)));
     await q.setViewportSize({ width, height: 900 }); await q.goto(new URL('/lists', url).href); await q.mouse.move(0, 0); return [q, errs]; };
@@ -848,8 +856,7 @@ for (const [mode, init] of Object.entries(modes)) {
       const k = i + 1, li = `#g-lg-numbered > li:nth-child(${k})`;
       const shot = async () => (await q.locator(li).screenshot({ animations: 'disabled' })).toString('base64');
       const plain = await shot();
-      const as = async (text) => { await q.evaluate(([sel, text]) => { const sh = new CSSStyleSheet(); sh.replaceSync(`${sel}::before { content: "${text}" / "" !important; }`); document.adoptedStyleSheets = [sh]; }, [host(k, kind), text]);
-        const img = await shot(); await q.evaluate(() => { document.adoptedStyleSheets = []; }); return img; };
+      const as = (text) => withSheet(q, `${host(k, kind)}::before { content: "${text}" / "" !important; }`, shot);
       const same = await as(`${k}.`), other = await as(`${k + 1}.`);
       if (same !== plain) failed.push(`item ${k}:its number is not "${k}."`);
       if (other === plain) failed.push(`item ${k}:control: a different number did not show`);
@@ -1135,6 +1142,116 @@ for (const [mode, init] of Object.entries(modes)) {
         if (x.lines.join() !== lines.join() || x.sides.some(v => v !== '0px')) failed.push(`${cell}:${name}:lines ${x.lines} sides ${x.sides}, ${lines} wanted`);
         if (lines.includes('1px') && x.lines[0] === '1px' && x.colour !== m.border) failed.push(`${cell}:${name}:line colour ${x.colour}`);
       }
+      await q.close();
+    }
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  // N5f: a pager's runs left out, and the crumbs' divider, on /nav.
+  const navAt = async (width, opts = {}) => { const q = await fresh(true, { reducedMotion: 'reduce', ...opts }); const errs = []; q.on('pageerror', e => errs.push(String(e)));
+    await q.setViewportSize({ width, height: 700 }); await q.goto(new URL('/nav', url).href); await q.mouse.move(0, 0); return [q, errs]; };
+  const axNames = async (q, sel) => { const cdp = await q.context().newCDPSession(q);
+    const { root } = await cdp.send('DOM.getDocument'); const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: sel });
+    const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
+    const all = (await cdp.send('Accessibility.getFullAXTree')).nodes, byId = new Map(all.map(n => [n.nodeId, n])), top = all.find(n => n.backendDOMNodeId === nodes[0]?.backendDOMNodeId);
+    const out = []; const walk = n => { if (!n) return; if (!n.ignored) out.push([n.role?.value, n.name?.value ?? '']); (n.childIds || []).forEach(c => walk(byId.get(c))); }; walk(top);
+    await cdp.detach(); return out; };
+  await check('pager gap: muted ink in a page number\'s box on the numbers\' line, in its place, out of the accessibility tree', async () => {
+    const failed = [], seen = {};
+    for (const [w, dir] of [[1280, 'ltr'], [1280, 'rtl'], [360, 'ltr']]) {
+      const [q, errs] = await navAt(w);
+      const m = await q.evaluate(dir => { document.documentElement.dir = dir;
+        const ul = document.querySelector('#g-pager-gaps .ui-pager__pages'), lis = [...ul.children], r = e => e.getBoundingClientRect();
+        const glyph = el => { const t = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode(), rr = document.createRange(); rr.selectNodeContents(t); return rr.getBoundingClientRect(); };
+        const d = document.createElement('div'); d.style.color = 'var(--ui-text-muted)'; document.body.append(d); const muted = getComputedStyle(d).color; d.remove();
+        const gaps = lis.filter(li => li.classList.contains('ui-pager__gap')), four = lis[2];
+        return { n: lis.length, at: lis.map((li, i) => li.classList.contains('ui-pager__gap') ? i : -1).filter(i => i >= 0), muted,
+          gaps: gaps.map(g => ({ ink: getComputedStyle(g).color, bg: getComputedStyle(g).backgroundColor, w: r(g).width, h: r(g).height, glyph: glyph(g), box: r(g), hidden: g.getAttribute('aria-hidden') })),
+          four: { w: r(four.firstElementChild).width, h: r(four.firstElementChild).height, glyph: glyph(four), ink: getComputedStyle(four.firstElementChild).color },
+          lefts: lis.map(li => r(li).left), nav: r(document.getElementById('g-pager-gaps')),
+          // A large pager's gap in its number's box too.
+          lg: (() => { const l = [...document.querySelectorAll('#g-pager-gaps-lg .ui-pager__pages > li')]; return { n: l.length, gap: r(l[1]), four: r(l[2].firstElementChild) }; })() };
+      }, dir);
+      const cell = `${w}${dir}`; seen[cell] = m;
+      if (m.n !== 7 || m.at.join() !== '1,5') { failed.push(`${cell}:fixture ${m.n} items, gaps at ${m.at}`); await q.close(); continue; }
+      for (const g of m.gaps) {
+        if (g.ink !== m.muted || g.bg !== 'rgba(0, 0, 0, 0)' || m.four.ink === m.muted) failed.push(`${cell}:gap ink ${g.ink} on ${g.bg}`);
+        if (Math.abs(g.w - m.four.w) > 0.5 || Math.abs(g.h - m.four.h) > 0.5) failed.push(`${cell}:gap box ${g.w}x${g.h}, a page number's ${m.four.w}x${m.four.h}`);
+        if (w === 1280 && Math.abs(g.glyph.bottom - m.four.glyph.bottom) > 0.5) failed.push(`${cell}:gap off the numbers' line`);
+        if (Math.abs((g.glyph.left + g.glyph.right) / 2 - (g.box.left + g.box.right) / 2) > 0.5) failed.push(`${cell}:gap not centred in its box`);
+        if (g.box.right > m.nav.right + 0.5) failed.push(`${cell}:gap outside the pager`);
+        if (g.hidden !== 'true') failed.push(`${cell}:gap heard`);
+      }
+      // In one line at 1280; at 360 the numbers wrap, and only staying inside the pager is asked.
+      if (m.lg.n !== 7 || Math.abs(m.lg.gap.width - m.lg.four.width) > 0.5 || Math.abs(m.lg.gap.height - m.lg.four.height) > 0.5)
+        failed.push(`${cell}:large gap box ${m.lg.gap.width}x${m.lg.gap.height}, its number's ${m.lg.four.width}x${m.lg.four.height}`);
+      const L = m.lefts, ordered = dir === 'ltr' ? L.every((x, i) => i === 0 || x > L[i - 1]) : L.every((x, i) => i === 0 || x < L[i - 1]);
+      if (w === 1280 && !ordered) failed.push(`${cell}:items out of order ${L}`);
+      if (engine === 'chromium' && w === 1280 && dir === 'ltr') {
+        const names = await axNames(q, '#g-pager-gaps .ui-pager__pages');
+        const items = names.filter(([r]) => r === 'listitem').length, links = names.filter(([r]) => r === 'link').map(([, n]) => n);
+        await q.evaluate(() => document.querySelectorAll('#g-pager-gaps .ui-pager__gap').forEach(g => g.removeAttribute('aria-hidden')));
+        const control = await axNames(q, '#g-pager-gaps .ui-pager__pages');
+        seen.ax = { items, links, control: control.filter(([r]) => r === 'listitem').length };
+        if (items !== 5 || links.join() !== '1,4,5,6,10' || names.some(([, n]) => n.includes('…'))) failed.push(`ax ${JSON.stringify(seen.ax)}`);
+        if (control.filter(([r]) => r === 'listitem').length !== 7 || !control.some(([, n]) => n.includes('…'))) failed.push(`ax control: a heard gap did not show (${JSON.stringify(control)})`);
+      }
+      if (errs.length) failed.push(`${cell}:errors ${errs}`);
+      await q.close();
+    }
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('crumbs divider: a slash between steps for the eye alone, muted; a host\'s own sheet changes it', async () => {
+    const failed = [], seen = {};
+    for (const [w, dir] of [[1280, 'ltr'], [1280, 'rtl']]) {
+      const [q, errs] = await navAt(w, { deviceScaleFactor: 2 });
+      await q.evaluate(dir => { document.documentElement.dir = dir; }, dir);
+      const cell = `${w}${dir}`;
+      const fx = await q.evaluate(() => ({ a: document.querySelectorAll('#g-crumbs li').length, b: document.querySelectorAll('#g-crumbs-arrow li').length, sheet: [...document.styleSheets].some(x => (x.href || '').endsWith('/width-crumbs.css') && x.cssRules.length > 0) }));
+      if (fx.a !== 3 || fx.b !== 3 || !fx.sheet) { failed.push(`${cell}:fixture ${JSON.stringify(fx)}`); await q.close(); continue; }
+      const shot = async (sel) => (await q.locator(sel).screenshot({ animations: 'disabled' })).toString('base64');
+      const ab = async (list, k, mark, other) => { const li = `#${list} li:nth-child(${k})`, plain = await shot(li);
+        if (plain !== await shot(li)) return 'unstable render';
+        const same = await withSheet(q, `${li}::before { content: "${mark}" / "" !important; }`, () => shot(li));
+        const diff = await withSheet(q, `${li}::before { content: "${other}" / "" !important; }`, () => shot(li));
+        return same !== plain ? `its divider is not "${mark}"` : diff === plain ? 'control: another mark did not show' : null; };
+      for (const k of [2, 3]) {
+        const a = await ab('g-crumbs', k, '/', '|'); if (a) failed.push(`${cell}:crumbs ${k}:${a}`);
+        const b = await ab('g-crumbs-arrow', k, '›', '/'); if (b) failed.push(`${cell}:arrow ${k}:${b}`);
+      }
+      // The mark keeps its margin before the step it leads: the step's text starts exactly the
+      // margin further from the line's start (the right in rtl) than with the margin taken
+      // away. Layout, not ink, which a slanted glyph overhangs. Which physical side the margin
+      // takes is kit_test's to hold (nothing pinned to a physical side).
+      const textFrom = (li) => q.evaluate(([li, dir]) => { const e = document.querySelector(li), t = document.createTreeWalker(e, NodeFilter.SHOW_TEXT).nextNode(), r = document.createRange(); r.selectNodeContents(t);
+        const tb = r.getBoundingClientRect(), lb = e.getBoundingClientRect(); return dir === 'ltr' ? tb.left - lb.left : lb.right - tb.right; }, [li, dir]);
+      // The margin is the xs step, read apart from the kit's rules, at the end alone: the
+      // control takes both inline margins away and the step still moves by the end's.
+      const xs = await q.evaluate(() => { const d = document.createElement('div'); d.style.marginLeft = 'var(--ui-spacing-xs)'; document.body.append(d); const v = parseFloat(getComputedStyle(d).marginLeft); d.remove(); return v; });
+      for (const k of [2, 3]) {
+        const li = `#g-crumbs li:nth-child(${k})`;
+        const margin = await q.evaluate(li => parseFloat(getComputedStyle(document.querySelector(li), '::before').marginInlineEnd), li);
+        const kept = await textFrom(li), none = await withSheet(q, `${li}::before { margin-inline: 0 !important; }`, () => textFrom(li));
+        if (!(xs > 0) || Math.abs(margin - xs) > 1 / 64 || Math.abs(kept - none - xs) > 0.5) failed.push(`${cell}:crumbs ${k}:the step starts ${kept - none}px further for its mark's margin ${margin}, the xs step ${xs} wanted`);
+      }
+      const marks = await q.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--ui-text-muted)'; document.body.append(d); const muted = getComputedStyle(d).color; d.remove();
+        return { muted, firsts: [...document.querySelectorAll('.ui-crumbs li:first-child')].map(li => getComputedStyle(li, '::before').content),
+          inks: [...document.querySelectorAll('.ui-crumbs li + li')].map(li => getComputedStyle(li, '::before').color) }; });
+      seen[cell] = marks;
+      if (marks.firsts.some(c => c !== 'none')) failed.push(`${cell}:a mark before the first step ${marks.firsts}`);
+      if (marks.inks.some(c => c !== marks.muted)) failed.push(`${cell}:mark ink ${marks.inks}`);
+      // The documented door: a host's own sheet, one class, on .ui-crumbs.
+      const door = await withSheet(q, '.ui-crumbs { --ui-crumbs-divider: "•"; }', async () => ({ dot: await ab('g-crumbs', 2, '•', '/'), arrow: await ab('g-crumbs-arrow', 2, '›', '•') }));
+      if (door.dot) failed.push(`${cell}:a host's .ui-crumbs rule:${door.dot}`);
+      if (door.arrow) failed.push(`${cell}:the arrow list under the host's rule:${door.arrow}`);
+      if (engine === 'chromium' && dir === 'ltr') {
+        const names = await axNames(q, '#g-crumbs');
+        const texts = names.filter(([r]) => r === 'StaticText').map(([, n]) => n);
+        const control = await withSheet(q, '#g-crumbs li + li::before { content: "/" !important; }', () => axNames(q, '#g-crumbs'));
+        seen.ax = { texts, control: control.filter(([r]) => r === 'StaticText').map(([, n]) => n) };
+        if (texts.join('|') !== 'Home|Navigation|Here' || names.some(([, n]) => /[/›]/.test(n))) failed.push(`ax ${JSON.stringify(seen.ax)}`);
+        if (!control.some(([r, n]) => r === 'StaticText' && n.includes('/'))) failed.push(`ax control: a heard divider did not show ${JSON.stringify(seen.ax.control)}`);
+      }
+      if (errs.length) failed.push(`${cell}:errors ${errs}`);
       await q.close();
     }
     return { seen, failed };

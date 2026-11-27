@@ -366,13 +366,17 @@
       text-align: center; border-radius: var(--ui-radius-md);
     }
     .ui-pager a[aria-current="page"] { color: var(--ui-on-primary); background: var(--ui-primary); text-decoration: none; }
+    /* The run a pager leaves out, in muted ink on the page, in a page number's box. */
+    .ui-pager__gap { min-inline-size: 2em; padding: var(--ui-spacing-xs) var(--ui-spacing-sm); text-align: center; color: var(--ui-text-muted); }
     .ui-pager--sm { font-size: var(--ui-font-size-sm); }
     .ui-pager--lg { font-size: var(--ui-font-size-lg); }
 
     /* Breadcrumbs and tabs: where a page sits, and the views of one list. */
-    .ui-crumbs { margin-block-end: var(--ui-spacing-md); }
+    /* The mark between two steps is a host's to change, on .ui-crumbs in its own sheet; it is
+     * for the eye, its alternative text empty, as the list already says each step's place. */
+    .ui-crumbs { --ui-crumbs-divider: "/"; margin-block-end: var(--ui-spacing-md); }
     .ui-crumbs ol { display: flex; flex-wrap: wrap; gap: var(--ui-spacing-xs); list-style: none; padding: 0; margin: 0; }
-    .ui-crumbs li + li::before { content: "/"; margin-inline-end: var(--ui-spacing-xs); color: var(--ui-text-muted); }
+    .ui-crumbs li + li::before { content: var(--ui-crumbs-divider) / ""; margin-inline-end: var(--ui-spacing-xs); color: var(--ui-text-muted); }
     .ui-crumbs a { color: var(--ui-link); }
     .ui-tabs { margin-block-end: var(--ui-spacing-md); }
     .ui-tabs ul {

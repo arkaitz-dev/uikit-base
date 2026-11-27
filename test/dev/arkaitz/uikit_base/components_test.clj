@@ -329,6 +329,7 @@
                             (ui/card {:title "t" :subtitle "s"} "b")
                             (for [h [true :sm :md :lg]] (ui/card {:image {:src "/i" :alt "i"} :horizontal h} "b"))
                             (ui/card {:image {:src "/i" :alt "i"} :overlay? true :title "t"} "b")
+                            (ui/pager req {:pages [["/a" 1] :ellipsis ["/b" 9]]})
                             (for [p [:top-start :top-center :top-end :middle-start :middle-center :middle-end :bottom-start :bottom-center]]
                               (ui/toasts {:placement p} (ui/toast req {:kind :ok :filled? true} "x")))
                             (ui/spinner req) (ui/placeholder req)
@@ -344,7 +345,7 @@
                             (ui/collapse {:summary "s"} "b") (ui/accordion {:items [["a" "b"]]})
                             (ui/scroller {:label "s"} "a")))
         classes (set (mapcat #(str/split % #" ") (map second (re-seq #"class=\"([^\"]*)\"" markup))))]
-    (is (= 158 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two; N5a's grown and two sized spinners, four bar widths and three bar heights; N5b's toasts, never emitted here before, 14: the region and its eight placements, the toast, its kind, filled, its body and its close; N5c's primary badge and the shown progress's field, head and value, 4; N5d's flush accordion, numbered list group, its four rows and an action's row, 7; N5e's card subtitle, body, band, four rows and overlay, 8 — a count measured once: " (sort classes)))
+    (is (= 159 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two; N5a's grown and two sized spinners, four bar widths and three bar heights; N5b's toasts, never emitted here before, 14: the region and its eight placements, the toast, its kind, filled, its body and its close; N5c's primary badge and the shown progress's field, head and value, 4; N5d's flush accordion, numbered list group, its four rows and an action's row, 7; N5e's card subtitle, body, band, four rows and overlay, 8; N5f's pager gap, 1 — a count measured once: " (sort classes)))
     ;; A rule may lead with the class alone, with another (`.ui-toast--filled.ui-toast--ok` styles a
     ;; filled toast kind by kind), or as the parent of what it styles (`.ui-table--striped > tbody`, a
     ;; modifier styling its rows); a class seen only further back, or after another, leads nothing.
@@ -1335,6 +1336,25 @@
   (is (= "<table class=\"ui-table ui-table--striped ui-table--hover ui-table--bordered ui-table--compact x\"><tbody><tr><td>a</td></tr></tbody></table>"
          (html (ui/table {:rows [["a"]] :striped? true :hover? true :bordered? true :compact? true :attrs {:class "x"}}))))
   (is (= "<table class=\"ui-table ui-table--hover\"><tbody><tr><td>a</td></tr></tbody></table>" (html (ui/table {:rows [["a"]] :hover? true :striped? false})))))
+
+(deftest a-pager-marks-the-runs-it-leaves-out
+  (let [cur #(str/replace (L %1 nil %2) "<a href" "<a aria-current=\"page\" href")
+        gap "<li aria-hidden=\"true\" class=\"ui-pager__gap\">…</li>"]
+    (is (= (str "<nav aria-label=\"Pages\" class=\"ui-pager\"><ul class=\"ui-pager__pages\"><li>" (L "/l?p=1" nil "1") "</li>" gap
+                "<li>" (L "/l?p=4" nil "4") "</li><li>" (cur "/l?p=5" "5") "</li>" gap "<li>" (L "/l?p=9" nil "9") "</li></ul></nav>")
+           (html (ui/pager {} {:pages [["/l?p=1" 1] :ellipsis ["/l?p=4" 4] ["/l?p=5" 5] :ellipsis ["/l?p=9" 9]] :current 5})))
+        "each run left out an ellipsis for the eye, no link, no current mark")
+    (doseq [pages [[:ellipsis ["/a" 1]] [["/a" 1] :ellipsis] [:ellipsis]]]
+      (is (= ["uikit-base: a pager's ellipsis stands between two pages, never at an end" {}] (refusal #(ui/pager {} {:pages pages}))) (pr-str pages)))
+    (doseq [pages [[["/a" 1] :ellipsis :ellipsis ["/b" 2]] [:ellipsis :ellipsis ["/b" 2]]]]
+      (is (= ["uikit-base: a pager's ellipsis stands between two pages, never beside another" {}] (refusal #(ui/pager {} {:pages pages}))) (pr-str pages)))
+    (doseq [bad [:elipsis :gap "..." ["/a"] ["/a" 1 2]]]
+      (is (= ["uikit-base: a pager's page is [path n] or :ellipsis" {:page bad}] (refusal #(ui/pager {} {:pages [["/a" 1] bad ["/b" 9]]})))
+          (str "a page misspelt is refused by name, never a raw error " (pr-str bad))))
+    (is (= ["uikit-base: a pager's current is one of its pages" {:current 5}] (refusal #(ui/pager {} {:pages [["/a" 1] :ellipsis ["/b" 9]] :current 5})))
+        "a current in the run left out is no page")
+    (is (= ["uikit-base: every item of a pager has a label" {}] (refusal #(ui/pager {} {:pages [["/a" 1] :ellipsis ["/b" nil]]})))
+        "a page beside an ellipsis still needs its number")))
 
 (deftest a-pager-numbers-its-pages-and-marks-the-current-one
   (let [cur #(str/replace (L %1 nil %2) "<a href" "<a aria-current=\"page\" href")]

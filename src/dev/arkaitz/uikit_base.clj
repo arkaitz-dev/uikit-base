@@ -654,19 +654,32 @@
   English where neither speaks the reader's — unless `previous-label`, `next-label` or
   `label` say otherwise. `pages`, `[[path n] …]`, numbers the pages between the two, each
   a `wb/link`, the one whose number is `current` marked `aria-current=page`; a current
-  that is no page's number, or a page with no number, is refused. `size`, `:sm` or `:lg`,
-  sizes its type."
+  that is no page's number, or a page with no number, is refused. `:ellipsis` among them,
+  between two pages, marks the run it leaves out (1 … 4 5 6 … 10), drawn for the eye: a
+  screen reader hears the numbers jump. Which numbers stand around it is the host's: the
+  kit checks where an ellipsis stands, never the counting. `size`, `:sm` or `:lg`, sizes
+  its type."
   [request {:keys [previous next where label previous-label next-label attrs pages current size]}]
   (when-not (or (nil? size) (sizes size))
     (throw (ex-info "uikit-base: a pager's :size is :sm or :lg" {:size size})))
-  (named-items! "pager" pages)
-  (when (and (some? current) (not-any? #(= current (second %)) pages))
+  (let [gap? #(= :ellipsis %)]
+    (when-let [bad (first (remove #(or (gap? %) (and (vector? %) (= 2 (count %)))) pages))]
+      (throw (ex-info "uikit-base: a pager's page is [path n] or :ellipsis" {:page bad})))
+    (when (some (fn [[a b]] (and (gap? a) (gap? b))) (partition 2 1 pages))
+      (throw (ex-info "uikit-base: a pager's ellipsis stands between two pages, never beside another" {})))
+    (when (or (gap? (first pages)) (gap? (last pages)))
+      (throw (ex-info "uikit-base: a pager's ellipsis stands between two pages, never at an end" {}))))
+  (named-items! "pager" (remove #{:ellipsis} pages))
+  (when (and (some? current) (not-any? #(= current (second %)) (remove #{:ellipsis} pages)))
     (throw (ex-info "uikit-base: a pager's current is one of its pages" {:current current})))
   (when (or previous next (seq pages))
     (cond-> [:nav (with-attrs {:class (cond-> "ui-pager" size (str " ui-pager--" (name size)))
                                :aria-label (kit-word request label :uikit-base/pages)} attrs [])
              (when previous (wb/link previous {:rel "prev"} (kit-word request previous-label :uikit-base/previous)))]
-      (seq pages) (conj (into [:ul.ui-pager__pages] (for [[p n] pages] [:li (wb/link p (when (= n current) {:aria-current "page"}) n)])))
+      (seq pages) (conj (into [:ul.ui-pager__pages] (for [item pages]
+                                                      (if (= :ellipsis item)
+                                                        [:li.ui-pager__gap {:aria-hidden "true"} "\u2026"]
+                                                        (let [[p n] item] [:li (wb/link p (when (= n current) {:aria-current "page"}) n)])))))
       true (conj (when where [:span.ui-pager__where where])
                  (when next (wb/link next {:rel "next"} (kit-word request next-label :uikit-base/next)))))))
 
@@ -681,7 +694,10 @@
   "`(crumbs request opts)` → where this page sits: `items`, `[[path label] …]`, each a
   `wb/link` but the last, `[nil label]`, which is this page and says so
   (`aria-current`). The nav is named by the kit's word `:uikit-base/breadcrumbs` in the
-  reader's language unless `label` says otherwise; `attrs` go on the nav. Every item but
+  reader's language unless `label` says otherwise; `attrs` go on the nav. The mark between
+  two steps is the stylesheet's `--ui-crumbs-divider`, \"/\" unless a host's own sheet sets
+  it on `.ui-crumbs` (a string, `\"›\"`), for the eye alone. A string, where Bootstrap also
+  takes an image: an image's colours are no palette token, so no audit reads them. Every item but
   the last has a path and the last has none, or the call is refused."
   [request {:keys [items label attrs]}]
   (let [[here & up] (reverse items)]
