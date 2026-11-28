@@ -214,11 +214,12 @@
       if (dots) dots.hidden = false;
       carousel.toggleAttribute("data-ui-fade", carousel.classList.contains("ui-carousel--fade"));
       show(carousel, Math.round(Math.abs(view.scrollLeft) / view.clientWidth) || 0);
-      // A row scrolled by hand, the keyboard or a swipe marks the slide it settles on.
-      view.addEventListener("scroll", function () {
-        if (carousel.hasAttribute("data-ui-fade") || performance.now() < (carousel.uiUntil || 0)) return;
+      // A row scrolled by a press, by hand, the keyboard or a swipe marks the slide it settles on,
+      // once it has: mid-scroll the slide pressed stays marked, and a hand that moves it on wins.
+      view.addEventListener("scrollend", function () {
+        if (carousel.hasAttribute("data-ui-fade")) return;
         show(carousel, Math.round(Math.abs(view.scrollLeft) / view.clientWidth));
-      }, { passive: true });
+      });
       if (!ms || stillMotion.matches) return;
       rotate(carousel, true);
       var timer = setInterval(function () {
