@@ -167,12 +167,12 @@
   function go(carousel, step, to) {
     var view = carousel.querySelector(".ui-carousel__viewport"), n = view ? view.children.length : 0;
     if (!n || !view.clientWidth) return;
-    // While a scroll this started is under way, scrollLeft has not caught up (it may not have
-    // moved at all yet): count from the slide aimed at. 1000 ms bounds a smooth scroll, declared.
-    var fade = carousel.hasAttribute("data-ui-fade"), busy = performance.now() < (carousel.uiUntil || 0);
-    var from = busy || fade ? carousel.uiAt || 0 : Math.round(Math.abs(view.scrollLeft) / view.clientWidth);
+    // Until a scroll ends, scrollLeft has not caught up (it may not have moved at all yet): a
+    // press counts from the slide aimed at, however long the scroll takes, until its scrollend.
+    var fade = carousel.hasAttribute("data-ui-fade"), aimed = fade || carousel.uiPressing;
+    var from = aimed ? carousel.uiAt || 0 : Math.round(Math.abs(view.scrollLeft) / view.clientWidth);
     carousel.uiAt = to ?? (from + step + n) % n;
-    carousel.uiUntil = performance.now() + 1000;
+    carousel.uiPressing = true;
     show(carousel, carousel.uiAt);
     if (fade) return;
     var sign = getComputedStyle(view).direction === "rtl" ? -1 : 1;
@@ -197,7 +197,8 @@
       var dots = carousel.querySelector(".ui-carousel__indicators");
       // Slides set inert as the fade starts would fade out on load, here or, in WebKit, when the
       // stylesheet applies late, by the run on load: those transitions end where they start.
-      carousel.getAnimations({ subtree: true }).forEach(function (a) { if (a instanceof CSSTransition) a.finish(); });
+      // Only until the carousel first moves: a swap elsewhere must not cut a crossfade short.
+      carousel.uiAt ?? view?.getAnimations({ subtree: true }).forEach((a) => a instanceof CSSTransition && a.finish());
       if (!controls || !controls.hidden || !view) return;
       controls.hidden = false;
       if (dots) dots.hidden = false;
@@ -205,7 +206,12 @@
       show(carousel, Math.round(Math.abs(view.scrollLeft) / view.clientWidth) || 0);
       // A row scrolled by a press, by hand, the keyboard or a swipe marks the slide it settles on,
       // once it has: mid-scroll the slide pressed stays marked, and a hand that moves it on wins.
+      // Mandatory snap rests a row on a slide's start, so an end between two is a scroll another
+      // press cut short, which WebKit reports mid the scroll that replaced it (measured).
       view.addEventListener("scrollend", function () {
+        var edge = view.getBoundingClientRect().left + view.clientLeft;
+        if (![].some.call(view.children, (s) => Math.abs(s.getBoundingClientRect().left - edge) <= 1)) return;
+        carousel.uiPressing = false;
         if (carousel.hasAttribute("data-ui-fade")) return;
         show(carousel, Math.round(Math.abs(view.scrollLeft) / view.clientWidth));
       });
