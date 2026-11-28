@@ -5,9 +5,9 @@
 //
 // <engine> is `webkit` or `chromium` (CHROMIUM=<executable> to use one Playwright did not
 // install). Each engine runs natively and with the gaps of an older browser of the floor
-// forced: invoker commands cancelled (a `command` listener that prevents the native action,
-// counted), `closedBy` deleted, anchor positioning faked away together with the stylesheet's
-// anchor properties, which a browser without them would ignore. A dialog's `closedby` cannot be
+// forced: `closedBy` deleted, anchor positioning faked away together with the stylesheet's
+// anchor properties, which a browser without them would ignore. Invoker commands are on the
+// floor (since 2026-11-28), so no mode takes them away. A dialog's `closedby` cannot be
 // switched off from script, so the shim's decision is read from the Escape keydown's
 // `defaultPrevented`. Prints `{engine version modes {mode {check {pass … seen …}}}}` as JSON.
 const { webkit, chromium } = await import(process.env.PLAYWRIGHT_CORE || 'playwright-core');
@@ -38,14 +38,13 @@ function pixels(png) {
 const [engine, url = 'http://localhost:3010/'] = process.argv.slice(2);
 const base = `window.__err=[];addEventListener("error",e=>window.__err.push(String(e.message)));window.__csp=[];document.addEventListener("securitypolicyviolation",e=>window.__csp.push(e.violatedDirective));
   window.__esc=[];window.addEventListener('keydown',e=>{if(e.key==='Escape')window.__esc.push(e.defaultPrevented);});`;
-const noCommand = `window.__cmd=0;document.addEventListener('command',e=>{e.preventDefault();window.__cmd++;},true);
-  delete HTMLButtonElement.prototype.commandForElement; delete HTMLButtonElement.prototype.command; delete HTMLDialogElement.prototype.closedBy;`;
+const noClosedBy = `delete HTMLDialogElement.prototype.closedBy;`;
 const noAnchor = `{const s=CSS.supports.bind(CSS); CSS.supports=(a,b)=>/anchor/.test(String(a))?false:s(a,b);}
   document.addEventListener('DOMContentLoaded',()=>{const sh=new CSSStyleSheet();
     sh.replaceSync('.ui-dropdown__menu,.ui-popover,.ui-tooltip{position-area:none;position-anchor:auto;position-try-fallbacks:none}');
     document.adoptedStyleSheets=[...document.adoptedStyleSheets,sh];});`;
 const noScope = `{const s=CSS.supports.bind(CSS); CSS.supports=(a,b)=>/anchor-scope/.test(String(a))?false:s(a,b);}`;
-const modes = { native: '', 'older-floor': noCommand + noAnchor, ...(engine === 'chromium' ? { 'anchor-without-scope': noScope } : {}) };
+const modes = { native: '', 'older-floor': noClosedBy + noAnchor, ...(engine === 'chromium' ? { 'anchor-without-scope': noScope } : {}) };
 
 const type = { webkit, chromium }[engine];
 if (!type) { console.error('engine: webkit or chromium'); process.exit(2); }
@@ -152,9 +151,12 @@ for (const [mode, init] of Object.entries(modes)) {
     await p.evaluate(() => { window.__esc = []; });
     await p.keyboard.press('Escape'); await p.waitForTimeout(50); await p.keyboard.press('Escape'); await p.mouse.click(5, 5);
     const holds = await isOpen('g-static'), esc = await p.evaluate(() => window.__esc);
+    const native = await p.evaluate(() => 'closedBy' in HTMLDialogElement.prototype);
     await p.locator('#g-static .ui-close').click();
-    return { holds, esc, x: !(await isOpen('g-static')) };
-  }, s => s.holds && s.x);
+    return { holds, esc, native, x: !(await isOpen('g-static')) };
+    // Where closedby is missing the script refuses each Esc itself (its keydown prevented);
+    // where it is native the platform holds the dialog and the script prevents nothing.
+  }, s => s.holds && s.x && JSON.stringify(s.esc) === JSON.stringify(s.native ? [false, false] : [true, true]));
   await check('static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc', async () => {
     await p.evaluate(() => { const st = document.getElementById('g-static'); st.append(document.querySelector('.ui-popover-wrap'));
       const b = document.createElement('button'); b.id = 'stack'; b.setAttribute('commandfor', 'g-dialog'); b.setAttribute('command', 'show-modal'); st.append(b); });
@@ -231,7 +233,7 @@ for (const [mode, init] of Object.entries(modes)) {
     }
     return { ...s, failed };
   }, s => s.failed.length === 0);
-  // N4: a button that replaces its dialog, natively and where invoker commands are missing.
+  // N4: a button that replaces its dialog, by the platform's invoker commands.
   await check('dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal', async () => {
     const q = await fresh(true); const s = { runs: [] }; const failed = [];
     try {
@@ -287,7 +289,6 @@ for (const [mode, init] of Object.entries(modes)) {
         const d = document.getElementById('g-second'); d.showModal();
         d.addEventListener('close', () => setTimeout(() => resolve({ focus: document.activeElement?.id || document.activeElement?.tagName }), 0), { once: true });
         d.close(); setTimeout(() => resolve({ focus: 'timeout' }), 2000); }));
-      s.cmd = await q.evaluate(() => window.__cmd ?? null);
     } finally { await q.close(); }
     for (const r of s.runs) {
       if (r.stuck) { failed.push(`stuck:${r.how} (${r.stuck})`); continue; }
@@ -300,11 +301,9 @@ for (const [mode, init] of Object.entries(modes)) {
       if (!r.end.back) failed.push(`focusBack:${r.how} (on ${r.end.focus})`);
     }
     if (s.scripted.focus === 'g-first-open' || s.scripted.focus === 'timeout') failed.push(`scripted (on ${s.scripted.focus})`);
-    // Witnesses of the path taken: where the commands are missing, the script did the work;
-    // elsewhere both engines have them (measured), so the native listener is what ran. They
-    // name the path, not each line's part in it: the mutants measure that.
-    if (mode === 'older-floor' && !(s.cmd > 0 && !s.native)) failed.push('polyfill');
-    if (mode !== 'older-floor' && !s.native) failed.push('native');
+    // Witness of the path taken: the platform's commands, in every mode (both engines have
+    // them, measured), so the script's part is the opener it keeps; the mutants measure that.
+    if (!s.native) failed.push('native');
     return { ...s, failed };
   }, s => s.failed.length === 0);
   await check('forms: fields apart by the kit\'s spacing without ui-form, a form of only a button left inline', async () => {
@@ -1484,8 +1483,10 @@ for (const [mode, init] of Object.entries(modes)) {
     await p.evaluate(() => document.getElementById('cards').scrollIntoView({ block: 'start' })); await p.waitForTimeout(500);
     return await p.evaluate(() => [...document.querySelectorAll('.ui-scrollspy [aria-current]')].map(a => a.getAttribute('href') + '=' + a.getAttribute('aria-current')));
   }, s => s.length === 1 && s[0] === '#cards=location');
-  const cmd = await p.evaluate(() => window.__cmd ?? null);
-  r['forced: native invoker commands were cancelled, so the script acted'] = { pass: mode !== 'older-floor' || cmd > 0, seen: cmd };
+  // The older floor's premise: closedby is gone there, so the script's stand-in is what ran;
+  // Chromium has it natively (WebKit 26.0 does not, measured), the control that the deletion is the mode's.
+  const closedBy = await p.evaluate(() => 'closedBy' in HTMLDialogElement.prototype);
+  r['forced: closedby deleted in the older floor, native elsewhere in Chromium'] = { pass: mode === 'older-floor' ? !closedBy : engine !== 'chromium' || closedBy, seen: closedBy };
   const csp = await p.evaluate(() => window.__csp);
   r['no CSP violation, no script error'] = { pass: csp.length === 0 && errors.length === 0, seen: { csp, errors } };
   // The navbar, on pages of its own so the gallery's page above stays where its checks left it.

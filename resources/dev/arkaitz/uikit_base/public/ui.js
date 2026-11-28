@@ -5,7 +5,6 @@
   "use strict";
 
   // Read once, as the script loads, so a page that deletes a feature first runs the fallback.
-  var nativeCommand = "commandForElement" in HTMLButtonElement.prototype;
   var nativeAnchor = CSS.supports("anchor-name: --a") && CSS.supports("anchor-scope: all");
   var nativeClosedBy = "closedBy" in HTMLDialogElement.prototype;
   var stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -13,9 +12,10 @@
   function on(type, listener, capture) { document.addEventListener(type, listener, capture); }
   function closedBy(node) { return node instanceof HTMLDialogElement && node.open && node.getAttribute("closedby"); }
 
-  // Invoker commands where missing: open or close a dialog, and give the focus back on close.
-  // A button that replaces its dialog (data-ui-replace) closes it before the command opens the
-  // next, which hands the focus back, when it closes, to what opened the first: WebKit restores
+  // Invoker commands are the platform's: every browser of the floor has them. What the script
+  // keeps is the focus's way back on close. A button that replaces its dialog (data-ui-replace)
+  // closes it before the command opens the next, which hands the focus back, when it closes, to
+  // what opened the first: WebKit restores
   // none after a mouse click (measured), so the opener is kept here in either browser. Only a
   // replacing button inherits it: one that stacks a dialog over its own hands the focus back to
   // itself, since its dialog is still open around it. The replaced dialog gives up its opener:
@@ -27,18 +27,7 @@
     invokers.set(d, replaced && invokers.get(replaced) || b);
     if (replaced) invokers.delete(replaced);
   }
-  if (!nativeCommand) {
-    on("click", function (event) {
-      var button = event.target.closest("button[commandfor]");
-      var dialog = button && document.getElementById(button.getAttribute("commandfor"));
-      if (!(dialog instanceof HTMLDialogElement)) return;
-      var command = button.getAttribute("command");
-      if (command === "show-modal" && !dialog.open) { opened(dialog, button); dialog.showModal(); }
-      // request-close closes a closedby=none dialog too, as the native command does (measured):
-      // closedby governs the person's own close requests, never the page's.
-      if ((command === "close" || command === "request-close") && dialog.open) dialog.close();
-    });
-  } else on("command", (event) => event.command === "show-modal" && opened(event.target, event.source), true);
+  on("command", (event) => event.command === "show-modal" && opened(event.target, event.source), true);
   on("click", (event) => event.target.closest("button[data-ui-replace]")?.closest("dialog[open]")?.close(), true);
   on("close", function (event) {
     var button = invokers.get(event.target);

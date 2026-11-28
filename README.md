@@ -362,10 +362,11 @@ else wins, except what correctness needs, which no attribute changes:
 ## The script
 
 `/ui/ui.js` does what some browser of the floor lacks and no element does alone. As it
-loads, it detects invoker commands (`commandfor`), a dialog's `closedby`, and CSS anchor
-positioning with `anchor-scope`; where one is missing it stands in for it: it opens and
-closes dialogs and returns the focus, refuses Esc on a static dialog and closes the others
-on a backdrop press, and places dropdowns, popovers and tooltips. A browser that has them
+loads, it detects a dialog's `closedby` and CSS anchor positioning with `anchor-scope`;
+where one is missing it stands in for it: it refuses Esc on a static dialog and closes the
+others on a backdrop press, and places dropdowns, popovers and tooltips. Invoker commands
+(`commandfor`) are the platform's; the script hands the focus back to a dialog's opener,
+which WebKit does not do after a mouse press. A browser that has them
 gets the platform's own. In every browser it closes a dialog its replacing button leaves and
 hands the focus back across the two. It also shows tooltips, times and closes toasts, turns carousels
 and marks the scrollspy, and it runs again after every htmx swap.
@@ -394,8 +395,10 @@ ban above.
 
 ## Browsers
 
-The floor is two years: Chrome 131, Firefox 133, Safari 18.2. The script covers what
-Safari 18.x lacks of invoker commands, `closedby` and anchor positioning.
+The floor is about a year (since 2026-11-28; it was two): Chrome 142, Firefox 145,
+Safari 26.1, with under a month's slack, which admits Safari 26.2's invoker commands and
+`scrollend`. The script covers what the floor still lacks: `closedby` (Safari) and anchor
+positioning with `anchor-scope` (Firefox before 147).
 
 The gallery is every public component on one page, served by web-base under the
 template's CSP:

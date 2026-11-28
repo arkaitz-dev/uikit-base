@@ -5,8 +5,8 @@
 {:checked "2026-11-28"
  :files {"kit.css" "d1186a248c56d6df23b11ec97a12b5d47a194ada1939823f72ea54b5cc1c5938"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
-         "ui.js" "e2f208073c743062753944ff328a5c6f7398abaea5c58320184135b9338e61b1"
-         "gallery-check.mjs" "ac82822d522d5245fcfddb11a159143807c8a7e451c9ea2c8e62905e4886898c"
+         "ui.js" "c562efb00a6980e7204fccf1b3a10f55f1cf9f6f7b517914d3f85eb08a74f4d4"
+         "gallery-check.mjs" "88edc59e1852201119a69b05171b2332c6e1c7d66e49f346251d6bf610e62101"
          "wb.css" "551519f3b5b3de5eb2cdf9487e111dfd3f1bdf7d3d22337ed82b2fd9ad090595"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -52,7 +52,7 @@
      "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
      "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
      "scrollspy: the section in view is aria-current=location" true
-     "forced: native invoker commands were cancelled, so the script acted" true
+     "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
      "no CSP violation, no script error" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
@@ -146,7 +146,7 @@
      "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
      "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
      "scrollspy: the section in view is aria-current=location" true
-     "forced: native invoker commands were cancelled, so the script acted" true
+     "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
      "no CSP violation, no script error" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
@@ -242,7 +242,7 @@
      "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
      "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
      "scrollspy: the section in view is aria-current=location" true
-     "forced: native invoker commands were cancelled, so the script acted" true
+     "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
      "no CSP violation, no script error" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
@@ -336,7 +336,7 @@
      "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
      "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
      "scrollspy: the section in view is aria-current=location" true
-     "forced: native invoker commands were cancelled, so the script acted" true
+     "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
      "no CSP violation, no script error" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
@@ -430,7 +430,7 @@
      "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
      "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
      "scrollspy: the section in view is aria-current=location" true
-     "forced: native invoker commands were cancelled, so the script acted" true
+     "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
      "no CSP violation, no script error" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true

@@ -1256,7 +1256,8 @@
   A form inside is a `post-form`, whose token holds as on any page; a button that only
   closes it is `(button {:type \"button\" :commandfor id :command \"close\"} …)`. `:attrs`
   go on the dialog, never `open`: a dialog is opened by its button, modal. It needs the
-  plugin's `/ui/ui.js` where the browser has no invoker commands or no `closedby`."
+  plugin's `/ui/ui.js`, which hands the focus back to the button that opened it (WebKit
+  does not after a mouse press) and stands in for `closedby` where the browser lacks it."
   [request {:keys [id size fullscreen? fullscreen align] :as opts} & body]
   (when-not (or (nil? size) (dialog-sizes size))
     (throw (ex-info "uikit-base: a dialog's :size is :sm, :lg or :xl" {:size size})))
