@@ -754,7 +754,7 @@
   From 48em, the width web-base's aside stands beside `<main>` from, the menu stays in view
   as the page scrolls, below a sticky navbar, and scrolls inside itself when taller than the
   window.
-  Narrow screens are an `offcanvas`'s: `:aside (list (dialog-button {:dialog \"side\" :class
+  Narrow screens are an `offcanvas`'s, which closes when one of its links is chosen: `:aside (list (dialog-button {:dialog \"side\" :class
   \"ui-d-md-none\"} …) (offcanvas request {:id \"side\" :title … :responsive :md} (sidenav
   request …)))` — the button in the aside, which stands above `<main>` below 48em and is kept
   by a swap, never in a navbar's `:end`, which a narrow navbar folds into its own panel. `:md`
@@ -1351,7 +1351,8 @@
   `:bottom`, its width and as tall as its content, short of the screen's height. Opened by a
   `dialog-button` naming its `:id`, named by its `:title`, closed as a dialog is, `:static?`
   alike; its body scrolls, and the keyboard reaches it. A navigation on a narrow screen is one:
-  its links inside. `:responsive`, `:sm`, `:md` or `:lg`, shows its body in the page from that
+  its links inside, and a link chosen in it, a dropdown's items aside, closes it, by the plugin's
+  `/ui/ui.js`, since a `wb/link` swaps `<main>` alone and would leave it open over the new page. `:responsive`, `:sm`, `:md` or `:lg`, shows its body in the page from that
   breakpoint up while it is closed, with no head — a sidebar on a wide screen, a sheet on a
   narrow one; its `dialog-button` is the host's to hide from there (`ui-d-md-none`). Opened
   below the breakpoint, it stays a sheet until it is closed."

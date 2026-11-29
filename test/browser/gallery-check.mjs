@@ -1104,6 +1104,65 @@ for (const [mode, init] of Object.entries(modes)) {
     if (errs.length || before.csp.length) failed.push(`errors ${errs} csp ${before.csp}`);
     await q.close(); return { before, failed };
   }, s => s.failed.length === 0);
+  // A3: below 48em the menu is a modal sheet, and a link in it swaps <main> alone, which would
+  // leave the sheet open over the new page: ui.js closes the sheet on a link chosen in it, on
+  // nothing else in it, and never a plain dialog on a link in it.
+  await check('sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page\'s link by Enter too; a summary, the sheet\'s body or a dropdown\'s item in it leaves it open; a link in a plain dialog leaves that open', async () => {
+    const [q, errs] = await asideAt('/aside', 360); const failed = [], seen = {};
+    const sheet = () => q.evaluate(() => { const d = document.getElementById('g-aside'), links = [...d.querySelectorAll('a.ui-sidenav__link')];
+      return { open: d.open, modal: d.matches(':modal'), shown: links.filter(a => a.checkVisibility()).length, h1: document.getElementById('g-aside-heading')?.textContent,
+        loaded: window.__loaded, current: links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.getAttribute('href')),
+        focusMain: document.activeElement?.matches('main.wb-main') }; });
+    const openSheet = async () => { await q.locator('#g-aside-open').click();
+      await q.waitForFunction(() => document.getElementById('g-aside').matches(':modal'), null, { timeout: 2000 }).catch(() => {}); return sheet(); };
+    const settled = p => q.waitForFunction(p => document.getElementById('g-aside-heading')?.textContent === 'Page ' + p && !document.getElementById('g-aside').open
+      && document.activeElement?.matches('main.wb-main'), p, { timeout: 5000 }).catch(() => {});
+    // Each step runs only while the sheet is as the step before left it: a step's own failure
+    // is named, and never surfaces as the next click timing out on a sheet in another state.
+    const swapped = (s, p) => s.h1 === 'Page ' + p && s.loaded === 1 && s.current.length === 1 && s.current[0] === p;
+    const steps = async () => {
+      seen.opened = await openSheet();
+      if (!seen.opened.modal || seen.opened.shown !== 2) return failed.push(`fixture: the sheet never opened with its two links (${JSON.stringify(seen.opened)})`);
+      await q.locator('#g-aside summary.ui-sidenav__summary').click(); seen.summary = await sheet();
+      if (!seen.summary.open || !seen.summary.modal) return failed.push('a group\'s summary closed the sheet');
+      if (seen.summary.shown !== 4) return failed.push(`witness: the summary's click did not open its group (${seen.summary.shown} links shown)`);
+      await q.locator('#g-aside .ui-dialog__title').click(); seen.body = await sheet();
+      if (!seen.body.open || !seen.body.modal) return failed.push('a click on the sheet\'s title closed it');
+      // A dropdown in the sheet keeps its own way: its item closes the dropdown, not the sheet.
+      seen.dropdown = await q.evaluate(() => { const m = document.createElement('div'); m.id = 'g-aside-menu'; m.className = 'ui-dropdown__menu'; m.popover = 'auto';
+        const b = document.createElement('button'); b.type = 'button'; b.id = 'g-aside-menu-item'; b.textContent = 'Action'; m.append(b);
+        document.querySelector('#g-aside .ui-dialog__body').append(m); m.showPopover(); return m.matches(':popover-open'); });
+      await q.locator('#g-aside-menu-item').click();
+      const dd = await q.evaluate(() => ({ menu: document.getElementById('g-aside-menu').matches(':popover-open'), open: document.getElementById('g-aside').open }));
+      await q.evaluate(() => document.getElementById('g-aside-menu').remove());
+      if (!seen.dropdown) return failed.push('fixture: the dropdown in the sheet did not open');
+      if (dd.menu) return failed.push('a dropdown\'s item in the sheet left its dropdown open');
+      if (!dd.open) return failed.push('a dropdown\'s item in the sheet closed the sheet');
+      await q.locator('#g-aside a[href="/aside/two"]').click(); await settled('/aside/two'); seen.link = await sheet();
+      if (!swapped(seen.link, '/aside/two')) return failed.push(`the link did not swap <main> in place (${JSON.stringify(seen.link)})`);
+      if (seen.link.open || seen.link.modal) return failed.push('the sheet is still open over the new page');
+      if (!seen.link.focusMain) return failed.push('the focus is not on <main> after the swap');
+      seen.reopened = await openSheet();
+      if (!seen.reopened.modal) return failed.push('fixture: the sheet did not open again');
+      // Chosen from the keyboard this time: Enter on a focused link is a click.
+      await q.locator('#g-aside a[href="/aside/two"]').focus(); await q.keyboard.press('Enter'); await settled('/aside/two'); seen.same = await sheet();
+      if (seen.same.open || seen.same.modal || !swapped(seen.same, '/aside/two')) return failed.push(`the same page's link, chosen by Enter, left the sheet open or swapped nothing (${JSON.stringify(seen.same)})`);
+    };
+    await steps();
+    if (errs.length) failed.push(`errors ${errs}`);
+    await q.close();
+    // A plain dialog keeps its links: a fragment link added to the gallery's Rename dialog.
+    const [d, derrs] = await asideAt('/', 1024);
+    seen.dialog = await d.evaluate(async () => { const g = document.getElementById('g-dialog'); g.showModal();
+      const a = document.createElement('a'); a.href = '#g-dialog'; a.id = 'g-dialog-link'; a.textContent = 'here'; g.append(a); return { before: g.open }; });
+    await d.locator('#g-dialog-link').click(); await d.waitForTimeout(100);
+    seen.dialog.after = await d.evaluate(() => document.getElementById('g-dialog').open);
+    if (!seen.dialog.before) failed.push('fixture: the plain dialog did not open');
+    else if (!seen.dialog.after) failed.push('a link in a plain dialog closed it');
+    if (derrs.length) failed.push(`dialog: errors ${derrs}`);
+    await d.close();
+    return { seen, failed };
+  }, s => s.failed.length === 0);
   await check('list group in a row: a column below its width, a row from it, at each of its widths', async () => {
     const failed = [], seen = {};
     const ids = ['g-lg-row', 'g-lg-row-sm', 'g-lg-row-md', 'g-lg-row-lg'];

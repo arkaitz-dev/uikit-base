@@ -5,8 +5,8 @@
 {:checked "2026-11-29"
  :files {"kit.css" "87521878fe0773ebe99362041faca2ce91705459844608db885bff4a223bfe72"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
-         "ui.js" "7ba20a7736f2468933aa98c73900cf123112a31d83ee9b12bcfc7a5b6a7d0060"
-         "gallery-check.mjs" "7b1aa42490ce5342ebf39a4a4e45193cbeeb83b21a58b43f86cd045d9e8da018"
+         "ui.js" "7bdccf1675f3360b5532f4b87e011ecc443b9637cd1ea1491519cfa33dd6d46c"
+         "gallery-check.mjs" "b7a4f038ccf811d79e2aee5b4969b10ac71a16128ba051ec5ebe25ecacf0efd5"
          "wb.css" "2f0442315f3883d861cc3debfcf9419dde84288572311ee3dd8ee58dbf77a622"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -44,6 +44,7 @@
      "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
      "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
      "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
+     "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -145,6 +146,7 @@
      "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
      "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
      "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
+     "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -248,6 +250,7 @@
      "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
      "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
      "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
+     "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -349,6 +352,7 @@
      "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
      "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
      "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
+     "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -450,6 +454,7 @@
      "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
      "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
      "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
+     "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
