@@ -913,6 +913,197 @@ for (const [mode, init] of Object.entries(modes)) {
   const listsAt = async (width, opts = {}) => { const q = await fresh(true, { reducedMotion: 'reduce', ...opts }); const errs = []; q.on('pageerror', e => errs.push(String(e)));
     await q.setViewportSize({ width, height: 900 }); await q.goto(new URL('/lists', url).href); await q.mouse.move(0, 0); return [q, errs]; };
   const probeColour = (q, t) => q.evaluate(t => { const d = document.createElement('div'); d.style.color = `var(--ui-${t})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, t);
+  // A2: a sidenav in web-base's aside, as its docstring writes the recipe: from 48em beside
+  // <main>, sticky below the sticky navbar, scrolling inside itself; narrower, a sheet a button
+  // in the aside, above <main> there, opens. /aside, /aside/two, /aside/three, /aside/four are
+  // its pages; /aside/bare holds the sidenav with no offcanvas, /aside/plain a navbar not sticky.
+  const asideAt = async (path, width, height = 700, dir = 'ltr', opts = {}) => {
+    const q = await fresh(true, { reducedMotion: 'reduce', ...opts }); const errs = []; q.on('pageerror', e => errs.push(String(e)));
+    await q.setViewportSize({ width, height }); await q.goto(new URL(path, url).href);
+    await q.evaluate(dir => { document.documentElement.dir = dir; window.__loaded = 1; }, dir);
+    return [q, errs];
+  };
+  const asideGeometry = q => q.evaluate(() => {
+    const R = e => { if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+    const nav = document.getElementById('g-sidenav'), dlg = document.getElementById('g-aside');
+    const box = document.querySelector('.wb-aside > .ui-sidenav, .wb-aside > .ui-offcanvas'), btn = document.getElementById('g-aside-open');
+    const links = [...nav.querySelectorAll('a.ui-sidenav__link')];
+    return { nav: R(nav), main: R(document.querySelector('main.wb-main')), sticky: R(box), header: R(document.querySelector('header.wb-header')), first: R(links[0]),
+      headShown: dlg ? getComputedStyle(dlg.querySelector('.ui-dialog__head')).display : null, modal: !!dlg?.matches(':modal'),
+      button: btn ? getComputedStyle(btn).display : null, buttonBox: R(btn),
+      current: links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.getAttribute('href')),
+      shownLinks: links.filter(a => a.checkVisibility()).length,
+      position: getComputedStyle(box).position, overflowY: getComputedStyle(box).overflowY, scrollY: window.scrollY, csp: window.__csp || [] };
+  });
+  await check('sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet\'s head and its button gone, its links clear of the edge a ring needs', async () => {
+    const out = {}, failed = [];
+    for (const [dir, width] of [['ltr', 1470], ['rtl', 1470], ['ltr', 768]]) {
+      const tag = `${dir}@${width}`;
+      const [q, errs] = await asideAt('/aside', width, 700, dir); const g = await asideGeometry(q); out[tag] = g;
+      if (!g.nav || !g.main) failed.push(`${tag}: fixture: no sidenav or main`);
+      else {
+        if (dir === 'ltr' ? !(g.nav.r <= g.main.l) : !(g.nav.l >= g.main.r)) failed.push(`${tag}: the sidenav is not beside main at its inline start (nav ${g.nav.l}..${g.nav.r}, main ${g.main.l}..${g.main.r})`);
+        if (!(g.nav.t < g.main.b && g.nav.b > g.main.t)) failed.push(`${tag}: the sidenav and main do not share a row`);
+        if (g.headShown !== 'none' || g.modal || g.button !== 'none') failed.push(`${tag}: drawn as a sheet, or its button shown (head ${g.headShown}, modal ${g.modal}, button ${g.button})`);
+        if (g.shownLinks !== 2) failed.push(`${tag}: ${g.shownLinks} links shown, wanted the two outside the closed group`);
+        // The ring is 2px wide and drawn 2px out (kit.css's focus rule): 4px on each side.
+        const inset = [dir === 'ltr' ? g.first.l - g.sticky.l : g.sticky.r - g.first.r, dir === 'ltr' ? g.sticky.r - g.first.r : g.first.l - g.sticky.l, g.first.t - g.sticky.t];
+        if (inset.some(v => v !== 4)) failed.push(`${tag}: the first link stands ${inset} px in from the scrolling menu's inline start, inline end and block start, wanted 4 each`);
+      }
+      if (errs.length || g.csp.length) failed.push(`${tag}: errors ${errs} csp ${g.csp}`);
+      await q.close();
+    }
+    const [q, errs] = await asideAt('/aside', 767); const g = await asideGeometry(q); out['ltr@767'] = { shownLinks: g.shownLinks, button: g.button };
+    if (g.shownLinks !== 0 || g.button === 'none') failed.push(`ltr@767: below 48em the menu shows ${g.shownLinks} links and its button is ${g.button}`);
+    if (errs.length) failed.push(`767: errors ${errs}`);
+    await q.close();
+    return { out, failed };
+  }, s => s.failed.length === 0);
+  await check('sidenav current link: the strong ink and weight, and the rail in the brand\'s colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open', async () => {
+    const failed = [], seen = {};
+    for (const dir of ['ltr', 'rtl']) {
+      const [q, errs] = await asideAt('/aside/two', 1470, 700, dir);
+      const brand = await probeColour(q, 'primary-border');
+      const m = await q.evaluate(() => { const cur = document.querySelector('#g-sidenav a[aria-current="page"]'), other = document.querySelector('#g-sidenav a[href="/aside"]');
+        const a = cur && getComputedStyle(cur, '::after');
+        return { cur: cur?.getAttribute('href'), weight: cur && getComputedStyle(cur).fontWeight, otherWeight: getComputedStyle(other).fontWeight,
+          rail: a && [a.content, a.borderInlineStartStyle, a.borderInlineStartWidth, a.borderInlineStartColor], otherRail: getComputedStyle(other, '::after').content }; });
+      seen[dir] = m;
+      if (m.cur !== '/aside/two') failed.push(`${dir}: fixture: the current link is ${m.cur}`);
+      else {
+        if (!(Number(m.weight) > Number(m.otherWeight))) failed.push(`${dir}: weight ${m.weight} not above ${m.otherWeight}`);
+        if (!m.rail || m.rail[0] !== '""' || m.rail[1] !== 'solid' || parseFloat(m.rail[2]) <= 0 || m.rail[3] !== brand) failed.push(`${dir}: rail ${JSON.stringify(m.rail)}, wanted a solid edge in ${brand}`);
+        if (m.otherRail !== 'none') failed.push(`${dir}: a link not current draws a rail (${m.otherRail})`);
+        const shot = async sel => pixels(await q.locator(sel).screenshot());
+        const [c, o] = [await shot('#g-sidenav a[aria-current="page"]'), await shot('#g-sidenav a[href="/aside"]')];
+        const rgb = brand.match(/\d+/g).join(','), x = img => dir === 'ltr' ? 0 : img.w - 1;
+        if (c.at(x(c), c.h >> 1) !== rgb) failed.push(`${dir}: the rail is not painted at the link's inline start: ${c.at(x(c), c.h >> 1)} vs ${rgb}`);
+        if (o.at(x(o), o.h >> 1) === rgb) failed.push(`${dir}: a link not current is painted in the rail's colour at its inline start`);
+      }
+      if (errs.length) failed.push(`${dir}: errors ${errs}`);
+      await q.close();
+    }
+    if (engine === 'chromium') {
+      const [q, errs] = await asideAt('/aside/two', 1470); await q.emulateMedia({ forcedColors: 'active' });
+      const f = await q.evaluate(() => { const a = getComputedStyle(document.querySelector('#g-sidenav a[aria-current="page"]'), '::after');
+        return { media: matchMedia('(forced-colors: active)').matches, rail: [a.content, a.display, a.borderInlineStartStyle, a.borderInlineStartWidth, a.borderInlineStartColor] }; });
+      seen.forced = f;
+      if (!f.media) failed.push('forced: media not emulated');
+      else {
+        if (f.rail[0] !== '""' || f.rail[1] === 'none' || f.rail[2] !== 'solid' || parseFloat(f.rail[3]) <= 0 || /rgba\(0, 0, 0, 0\)|transparent/.test(f.rail[4])) failed.push(`forced: the rail is lost (${f.rail})`);
+        // What the eye gets: the current link's first column differs from a link's not current.
+        const shot = async sel => pixels(await q.locator(sel).screenshot());
+        const [c, o] = [await shot('#g-sidenav a[aria-current="page"]'), await shot('#g-sidenav a[href="/aside"]')];
+        if (c.at(0, c.h >> 1) === o.at(0, o.h >> 1)) failed.push(`forced: no rail painted at the current link's start (${c.at(0, c.h >> 1)} as a link not current)`);
+      }
+      if (errs.length) failed.push(`forced: errors ${errs}`);
+      await q.close();
+    }
+    const [q, errs] = await asideAt('/aside/three', 1470);
+    const gr = await q.evaluate(() => { const cur = document.querySelector('#g-sidenav a[aria-current="page"]');
+      return { cur: cur?.getAttribute('href'), open: cur?.closest('details')?.open, visible: cur?.checkVisibility() }; });
+    seen.group = gr;
+    if (gr.cur !== '/aside/three' || gr.open !== true || gr.visible !== true) failed.push(`a group holding the current page: ${JSON.stringify(gr)}, wanted it open and the link shown`);
+    if (errs.length) failed.push(`group: errors ${errs}`);
+    await q.close();
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back', async () => {
+    const [q, errs] = await asideAt('/aside', 1470); const failed = [], seen = {};
+    await q.evaluate(() => { window.__nav = document.getElementById('g-sidenav'); window.__nav.__k = 1; });
+    const state = () => q.evaluate(() => ({ path: location.pathname, same: document.getElementById('g-sidenav') === window.__nav && window.__nav.__k === 1, loaded: window.__loaded,
+      current: [...document.querySelectorAll('#g-sidenav a[aria-current="page"]')].map(a => a.getAttribute('href')), h1: document.getElementById('g-aside-heading')?.textContent }));
+    const settled = p => q.waitForFunction(p => location.pathname === p && document.getElementById('g-aside-heading')?.textContent === 'Page ' + p
+      && document.querySelector('#g-sidenav a[aria-current="page"]')?.getAttribute('href') === p, p, { timeout: 5000 }).catch(() => {});
+    seen.before = await state();
+    await q.locator('#g-sidenav a[href="/aside/two"]').click(); await settled('/aside/two');
+    seen.swapped = await state();
+    await q.goBack(); await settled('/aside');
+    seen.back = await state();
+    // htmx 4 restores a page from its history whole (measured, and web-base's nav check holds
+    // the mark after Back, never the node), so Back is held to the mark alone. A wait that
+    // runs out falls through to the state below, which then names what did not happen.
+    const marked = (s, p) => s.path === p && s.loaded === 1 && s.current.length === 1 && s.current[0] === p && s.h1 === 'Page ' + p;
+    if (!(marked(seen.before, '/aside') && seen.before.same)) failed.push(`fixture: before ${JSON.stringify(seen.before)}`);
+    if (!(marked(seen.swapped, '/aside/two') && seen.swapped.same)) failed.push(`after the swap ${JSON.stringify(seen.swapped)}`);
+    if (!marked(seen.back, '/aside')) failed.push(`after Back ${JSON.stringify(seen.back)}`);
+    if (errs.length) failed.push(`errors ${errs}`);
+    await q.close(); return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('sidenav sticky: scrolled, the menu stands at a sticky navbar\'s bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window\'s top under a navbar that scrolls away, its first link uncovered', async () => {
+    const failed = [], seen = {};
+    for (const [path, width, top] of [['/aside', 1470, 'header'], ['/aside', 800, 'header'], ['/aside/bare', 1470, 'header'], ['/aside/plain', 1470, 'window']]) {
+      const tag = `${path}@${width}`;
+      const [q, errs] = await asideAt(path, width);
+      const before = await asideGeometry(q);
+      await q.evaluate(() => scrollTo(0, 600)); await q.waitForTimeout(100);
+      const after = await asideGeometry(q);
+      const hit = await q.evaluate(() => { const a = document.querySelector('#g-sidenav a'), r = a.getBoundingClientRect(); return a.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+      seen[tag] = { before: before.sticky, after: after.sticky, header: after.header };
+      const want = top === 'header' ? after.header.b : 0;
+      if (after.scrollY !== 600) failed.push(`${tag}: fixture: the page scrolled to ${after.scrollY}, not 600`);
+      else {
+        if (after.position !== 'sticky') failed.push(`${tag}: the menu is ${after.position}, not sticky`);
+        if (before.main.t - after.main.t !== 600) failed.push(`${tag}: witness: <main> moved ${before.main.t - after.main.t}px, not the page's 600`);
+        if (Math.abs(after.sticky.t - want) > 0.5) failed.push(`${tag}: the menu stands at ${after.sticky.t}, wanted ${want} (${top === 'header' ? 'the sticky navbar\'s bottom' : 'the window\'s top'})`);
+        if (!hit) failed.push(`${tag}: the first link is covered at its centre`);
+      }
+      if (errs.length) failed.push(`${tag}: errors ${errs}`);
+      await q.close();
+    }
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('sidenav taller than the window: it ends at the window\'s bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)', async () => {
+    const failed = [], seen = {};
+    for (const path of ['/aside', '/aside/bare', '/aside/plain']) {
+      const [q, errs] = await asideAt(path, 1470, 300);
+      // Measured once the page has scrolled the menu to where it sticks: under a navbar that
+      // scrolls away it starts below the navbar at the top of the page, a window tall.
+      const m = await q.evaluate(() => {
+        const ul = document.querySelector('#g-sidenav > ul'), box = document.querySelector('.wb-aside > .ui-sidenav, .wb-aside > .ui-offcanvas');
+        for (let i = 0; i < 30; i++) { const li = ul.firstElementChild.cloneNode(true); li.querySelector('a').removeAttribute('aria-current'); ul.append(li); }
+        scrollTo(0, 600);
+        const r = box.getBoundingClientRect();
+        return { sh: box.scrollHeight, ch: box.clientHeight, bottom: r.bottom, ih: innerHeight, y: window.scrollY, overflowY: getComputedStyle(box).overflowY, cx: r.left + r.width / 2, cy: r.top + Math.min(r.height, innerHeight - r.top) / 2 };
+      });
+      await q.mouse.move(m.cx, m.cy); await q.mouse.wheel(0, 120); await q.waitForTimeout(300);
+      const w = await q.evaluate(() => { const box = document.querySelector('.wb-aside > .ui-sidenav, .wb-aside > .ui-offcanvas'), ul = document.querySelector('#g-sidenav > ul');
+        const scrolled = box.scrollTop, y = window.scrollY; box.scrollTop = box.scrollHeight; const last = ul.lastElementChild.getBoundingClientRect();
+        return { scrolled, y, lastTop: last.top, lastBottom: last.bottom, endGap: box.getBoundingClientRect().bottom - last.bottom }; });
+      seen[path] = { ...m, ...w };
+      if (!(m.sh > m.ch)) failed.push(`${path}: fixture: the menu (${m.sh}) is no taller than its box (${m.ch})`);
+      else {
+        if (!(m.bottom <= m.ih)) failed.push(`${path}: the menu ends at ${m.bottom}, below the window's ${m.ih}`);
+        if (!(w.scrolled > 0)) failed.push(`${path}: the wheel did not scroll the menu (overflow-y ${m.overflowY})`);
+        if (w.y !== m.y) failed.push(`${path}: the wheel moved the page from ${m.y} to ${w.y}`);
+        if (!(w.lastBottom <= m.ih && w.lastTop >= 0)) failed.push(`${path}: the last link, scrolled to, is not in the window (${w.lastTop}..${w.lastBottom})`);
+        // scrollTop is a whole number and the content's height is not: scrolled to its end, the
+        // last link stands up to 1px further from the bottom than the 4 the ring takes.
+        if (!(w.endGap >= 4 && w.endGap < 5)) failed.push(`${path}: scrolled to its end, the last link stands ${w.endGap}px from the menu's bottom, wanted the ring's 4 (up to 1px more)`);
+      }
+      if (errs.length) failed.push(`${path}: errors ${errs}`);
+      await q.close();
+    }
+    return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('sidenav narrow: no menu in the page, the aside\'s button above <main> opens it as a sheet with its links', async () => {
+    const [q, errs] = await asideAt('/aside', 360); const failed = [];
+    const before = await asideGeometry(q);
+    if (before.shownLinks !== 0) failed.push(`the menu shows in the page below 48em (${before.shownLinks} links)`);
+    if (before.button === 'none' || !(before.buttonBox.w > 0) || !(before.buttonBox.b <= before.main.t)) failed.push(`the button that opens it is hidden or not above <main> (${JSON.stringify(before.buttonBox)})`);
+    else {
+      await q.locator('#g-aside-open').click(); await q.waitForFunction(() => document.getElementById('g-aside').matches(':modal'), null, { timeout: 2000 }).catch(() => {});
+      const after = await asideGeometry(q);
+      if (!after.modal) failed.push('the button did not open the sheet');
+      else {
+        if (after.headShown === 'none') failed.push('the sheet has no head');
+        if (after.shownLinks !== 2) failed.push(`${after.shownLinks} links shown in the sheet, wanted the two outside the closed group`);
+        if (!(after.first.l >= after.sticky.l && after.first.r <= after.sticky.r)) failed.push('the first link lies outside the sheet');
+      }
+    }
+    if (errs.length || before.csp.length) failed.push(`errors ${errs} csp ${before.csp}`);
+    await q.close(); return { before, failed };
+  }, s => s.failed.length === 0);
   await check('list group in a row: a column below its width, a row from it, at each of its widths', async () => {
     const failed = [], seen = {};
     const ids = ['g-lg-row', 'g-lg-row-sm', 'g-lg-row-md', 'g-lg-row-lg'];

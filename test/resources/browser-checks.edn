@@ -3,11 +3,11 @@
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
 {:checked "2026-11-29"
- :files {"kit.css" "e82f287b57a19736f5e940f68e1e607fd8bfabc58c5d3854e4437c3117aa81a6"
+ :files {"kit.css" "87521878fe0773ebe99362041faca2ce91705459844608db885bff4a223bfe72"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "7ba20a7736f2468933aa98c73900cf123112a31d83ee9b12bcfc7a5b6a7d0060"
-         "gallery-check.mjs" "fe9e097899264f062e877d207c8ffadb10d43d89c2e9376e73dd0da8598c196a"
-         "wb.css" "551519f3b5b3de5eb2cdf9487e111dfd3f1bdf7d3d22337ed82b2fd9ad090595"}
+         "gallery-check.mjs" "7b1aa42490ce5342ebf39a4a4e45193cbeeb83b21a58b43f86cd045d9e8da018"
+         "wb.css" "2f0442315f3883d861cc3debfcf9419dde84288572311ee3dd8ee58dbf77a622"}
  :runs [
   {:engine "webkit" :version "26.0"
    :modes {
@@ -38,6 +38,12 @@
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
      "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
+     "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
+     "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
+     "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
+     "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
+     "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
+     "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -133,6 +139,12 @@
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
      "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
+     "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
+     "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
+     "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
+     "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
+     "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
+     "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -230,6 +242,12 @@
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
      "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
+     "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
+     "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
+     "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
+     "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
+     "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
+     "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -325,6 +343,12 @@
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
      "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
+     "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
+     "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
+     "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
+     "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
+     "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
+     "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -420,6 +444,12 @@
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
      "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
+     "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
+     "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
+     "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
+     "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
+     "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
+     "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true

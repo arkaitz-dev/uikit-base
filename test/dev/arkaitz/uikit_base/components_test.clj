@@ -1921,6 +1921,59 @@
   (is (str/includes? (html (ui/navbar {:wb/tr (tr-for :es)} {:id "n" :label "M" :items [["/" "H"]]})) "<span class=\"ui-sr-only\">Menú</span>")
       "the toggle is named in the reader's language"))
 
+(deftest a-sidenav-is-one-named-nav-of-links-headers-and-groups
+  (is (= (str "<nav aria-label=\"Site &lt;&quot;x\" class=\"ui-sidenav mine\" data-wb-nav=\"data-wb-nav\" id=\"s\"><ul class=\"ui-sidenav__items\">"
+              "<li>" (nav-link "class=\"ui-sidenav__link\" " "/" "Ho&lt;me") "</li>"
+              "<li class=\"ui-sidenav__header\">Gu&lt;ides</li>"
+              "<li>" (nav-link "aria-current=\"page\" class=\"ui-sidenav__link x\" " "/two" "Two" " id=\"t\"") "</li>"
+              "<li><details class=\"ui-sidenav__group\"><summary class=\"ui-sidenav__summary\">Re&lt;f</summary><ul class=\"ui-sidenav__items\">"
+              "<li>" (nav-link "class=\"ui-sidenav__link\" " "/r/a" "A") "</li>"
+              "<li>" (nav-link "class=\"ui-sidenav__link\" " "/r/b" "B") "</li></ul></details></li></ul></nav>")
+         (html (ui/sidenav {} {:label "Site <\"x" :current "/two" :attrs {:class "mine" :id "s" :aria-label "no" :data-wb-nav false}
+                               :items [["/" "Ho<me"] [:header "Gu<ides"] ["/two" "Two" {"CLASS" "x" :id "t"}]
+                                       [:group "Re<f" [["/r/a" "A"] ["/r/b" "B"]]]]})))
+      "one nav handed to nav.js, named by its label whatever the attrs say; a link, a header, the current link with its attrs, a closed group"))
+
+(deftest a-sidenav-marks-its-current-link-and-opens-only-the-group-that-holds-it
+  (let [items [["/a" "A"] [:group "G1" [["/a/b" "AB"] ["/c" "C"]]] [:group "G2" [["/d" "D"] ["/e" "E"]]]]
+        h     (fn [current] (html (ui/sidenav {} {:label "S" :items items :current current})))
+        count-of (fn [re s] (count (re-seq re s)))]
+    (is (= 2 (count-of #"<details" (h nil))) "witness: two groups rendered")
+    (doseq [[current marked open] [["/a" "/a" nil] ["/e" "/e" "G2"] ["/a/b" "/a/b" "G1"] ["/nowhere" nil nil] [nil nil nil]]]
+      (let [html (h current)]
+        (is (= [(if marked 1 0) (if open 1 0)] [(count-of #"aria-current" html) (count-of #"<details[^>]* open" html)]) (pr-str current))
+        (when marked
+          (is (str/includes? html (str "aria-current=\"page\" class=\"ui-sidenav__link\" href=\"" marked "\"")) (str "the link of " marked " is the one marked")))
+        (when open
+          (is (str/includes? html (str "<details class=\"ui-sidenav__group\" open=\"open\"><summary class=\"ui-sidenav__summary\">" open "</summary>"))
+              (str "the group " open " is the one open")))))))
+
+(deftest a-sidenav-refuses-what-would-leave-it-unnamed-empty-or-ambiguous
+  (let [ok {:label "S" :items [["/a" "A"] [:header "H"] [:group "G" [["/b" "B"]]]]}]
+    (is (some? (ui/sidenav {} ok)) "witness: the base options are taken")
+    (doseq [l [nil "" " " :k [:b]]]
+      (is (= ["uikit-base: a sidenav is named by its label" {:label l}] (refusal #(ui/sidenav {} (assoc ok :label l)))) (pr-str l)))
+    (doseq [items [[] nil]]
+      (is (= ["uikit-base: a sidenav's items are one or more" {}] (refusal #(ui/sidenav {} (assoc ok :items items)))) (pr-str items)))
+    (doseq [l [nil "" " "]]
+      (is (= ["uikit-base: every item of a sidenav has a label" {}] (refusal #(ui/sidenav {} (assoc ok :items [["/a" l]])))) (str "a link " (pr-str l)))
+      (is (= ["uikit-base: every item of a sidenav has a label" {}] (refusal #(ui/sidenav {} (assoc ok :items [[:group "G" [["/b" l]]]])))) (str "a link in a group " (pr-str l))))
+    (is (= ["uikit-base: a sidenav link's attributes are a map" {:attributes "x"}] (refusal #(ui/sidenav {} (assoc ok :items [["/a" "A" "x"]])))))
+    (is (= ["uikit-base: a sidenav link's attributes are a map" {:attributes "x"}] (refusal #(ui/sidenav {} (assoc ok :items [[:group "G" [["/b" "B" "x"]]]])))) "a link in a group too")
+    (doseq [items [[["/a" "A"] ["/a" "B"]] [["/a" "A"] [:group "G" [["/a" "B"]]]] [[:group "G" [["/a" "A"]]] [:group "H" [["/a" "B"]]]]]]
+      (is (= ["uikit-base: a sidenav's links are each its own path" {}] (refusal #(ui/sidenav {} (assoc ok :items items)))) (str "duplicate across levels " (pr-str items))))
+    (doseq [t [nil "" " "]]
+      (is (= ["uikit-base: a sidenav's header has text" {:item [:header t]}] (refusal #(ui/sidenav {} (assoc ok :items [[:header t]])))) (pr-str t)))
+    (doseq [l [nil "" " "]]
+      (is (= ["uikit-base: a sidenav's group has a label" {:item [:group l [["/b" "B"]]]}] (refusal #(ui/sidenav {} (assoc ok :items [[:group l [["/b" "B"]]]])))) (pr-str l)))
+    (doseq [ls [[] nil "x"]]
+      (is (= ["uikit-base: a sidenav's group holds one or more links" {:item [:group "G" ls]}] (refusal #(ui/sidenav {} (assoc ok :items [[:group "G" ls]])))) (pr-str ls)))
+    (doseq [inner [[:header "H"] [:group "I" [["/c" "C"]]]]]
+      (is (= ["uikit-base: a sidenav's group holds links only, one level deep" {:item inner}] (refusal #(ui/sidenav {} (assoc ok :items [[:group "G" [["/b" "B"] inner]]])))) (pr-str inner)))
+    (is (= [nil false] (let [r (refusal #(html (ui/sidenav {} (assoc ok :current "/nowhere"))))]
+                         [r (str/includes? (html (ui/sidenav {} (assoc ok :current "/nowhere"))) "aria-current")]))
+        "a current that is no link's path, a page the menu does not list, is taken and marks none")))
+
 (deftest a-navbar-refuses-what-would-leave-it-unnamed-ambiguous-or-unplaced
   (let [ok {:id "n" :label "Main" :items [["/a" "A"]]}]
     (is (some? (ui/navbar {} ok)) "witness: the base options are taken")

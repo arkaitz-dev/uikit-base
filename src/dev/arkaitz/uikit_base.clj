@@ -738,6 +738,58 @@
                      :aria-label label} attrs [:aria-label])
    (into [:ul] (for [[p l] items] [:li (wb/link p (when (= p current) {:aria-current "page"}) l)]))])
 
+(defn- sidenav-kind [[head]] (case head :header :header :group :group :link))
+
+(defn sidenav
+  "`(sidenav request opts)` → a column of links between the pages of a site, for web-base's
+  shell `:aside`: a nav named by `:label`, required, marked `data-wb-nav` so web-base's
+  `nav.js` moves `aria-current=page` after every swap. `:items` are `[path content attrs?]`, a
+  `wb/link` each, its `attrs`, a map, on the link with its `:class` joined to the kit's;
+  `[:header text]`, a label over the links after it; and `[:group label links]`, links behind
+  a `<details>` whose summary is `label`, one level deep, drawn open when it holds the link
+  whose path is `:current`. The link whose path is `:current` is marked as the page, drawn as
+  the navbar draws its current item, with the rail at its inline start; a `:current` that is
+  no link's path marks none, so `(:uri request)` serves every page. A group is opened by the
+  server only: a swap that moves the mark into a closed group leaves it closed.
+  From 48em, the width web-base's aside stands beside `<main>` from, the menu stays in view
+  as the page scrolls, below a sticky navbar, and scrolls inside itself when taller than the
+  window.
+  Narrow screens are an `offcanvas`'s: `:aside (list (dialog-button {:dialog \"side\" :class
+  \"ui-d-md-none\"} …) (offcanvas request {:id \"side\" :title … :responsive :md} (sidenav
+  request …)))` — the button in the aside, which stands above `<main>` below 48em and is kept
+  by a swap, never in a navbar's `:end`, which a narrow navbar folds into its own panel. `:md`
+  is the aside's own width; `:lg` would leave its column empty between the two.
+  `:attrs` go on the nav. No items, a link with no label, two links with one path, attributes
+  that are not a map, a header with no text, or a group with no label, no links, or anything
+  but links in it, is refused."
+  [request {:keys [label items current attrs]}]
+  (named! "a sidenav" label)
+  (when (empty? items) (throw (ex-info "uikit-base: a sidenav's items are one or more" {})))
+  (doseq [it items :when (= :header (sidenav-kind it))]
+    (when (nothing? (second it)) (throw (ex-info "uikit-base: a sidenav's header has text" {:item it}))))
+  (doseq [[_ l ls :as it] items :when (= :group (sidenav-kind it))]
+    (when (nothing? l) (throw (ex-info "uikit-base: a sidenav's group has a label" {:item it})))
+    (when (or (not (sequential? ls)) (empty? ls)) (throw (ex-info "uikit-base: a sidenav's group holds one or more links" {:item it})))
+    (when-let [bad (first (remove #(= :link (sidenav-kind %)) ls))]
+      (throw (ex-info "uikit-base: a sidenav's group holds links only, one level deep" {:item bad}))))
+  (let [links (mapcat (fn [it] (case (sidenav-kind it) :link [it] :group (nth it 2) nil)) items)]
+    (named-items! "sidenav" links)
+    (when-let [bad (first (keep (fn [[_ _ a]] (when (and (some? a) (not (map? a))) [a])) links))]
+      (throw (ex-info "uikit-base: a sidenav link's attributes are a map" {:attributes (first bad)})))
+    (when-not (= (count links) (count (distinct (map first links))))
+      (throw (ex-info "uikit-base: a sidenav's links are each its own path" {}))))
+  (let [link (fn [[p c a]]
+               [:li (wb/link p (cond-> (with-attrs {:class "ui-sidenav__link"} a []) (= p current) (assoc :aria-current "page")) c)])]
+    [:nav (with-attrs {:class "ui-sidenav" :aria-label label :data-wb-nav true} attrs [:aria-label :data-wb-nav])
+     (into [:ul.ui-sidenav__items]
+           (for [[_ x ls :as it] items]
+             (case (sidenav-kind it)
+               :header [:li.ui-sidenav__header x]
+               :group  [:li [:details (cond-> {:class "ui-sidenav__group"} (some #(= current (first %)) ls) (assoc :open true))
+                             [:summary.ui-sidenav__summary x]
+                             (into [:ul.ui-sidenav__items] (map link ls))]]
+               :link   (link it))))]))
+
 (declare id!)
 
 (def ^:private expands #{:sm :md :lg})

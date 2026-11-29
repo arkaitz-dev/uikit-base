@@ -55,8 +55,8 @@
 (deftest the-bridge-maps-web-bases-colours-unlayered
   (let [wb      (slurp (io/resource "dev/arkaitz/web_base/public/wb.css"))
         wb-vars (set (map second (re-seq #"(--wb-[a-z-]+)\s*:" wb)))
-        colour  (disj wb-vars "--wb-font" "--wb-measure" "--wb-gap")]
-    (is (= 9 (count wb-vars)) (str "witness: wb.css declares nine properties: " wb-vars))
+        colour  (disj wb-vars "--wb-font" "--wb-measure" "--wb-gap" "--wb-aside")]
+    (is (= 10 (count wb-vars)) (str "witness: wb.css declares ten properties, its aside's width the tenth since 0.27.0: " wb-vars))
     (is (= colour (set (keys bridge))) "every colour property of wb.css is bridged, and nothing else")
     (is (= {"--wb-bg" "var(--ui-background)" "--wb-text" "var(--ui-on-background)" "--wb-muted" "var(--ui-text-muted)"
             "--wb-border" "var(--ui-border)" "--wb-accent" "var(--ui-link)" "--wb-danger" "var(--ui-danger-ink)"}

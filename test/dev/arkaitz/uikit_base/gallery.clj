@@ -232,6 +232,32 @@
                       :sticky? true
                       :end (ui/button {:type "button" :variant :outline-primary :size :sm} "Sign out")}))
 
+(def ^:private aside-pages
+  "The pages of `/aside`'s sidenav: one at the top, one under a header, two in a group."
+  [["/aside" "Overview"] [:header "Guides"] ["/aside/two" "Second guide"]
+   [:group "Reference" [["/aside/three" "Third page"] ["/aside/four" "Fourth page"]]]])
+
+(defn aside-page
+  "A page with web-base's `:aside` holding a sidenav in a responsive offcanvas, as the
+  sidenav's docstring writes the recipe: from :md beside <main>, below it a sheet that a
+  button in the aside, above <main> there, opens. Tall, so the menu's stickiness shows; a link in <main> reaches a page
+  of the group. `/aside/bare` puts the sidenav in the aside with no offcanvas; `/aside/plain`
+  draws the navbar not sticky, so the menu sticks to the window's top."
+  [request]
+  (let [uri (:uri request) bare? (= uri "/aside/bare") plain? (= uri "/aside/plain")
+        nav (ui/sidenav request {:label "Site" :current uri :items aside-pages :attrs {:id "g-sidenav"}})]
+  (response/ok
+    (shell/page {:request request :title "uikit-base aside"
+                 :header (ui/navbar request {:id "g-nav" :brand ["/" "uikit-base"] :label "Gallery pages" :current (:uri request)
+                                             :items [["/" "Gallery"] ["/aside" "Aside"]] :sticky? (not plain?)})
+                 :aside (if bare?
+                          nav
+                          (list (ui/dialog-button {:dialog "g-aside" :class "ui-d-md-none" :id "g-aside-open"} "Site menu")
+                                (ui/offcanvas request {:id "g-aside" :title "Site menu" :responsive :md} nav)))
+                 :content (into [:div.ui-stack [:h1 {:id "g-aside-heading"} (str "Page " (:uri request))]
+                                 (wb/link "/aside/three" {:id "g-aside-main-link"} "The third page, from main")]
+                                (for [i (range 60)] [:p (str "Paragraph " i " of a page tall enough to scroll.")]))}))))
+
 (defn page [request]
   (response/ok
     (shell/page {:request request :title "uikit-base gallery" :header (header request :md nil)
@@ -372,6 +398,12 @@
                          ["/lists" {:get lists-page}]
                          ["/cards" {:get cards-page}]
                          ["/nav" {:get nav-page}]
+                         ["/aside" {:get aside-page}]
+                         ["/aside/two" {:get aside-page}]
+                         ["/aside/three" {:get aside-page}]
+                         ["/aside/four" {:get aside-page}]
+                         ["/aside/bare" {:get aside-page}]
+                         ["/aside/plain" {:get aside-page}]
                          ["/width-crumbs.css" {:get (fn [_] (width-sheet "crumbs"))}]
                          ["/aligned" {:get (width-page :aligned)}]
                          ["/aligned/tall" {:get (width-page :aligned "tall")}]

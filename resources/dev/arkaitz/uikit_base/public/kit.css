@@ -27,7 +27,7 @@
     .ui-collapse__summary:focus-visible, .ui-accordion__summary:focus-visible, .ui-scroller:focus-visible, .ui-dialog__body:focus-visible,
     .ui-dropdown__item:focus-visible, .ui-carousel__viewport:focus-visible, .ui-carousel__indicator:focus-visible,
     .ui-scrollspy a:focus-visible, .ui-navbar__brand:focus-visible, .ui-navbar__link:focus-visible,
-    .ui-navbar__items a:focus-visible {
+    .ui-navbar__items a:focus-visible, .ui-sidenav__link:focus-visible, .ui-sidenav__summary:focus-visible {
       outline: var(--ui-focus-outline-width) solid var(--ui-focus-ring);
       outline-offset: var(--ui-focus-outline-width);
       box-shadow: 0 0 0 var(--ui-focus-outline-width) var(--ui-focus-ring-halo);
@@ -990,6 +990,47 @@
     }
     .ui-navbar .ui-navbar__items > li > a[aria-current="page"]::after, .ui-navbar .ui-navbar__items > li > a[aria-current="true"]::after, .ui-navbar .ui-navbar__items > li > a[aria-current="location"]::after { opacity: 1; }
     .ui-navbar__items .ui-dropdown { display: block; }
+    /* A sidenav: a column of the site's pages in web-base's aside. Its links are drawn as the
+     * navbar's are in its panel: the quiet ink, the hover ground under a pointer or a focus, and
+     * the current one in the strongest ink and weight with the rail at its inline start, an
+     * edge, which forced colours keep. A group's summary is drawn as a link; its links stand
+     * one step in. */
+    .ui-sidenav__items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ui-spacing-xxs); }
+    .ui-sidenav__items .ui-sidenav__items { padding-inline-start: var(--ui-spacing-md); margin-block-start: var(--ui-spacing-xxs); }
+    .ui-sidenav .ui-sidenav__link, .ui-sidenav .ui-sidenav__summary {
+      position: relative; display: block; padding: var(--ui-spacing-xs) var(--ui-spacing-sm);
+      font-weight: var(--ui-font-weight-medium); color: var(--ui-text-muted); text-decoration: none; border-radius: var(--ui-radius-md);
+    }
+    .ui-sidenav .ui-sidenav__summary { cursor: pointer; }
+    .ui-sidenav .ui-sidenav__link:hover, .ui-sidenav .ui-sidenav__link:focus-visible, .ui-sidenav .ui-sidenav__summary:hover, .ui-sidenav .ui-sidenav__summary:focus-visible {
+      color: var(--ui-on-surface); background: var(--ui-surface-hover);
+    }
+    .ui-sidenav .ui-sidenav__link[aria-current="page"], .ui-sidenav .ui-sidenav__link[aria-current="true"], .ui-sidenav .ui-sidenav__link[aria-current="location"] {
+      color: var(--ui-on-surface); background: var(--ui-surface-hover); font-weight: var(--ui-font-weight-semibold);
+    }
+    .ui-sidenav .ui-sidenav__link[aria-current="page"]::after, .ui-sidenav .ui-sidenav__link[aria-current="true"]::after, .ui-sidenav .ui-sidenav__link[aria-current="location"]::after {
+      content: ""; position: absolute; inset-block: 20%; inset-inline-start: 0;
+      border-inline-start: var(--ui-border-width-thick) solid var(--ui-primary-border);
+    }
+    .ui-sidenav__header {
+      padding: var(--ui-spacing-sm) var(--ui-spacing-sm) 0; font-size: var(--ui-font-size-sm);
+      font-weight: var(--ui-font-weight-semibold); color: var(--ui-text-muted);
+    }
+    /* Beside <main>, from the 48em web-base's aside stands there from, the menu stays in view as
+     * the page scrolls and scrolls inside itself past the window's height; under a sticky
+     * navbar, below it. wb.css sets none of these on the aside's children. Scrolling, it clips
+     * what overflows it: twice the ring's width inside its edge, the ring and the offset the kit
+     * draws it at, keep a link's ring whole. */
+    @media (min-width: 48em) {
+      .wb-aside > :is(.ui-sidenav, .ui-offcanvas:not([open])) {
+        position: sticky; inset-block-start: 0; max-block-size: 100dvh; overflow-y: auto;
+        padding: calc(2 * var(--ui-focus-outline-width));
+      }
+      :root:has(.ui-navbar--sticky) .wb-aside > :is(.ui-sidenav, .ui-offcanvas:not([open])) {
+        inset-block-start: calc(var(--ui-font-size-xl) * var(--ui-line-height-tight) + 2 * var(--ui-spacing-xs) + 1px);
+        max-block-size: calc(100dvh - (var(--ui-font-size-xl) * var(--ui-line-height-tight) + 2 * var(--ui-spacing-xs) + 1px));
+      }
+    }
     /* A section of a dropdown's menu marked current: weighted and underlined. */
     .ui-dropdown__item[aria-current="page"], .ui-dropdown__item[aria-current="true"], .ui-dropdown__item[aria-current="location"] {
       font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em;
