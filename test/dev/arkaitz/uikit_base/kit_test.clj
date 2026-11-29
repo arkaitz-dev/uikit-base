@@ -603,7 +603,7 @@
 (def ^:private inkless-grounds
   "Every rule that paints a ground under no ink of its own: the canvas utilities, a host's
   own content on a canvas, and the widgets that hold no text — a check's box, a meter's and
-  a progress bar's parts, a placeholder, a rule, a spinner, the header behind a sticky bar,
+  a progress bar's parts and its sweep with no value, a placeholder, a rule, a spinner, the header behind a sticky bar,
   and a dialog's backdrop.
   Named one by one, so a box that would hold a host's text on a fill is decided."
   #{".ui-bg-body" ".ui-bg-body-secondary" ".ui-bg-body-tertiary" ".ui-bg-surface" ".ui-bg-surface-alt"
@@ -617,7 +617,8 @@
     ".ui-progress--animated" ".ui-progress--striped" ".ui-progress--striped::-moz-progress-bar"
     ".ui-progress--striped::-webkit-progress-bar" ".ui-progress--striped::-webkit-progress-value"
     ".ui-progress--striped:indeterminate" ".ui-progress--striped:indeterminate::-webkit-progress-bar"
-    ".ui-spinner--grow" ".ui-vr" ".wb-header:has(> .ui-navbar--sticky)" ".ui-dialog::backdrop"})
+    ".ui-spinner--grow" ".ui-vr" ".wb-header:has(> .ui-navbar--sticky)" ".ui-dialog::backdrop"
+    ".ui-progress:not(.ui-progress--striped, .ui-progress--animated):indeterminate"})
 
 (def ^:private link-painters
   "Every rule whose own text the cascade colours as the link, and the ground the same
@@ -756,11 +757,14 @@
   "The declarations that let the palette's ground beneath show instead of painting one: a
   plaintext field, a value read as text, with neither edge nor ground of its own, and the
   clear halves of the squares a select's arrow is cut from, and a carousel's indicator, a
-  button whose bar is drawn on the carousel's own ground. Named by selector and property,
+  button whose bar is drawn on the carousel's own ground, and the track parts of a progress
+  with no value, cleared so the element's own sweeping ground is the one seen. Named by selector and property,
   so a transparent ink — text nobody sees — or a new one is decided."
   #{[".ui-input--plaintext[readonly]" "border-color"] [".ui-input--plaintext[readonly]" "background"]
     ["select.ui-input:not([multiple]):not([size])" "background-image"]
-    [".ui-carousel__indicator" "background"]})
+    [".ui-carousel__indicator" "background"]
+    [".ui-progress:not(.ui-progress--striped, .ui-progress--animated):indeterminate::-webkit-progress-bar" "background"]
+    [".ui-progress:not(.ui-progress--striped, .ui-progress--animated):indeterminate::-moz-progress-bar" "background"]})
 
 (defn- gradients
   "The gradients a `background-image` paints, each as its arguments; any other layer, an image
@@ -786,9 +790,9 @@
         stops    (for [g painted arg g :when (not (re-matches angle arg))] arg)
         ;; A gradient's angle is no colour: dropped there, and only there.
         read     (fn [k v] (if (= "background-image" k) (mapcat tokens (remove #(re-matches angle %) (apply concat (gradients v)))) (tokens v)))]
-    (is (= [6 20] [(count painted) (count stops)])
-        (str "witness: the gradients read — the select's arrow, two halves of a square of two stops each, and the striped progress's four of four stops: " [(count painted) (count stops)]))
-    (is (= 489 (count bearing)) (str "witness: the colour-bearing declarations, the kit's 355 (0.5.0's 119; the striped progress with no value 2; K9's 42 outline, 4 link, 6 pressed (one hovered) and 5 close; K10's 13: touched edges, switch, range, floating label, group text; K11's 19: progress 6, meter 10, spinner 2, placeholder 1; K12's 21: table 5, pager 2, pills 5, list group 9; K13's 12: card nav 4, figure 1, collapse 1, accordion 6; K16's 7: dialog 4, backdrop 1, head and foot lines 2; K17's 10: menu and popover 4, the menu's link 3, the tooltip 3; K18's 9: the toast 5, its kinds 4; K19's 3: the scrollspy link's ink and edge, the current edge; N1's 21: the bar 3, the sticky header's ground 1, the brand 1, the bars' two edges 2, the panel 5, the link 1 and hovered 2, and at each of the three breakpoints the panel's border and shadow taken away 6; then 4 for a dropdown's toggle drawn as a link, its ground and no edge, hovered ink and ground; then the rail design's net 14: 7 in place of the old link rules' 7, then at each breakpoint the inline hover ground, the rail's start edge taken away and its bottom edge, and the current rail's colour, 12, and the caret's two edges in the button's ink, 2; then the inline items' ring drawn inside them, its inset halo at each breakpoint, 3; then the hover ground's net -5: the current item's ground, 1, and the toggle's rail, the neutral hover rail and the inline hover ground taken back gone, the current rail's colour folded into the inline rail, 13 rules out and 7 in; N2's vertical tabs, 6: the column's line and the bottom one taken back, the current one's rail and its shadow taken back, its focus halo, and the pills' line taken back; N2's responsive offcanvas at three breakpoints, its ink, ground, edge and shadow each, 12; N2's dropdown: the header's ink, the divider's line, the disabled item's ink and ground, 4; N3's plaintext field, its clear edge, its ink and its clear ground, 3; then background images read too, 5: the striped progress's four, which were there, and N3's select arrow, one; N3's checks drawn by the kit, net 4: the native check's accent and the switch's six rules of its own gone, then the box's ground and edge and the checked one's, which the switch shares, the marks' edge, the knob's edge and its checked one, and refused the danger edge, the checked ground, the marks' edge, the knob's too, and the label's ink; N3's file button, 10: its ink, ground, edge and separator, hovered ink and ground, disabled ink and ground, and each engine's swatch's edge taken away; N5a's 2: the growing dot's ground, and the ring's edge it takes away) and the utilities' 72, a count measured once: ; then C13's badge edges, 5: the neutral badge in the strong border and the four status families in their own; then N5b's filled toasts, 28: each kind's ink, fill and edge, its close's ink and ground, and hovered its ink and ground; then N5c's 5: the primary badge's ink, fill and edge, and the disabled close's ink and ground; then N5d's 13: the row button's ink, ground and cleared edge, the disabled linked item's ink and ground, and a row of items' two edges at each of four widths; then N5e's 6: the subtitle's ink, the band's ink and ground, the band's ink on its subtitle and links, and a flush list's two lines in a card; then N5f's 1: a pager's gap's ink; then N5g's 4: a carousel indicator's cleared edge and ground, its bar and the shown one's" (count bearing)))
+    (is (= [8 26] [(count painted) (count stops)])
+        (str "witness: the gradients read — the select's arrow, two halves of a square of two stops each, the striped progress's four of four stops, and N5h's bar with no value, its segment of two stops and its still stripes of four: " [(count painted) (count stops)]))
+    (is (= 495 (count bearing)) (str "witness: the colour-bearing declarations, the kit's 355 (0.5.0's 119; the striped progress with no value 2; K9's 42 outline, 4 link, 6 pressed (one hovered) and 5 close; K10's 13: touched edges, switch, range, floating label, group text; K11's 19: progress 6, meter 10, spinner 2, placeholder 1; K12's 21: table 5, pager 2, pills 5, list group 9; K13's 12: card nav 4, figure 1, collapse 1, accordion 6; K16's 7: dialog 4, backdrop 1, head and foot lines 2; K17's 10: menu and popover 4, the menu's link 3, the tooltip 3; K18's 9: the toast 5, its kinds 4; K19's 3: the scrollspy link's ink and edge, the current edge; N1's 21: the bar 3, the sticky header's ground 1, the brand 1, the bars' two edges 2, the panel 5, the link 1 and hovered 2, and at each of the three breakpoints the panel's border and shadow taken away 6; then 4 for a dropdown's toggle drawn as a link, its ground and no edge, hovered ink and ground; then the rail design's net 14: 7 in place of the old link rules' 7, then at each breakpoint the inline hover ground, the rail's start edge taken away and its bottom edge, and the current rail's colour, 12, and the caret's two edges in the button's ink, 2; then the inline items' ring drawn inside them, its inset halo at each breakpoint, 3; then the hover ground's net -5: the current item's ground, 1, and the toggle's rail, the neutral hover rail and the inline hover ground taken back gone, the current rail's colour folded into the inline rail, 13 rules out and 7 in; N2's vertical tabs, 6: the column's line and the bottom one taken back, the current one's rail and its shadow taken back, its focus halo, and the pills' line taken back; N2's responsive offcanvas at three breakpoints, its ink, ground, edge and shadow each, 12; N2's dropdown: the header's ink, the divider's line, the disabled item's ink and ground, 4; N3's plaintext field, its clear edge, its ink and its clear ground, 3; then background images read too, 5: the striped progress's four, which were there, and N3's select arrow, one; N3's checks drawn by the kit, net 4: the native check's accent and the switch's six rules of its own gone, then the box's ground and edge and the checked one's, which the switch shares, the marks' edge, the knob's edge and its checked one, and refused the danger edge, the checked ground, the marks' edge, the knob's too, and the label's ink; N3's file button, 10: its ink, ground, edge and separator, hovered ink and ground, disabled ink and ground, and each engine's swatch's edge taken away; N5a's 2: the growing dot's ground, and the ring's edge it takes away) and the utilities' 72, a count measured once: ; then C13's badge edges, 5: the neutral badge in the strong border and the four status families in their own; then N5b's filled toasts, 28: each kind's ink, fill and edge, its close's ink and ground, and hovered its ink and ground; then N5c's 5: the primary badge's ink, fill and edge, and the disabled close's ink and ground; then N5d's 13: the row button's ink, ground and cleared edge, the disabled linked item's ink and ground, and a row of items' two edges at each of four widths; then N5e's 6: the subtitle's ink, the band's ink and ground, the band's ink on its subtitle and links, and a flush list's two lines in a card; then N5f's 1: a pager's gap's ink; then N5g's 4: a carousel indicator's cleared edge and ground, its bar and the shown one's; then N5h's 6: the bar with no value's cleared edge, ground and segment, its two cleared track parts, and its still stripes" (count bearing)))
     (is (= see-through (set (for [[sels k v] decls :when (re-find #"\btransparent\b" v) s sels] [s k])))
         "transparent is declared where it is named and nowhere else")
     (is (= [] (for [[sels k v] bearing t (read k v) :when (not (token-ok t)) :when (not (clear? sels k t))] [sels k t]))
@@ -1208,7 +1212,7 @@
   (let [moving (distinct (for [[sels decls _ _ conds] (leaf-rules)
                                :when (not-any? #(str/includes? % "prefers-reduced-motion") conds)
                                s sels [k v] decls :when (motion-props k) :when (not= "none" v)] [s k]))]
-    (is (= 22 (count moving)) (str "witness: what moves — the button, a file's button, the fades of the dialog, the menu, the popover, the tooltip and the toast, the switch's knob, the floating label, the icon link's arrow, the progress stripes twice and twice more with no value, the spinner and the placeholder; then a navbar link's and a dropdown toggle's ink, a link's rail (the toggle draws none since the hover ground), and the dropdown's caret; then N5a's growing dot; then N5g's fading slide; a count measured once: " (vec moving)))
+    (is (= 23 (count moving)) (str "witness: what moves — the button, a file's button, the fades of the dialog, the menu, the popover, the tooltip and the toast, the switch's knob, the floating label, the icon link's arrow, the progress stripes twice and twice more with no value, the spinner and the placeholder; then a navbar link's and a dropdown toggle's ink, a link's rail (the toggle draws none since the hover ground), and the dropdown's caret; then N5a's growing dot; then N5g's fading slide; then N5h's sweeping bar with no value; a count measured once: " (vec moving)))
     (doseq [env environments :when (= :reduce (:motion env)) :let [rules (in-env (leaf-rules) env)] [s k] moving]
       (is (= "none" (cascaded rules s [k])) (str s " still has " k " where reduced motion was asked for, " (:width env) " " (:scheme env))))))
 
@@ -1216,7 +1220,7 @@
   (let [frames (into (:keyframes kit-parsed) (:keyframes utilities-parsed))
         named  (distinct (for [[_ decls] (leaf-rules) [k v] decls :when (#{"animation" "animation-name"} k) :when (not= "none" v)]
                            (first (str/split v #"\s+"))))]
-    (is (= #{"ui-stripes" "ui-spin" "ui-glow" "ui-grow"} frames) "witness: the kit's keyframes")
+    (is (= #{"ui-stripes" "ui-spin" "ui-glow" "ui-grow" "ui-sweep"} frames) "witness: the kit's keyframes")
     (is (= [] (remove frames named)) "an animation naming nothing defined runs nothing, and says nothing")))
 
 (deftest every-indicator-reads-against-its-track
@@ -1233,6 +1237,27 @@
                                 :let [r (o/contrast (get-in tokens [t i]) (get-in tokens [m i]))] :when (< r 3.0)]
                             [who scheme (format "%.2f" r)])))
             "at 3:1 on every palette of the corpus")))))
+
+(deftest the-sweeping-bar-reads-against-its-track
+  ;; N5h: a progress with no value draws its segment as a gradient on its own ground, a pair
+  ;; `indicators`' pseudo-element entries cannot name. Where motion is allowed, the segment's
+  ;; colour, read from the gradient the cascade gives the bar, reads against that ground at
+  ;; 3:1, an audited pair, on every palette of the corpus.
+  (let [sel ".ui-progress:not(.ui-progress--striped, .ui-progress--animated):indeterminate"]
+    (doseq [env environments :when (= :no-preference (:motion env))
+            :let [rules  (in-env (leaf-rules) env)
+                  ground (palette-var (cascaded rules sel ["background-color"]))
+                  stops  (distinct (map palette-var (first (gradients (or (cascaded rules sel ["background-image"]) "none")))))
+                  seg    (first stops)]]
+      (testing (str (:width env) " " (:scheme env))
+        (is (and ground seg (= 1 (count stops))) (str "witness: one ground and one segment colour, palette tokens " [ground stops]))
+        ;; DELIBERATE: the witness above already reds a missing token; this only spares a throw.
+        (when (and ground seg)
+          (is (#{:ui :aa :aaa} (port-audited [ground seg])) (str [ground seg] " is an audited pair"))
+          (is (= [] (take 3 (for [[who tokens] @corpus-themes [scheme i] [[:light 0] [:dark 1]]
+                                  :let [r (o/contrast (get-in tokens [ground i]) (get-in tokens [seg i]))] :when (< r 3.0)]
+                              [who scheme (format "%.2f" r)])))
+              "at 3:1 on every palette of the corpus"))))))
 
 (deftest screen-reader-text-is-hidden-from-the-eye-and-not-from-the-reader
   (let [d (some (fn [[sels decls]] (when (= [".ui-sr-only"] sels) decls)) (leaf-rules))]

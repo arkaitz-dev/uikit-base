@@ -933,7 +933,9 @@
   "`(progress request? {:value :max :label :show-label? :striped? :animated? :attrs})` → the
   platform's `<progress>`, named by `:label`, which is required: a bar nobody names is read
   as a number about nothing. `:value` runs from 0 to `:max` (1 unless given); without one it
-  says only that something is under way. `:show-label? true` shows the name above the bar
+  says only that something is under way, and the kit draws it: a third of the track sweeps
+  across it, still in stripes where the reader asked for reduced motion, the system's own
+  bar under forced colours. `:show-label? true` shows the name above the bar
   and the value beside it in whole percent, rounded down, in the kit's word
   `:uikit-base/percent` in the reader's language when the `request` is given (in English
   when it is not). The bar's name is its `aria-label` either way, the very text shown, and

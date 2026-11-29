@@ -797,6 +797,118 @@ for (const [mode, init] of Object.entries(modes)) {
       const id = window.__sheets.size + 1 + Math.random(); window.__sheets.set(id, sh); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sh]; return id; }, css);
     try { return await f(); } finally { await q.evaluate(id => { const sh = window.__sheets.get(id); window.__sheets.delete(id); document.adoptedStyleSheets = document.adoptedStyleSheets.filter(x => x !== sh); }, id); }
   };
+  // N5h: the value-less bar is the kit's, not the browser's, whose native one Blink repaints on
+  // a timer. A third-wide segment sweeps the track on a CSS animation the page can pause: paused
+  // at a time T, the painted middle row must hold the segment where an easing computed HERE
+  // (not read back from the engine) puts it, and right to left mirrors it. Colours are
+  // sentinels, so segment, ground and stripes are told apart by value. Paused, the picture must
+  // not move: a layer the page cannot pause (the track part painted on its own) would.
+  await check('progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched', async () => {
+    const failed = [], seen = {};
+    const SEG = [255, 0, 200], GROUND = [0, 200, 255], ACTIVE = [255, 200, 0];
+    const sentinels = `html:root:root:root { --ui-primary-border: rgb(${SEG}); --ui-surface-alt: rgb(${GROUND}); --ui-primary-active: rgb(${ACTIVE}); }`;
+    const bezier = (x1, y1, x2, y2) => t => { let lo = 0, hi = 1, s = 0.5;
+      for (let i = 0; i < 60; i++) { s = (lo + hi) / 2; if (3 * (1 - s) ** 2 * s * x1 + 3 * (1 - s) * s * s * x2 + s ** 3 < t) lo = s; else hi = s; }
+      return 3 * (1 - s) ** 2 * s * y1 + 3 * (1 - s) * s * s * y2 + s ** 3; };
+    const ease = bezier(0.42, 0, 0.58, 1);
+    // Each column of the middle row, named by the sentinel it is nearest to.
+    const row = img => { const y = img.h >> 1, out = [];
+      for (let x = 0; x < img.w; x++) { const c = img.at(x, y).split(',').map(Number), d = k => k.reduce((s, v, i) => s + (v - c[i]) ** 2, 0);
+        out.push([['seg', SEG], ['ground', GROUND], ['active', ACTIVE]].sort((a, b) => d(a[1]) - d(b[1]))[0][0]); }
+      return out; };
+    const open = async (opts, dir = 'ltr') => {
+      const q = await fresh(true, opts); const errs = []; q.on('pageerror', e => errs.push(String(e)));
+      await q.setViewportSize({ width: 1024, height: 768 }); await q.goto(url);
+      const ok = await q.evaluate(dir => { document.documentElement.dir = dir; const e = document.getElementById('g-progress-shown-busy'); e?.scrollIntoView({ block: 'center' });
+        return { busy: !!e && e.matches(':indeterminate'), valued: !!document.getElementById('g-progress-shown'), striped: !!document.querySelector('.ui-progress--animated:indeterminate'),
+          still: !!document.getElementById('g-progress-striped-busy')?.matches('.ui-progress--striped:not(.ui-progress--animated):indeterminate'),
+          dir: getComputedStyle(document.documentElement).direction }; }, dir);
+      return [q, errs, ok];
+    };
+    const style = q => q.evaluate(() => { const e = document.getElementById('g-progress-shown-busy'), c = getComputedStyle(e);
+      return { appearance: c.appearance, name: c.animationName, duration: c.animationDuration, fn: c.animationTimingFunction, count: c.animationIterationCount,
+        direction: c.animationDirection, h: e.getBoundingClientRect().height, rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+        probe: (() => { const d = document.createElement('div'); d.style.color = 'var(--ui-primary-border)'; d.style.background = 'var(--ui-surface-alt)'; document.body.append(d); const r = [getComputedStyle(d).color, getComputedStyle(d).backgroundColor]; d.remove(); return r; })() }; });
+    const shot = async q => pixels(await q.locator('#g-progress-shown-busy').screenshot());
+    const fixtures = (tag, ok) => { if (!ok.busy || !ok.valued || !ok.striped || !ok.still) { failed.push(`${tag}:fixtures missing ${JSON.stringify(ok)}`); return false; } return true; };
+    const sentinelsTook = (tag, s) => { if (s.probe[0] !== `rgb(${SEG.join(', ')})` || s.probe[1] !== `rgb(${GROUND.join(', ')})`) { failed.push(`${tag}:sentinel: tokens not applied (${s.probe})`); return false; } return true; };
+
+    for (const dir of ['ltr', 'rtl']) {
+      const [q, errs, ok] = await open({}, dir);
+      if (fixtures(dir, ok)) {
+        if (ok.dir !== dir) failed.push(`${dir}:fixture dir ${ok.dir}`);
+        await withSheet(q, sentinels, async () => {
+          const s = await style(q); seen[dir] = { ...s };
+          if (!sentinelsTook(dir, s)) return;
+          if (s.appearance !== 'none') { failed.push(`${dir}:native bar still drawn (appearance ${s.appearance})`); return; }
+          if (s.name !== 'ui-sweep' || s.duration !== '1.5s' || s.fn !== 'ease-in-out' || s.count !== 'infinite') { failed.push(`${dir}:no sweep on the element (${s.name} ${s.duration} ${s.fn} ${s.count})`); return; }
+          if (s.h !== s.rem) failed.push(`${dir}:height ${s.h}, wanted 1rem = ${s.rem}`);
+          const pause = T => q.evaluate(T => { const e = document.getElementById('g-progress-shown-busy');
+            const as = document.getAnimations().filter(a => a.effect?.target === e && !a.effect.pseudoElement && a.animationName === 'ui-sweep'); as.forEach(a => { a.pause(); a.currentTime = T; }); return as.length; }, T);
+          // 1875 is in the second turn, where a sweep that bounces back (`alternate`) parts from one
+          // that starts over from the start edge; the first turn cannot tell them apart.
+          for (const T of [375, 750, 1125, 1875]) {
+            const n = await pause(T);
+            if (n !== 1) { failed.push(`${dir}:T=${T}: ${n} sweeps on the element to pause, wanted 1`); continue; }
+            const first = await shot(q); await q.waitForTimeout(300); const second = await shot(q);
+            if (first.w !== second.w || [...Array(first.w).keys()].some(x => first.at(x, first.h >> 1) !== second.at(x, second.h >> 1))) { failed.push(`${dir}:T=${T}: layer control: the picture moved while the sweep was paused, so a part the page cannot pause is painting`); continue; }
+            const cols = row(first), W = first.w, seg = cols.flatMap((k, x) => k === 'seg' ? [x] : []);
+            const a = W * (-1 / 3 + 4 / 3 * ease((T % 1500) / 1500)), b = a + W / 3;
+            let want = [Math.max(0, Math.floor(a)), Math.min(W - 1, Math.ceil(b) - 1)];
+            if (dir === 'rtl') want = [W - 1 - want[1], W - 1 - want[0]];
+            const got = seg.length ? [seg[0], seg.at(-1)] : null;
+            seen[`${dir}@${T}`] = { W, got, want };
+            if (!got) failed.push(`${dir}:T=${T}: no segment column (invisible, or the track's colour)`);
+            else if (seg.length !== got[1] - got[0] + 1) failed.push(`${dir}:T=${T}: the segment is not one run (${seg.length} columns over [${got}])`);
+            else if (got[0] === 0 && got[1] === W - 1) failed.push(`${dir}:T=${T}: whole row segment (the segment fills the track)`);
+            else if (Math.abs(got[0] - want[0]) > 2 || Math.abs(got[1] - want[1]) > 2) failed.push(`${dir}:T=${T}: segment at [${got}], wanted [${want}] of ${W}`);
+            if (got && cols.some((k, x) => (x < got[0] || x > got[1]) && k !== 'ground')) failed.push(`${dir}:T=${T}: something else than the ground beside the segment`);
+          }
+          const variants = await q.evaluate(() => { const v = getComputedStyle(document.getElementById('g-progress-shown')), st = getComputedStyle(document.querySelector('.ui-progress--animated:indeterminate')),
+            still = getComputedStyle(document.getElementById('g-progress-striped-busy'));
+            return { valued: [v.appearance, v.animationName], striped: st.animationName, still: [still.animationName, still.backgroundSize] }; });
+          seen[`${dir}:variants`] = variants;
+          if (variants.striped !== 'ui-stripes') failed.push(`${dir}:variant swept (${variants.striped})`);
+          if (variants.still[0] !== 'none' || variants.still[1] !== '16px 16px') failed.push(`${dir}:still striped bar swept (${variants.still})`);
+          if (variants.valued[0] === 'none' || variants.valued[1] !== 'none') failed.push(`${dir}:valued bar caught (${variants.valued})`);
+        });
+      }
+      if (errs.length) failed.push(`${dir}:errors ${errs}`);
+      await q.close();
+    }
+
+    {
+      const [q, errs, ok] = await open({ reducedMotion: 'reduce' });
+      if (fixtures('reduced', ok)) await withSheet(q, sentinels, async () => {
+        const s = await style(q); seen.reduced = s;
+        if (!sentinelsTook('reduced', s)) return;
+        if (s.appearance !== 'none') { failed.push(`reduced:native bar still drawn (appearance ${s.appearance})`); return; }
+        const running = await q.evaluate(() => document.getAnimations().filter(a => a.effect?.target === document.getElementById('g-progress-shown-busy')).length);
+        if (s.name !== 'none' || running) { failed.push(`reduced:still moving (${s.name}, ${running} animations)`); return; }
+        const first = await shot(q); await q.waitForTimeout(500); const second = await shot(q);
+        if ([...Array(first.w).keys()].some(x => first.at(x, first.h >> 1) !== second.at(x, second.h >> 1))) failed.push('reduced:frames differ');
+        const cols = row(first), third = Math.floor(cols.length / 3);
+        if (cols.includes('ground')) failed.push(`reduced:ground showing (a frozen segment, not stripes): ${cols.filter(k => k === 'ground').length} columns`);
+        for (let i = 0; i < 3; i++) { const part = cols.slice(i * third, (i + 1) * third); if (!part.includes('seg') || !part.includes('active')) failed.push(`reduced:no stripes in third ${i + 1}`); }
+      });
+      if (errs.length) failed.push(`reduced:errors ${errs}`);
+      await q.close();
+    }
+
+    if (engine === 'chromium') {
+      const [q, errs, ok] = await open({});
+      await q.emulateMedia({ forcedColors: 'active' });
+      if (fixtures('forced', ok)) {
+        const m = await q.evaluate(() => { const c = getComputedStyle(document.getElementById('g-progress-shown-busy')); return { media: matchMedia('(forced-colors: active)').matches, appearance: c.appearance, name: c.animationName }; });
+        seen.forced = m;
+        if (!m.media) failed.push('forced:media not emulated');
+        else if (m.appearance !== 'auto' || m.name !== 'none') failed.push(`forced:appearance ${m.appearance}, animation ${m.name}: the system's bar, still, was wanted`);
+      }
+      if (errs.length) failed.push(`forced:errors ${errs}`);
+      await q.close();
+    }
+    return { seen, failed };
+  }, s => s.failed.length === 0);
   // N5d: list groups and a flush accordion on /lists.
   const listsAt = async (width, opts = {}) => { const q = await fresh(true, { reducedMotion: 'reduce', ...opts }); const errs = []; q.on('pageerror', e => errs.push(String(e)));
     await q.setViewportSize({ width, height: 900 }); await q.goto(new URL('/lists', url).href); await q.mouse.move(0, 0); return [q, errs]; };

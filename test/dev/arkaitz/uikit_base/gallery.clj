@@ -124,6 +124,7 @@
     [:p (ui/badge :neutral "draft") " " (ui/badge :primary "new") " " (ui/badge :success "paid") " " (ui/badge :info {:label "unread"} 3)]
     [:p.ui-position-relative "Inbox" (ui/badge :danger {:corner? true :label "new"} 9)]
     (ui/progress {:value 0.4 :label "Upload"}) (ui/progress {:label "Working" :striped? true :animated? true})
+    (ui/progress {:label "Waiting" :striped? true :attrs {:id "g-progress-striped-busy"}})
     (ui/progress r {:value 0.4 :label "Upload" :show-label? true :attrs {:id "g-progress-shown"}})
     (ui/progress r {:label "Working" :show-label? true :attrs {:id "g-progress-shown-busy"}})
     (ui/meter {:value 7 :max 10 :low 3 :high 8 :optimum 10 :label "Places taken"})

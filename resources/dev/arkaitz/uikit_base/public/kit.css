@@ -525,6 +525,24 @@
     .ui-progress--animated::-webkit-progress-value { animation: ui-stripes 1s linear infinite; }
     .ui-progress--animated::-moz-progress-bar { animation: ui-stripes 1s linear infinite; }
     @keyframes ui-stripes { from { background-position: 1rem 0; } to { background-position: 0 0; } }
+    /* With no value, and neither stripes nor their motion asked for, the kit draws the bar: a third
+     * of the track sweeps across it on a CSS animation, where the browser's own bar repaints on a
+     * timer and moves in jerks. The track part goes clear, so the layer seen is the element's,
+     * the one the animation moves. */
+    .ui-progress:not(.ui-progress--striped, .ui-progress--animated):indeterminate {
+      appearance: none; block-size: 1rem; border: 0; border-radius: var(--ui-radius-full); overflow: hidden;
+      background-color: var(--ui-surface-alt); background-image: linear-gradient(var(--ui-primary-border), var(--ui-primary-border));
+      background-repeat: no-repeat; background-size: calc(100% / 3) 100%;
+      animation: ui-sweep 1.5s ease-in-out infinite;
+    }
+    .ui-progress:not(.ui-progress--striped, .ui-progress--animated):indeterminate::-webkit-progress-bar { background: transparent; }
+    .ui-progress:not(.ui-progress--striped, .ui-progress--animated):indeterminate::-moz-progress-bar { background: transparent; }
+    .ui-progress:not(.ui-progress--striped, .ui-progress--animated):indeterminate:dir(rtl) { animation-direction: reverse; }
+    /* A segment a third wide sits at two thirds of the track times the percentage: -50% is just
+     * off the start, 150% just off the end. */
+    @keyframes ui-sweep { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+    /* Forced colours keep no gradient: the system's own bar shows, still. */
+    @media (forced-colors: active) { .ui-progress:not(.ui-progress--striped, .ui-progress--animated):indeterminate { appearance: auto; animation: none; } }
     .ui-meter {
       appearance: none; inline-size: 100%; block-size: 1rem; border: 0; border-radius: var(--ui-radius-full); overflow: hidden;
       background-color: var(--ui-surface-alt);
@@ -1181,6 +1199,12 @@
       .ui-progress--animated::-webkit-progress-value { animation: none; }
       .ui-progress--animated:indeterminate, .ui-progress--animated:indeterminate::-webkit-progress-bar { animation: none; }
       .ui-progress--animated::-moz-progress-bar { animation: none; }
+      /* Still, a bar with no value reads under way in stripes along the whole track, never as a
+       * third done. */
+      .ui-progress:not(.ui-progress--striped, .ui-progress--animated):indeterminate {
+        animation: none; background-repeat: repeat; background-size: 1rem 1rem;
+        background-image: linear-gradient(45deg, var(--ui-primary-active) 25%, var(--ui-primary-border) 25% 50%, var(--ui-primary-active) 50% 75%, var(--ui-primary-border) 75%);
+      }
       .ui-spinner, .ui-placeholder { animation: none; }
     }
   }

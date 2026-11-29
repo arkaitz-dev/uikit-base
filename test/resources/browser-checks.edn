@@ -2,11 +2,11 @@
 ;; tree: the kit's behaviour no JVM test can see. browser_checks_test holds that every check
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
-{:checked "2026-11-28"
- :files {"kit.css" "d1186a248c56d6df23b11ec97a12b5d47a194ada1939823f72ea54b5cc1c5938"
+{:checked "2026-11-29"
+ :files {"kit.css" "e82f287b57a19736f5e940f68e1e607fd8bfabc58c5d3854e4437c3117aa81a6"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "7ba20a7736f2468933aa98c73900cf123112a31d83ee9b12bcfc7a5b6a7d0060"
-         "gallery-check.mjs" "ce1ef72d73930450d91e17c2028f302fb2371378bf2ce6a2bbd30c6480eb73ba"
+         "gallery-check.mjs" "fe9e097899264f062e877d207c8ffadb10d43d89c2e9376e73dd0da8598c196a"
          "wb.css" "551519f3b5b3de5eb2cdf9487e111dfd3f1bdf7d3d22337ed82b2fd9ad090595"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -37,6 +37,7 @@
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+     "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -131,6 +132,7 @@
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+     "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -227,6 +229,7 @@
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+     "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -321,6 +324,7 @@
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+     "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -415,6 +419,7 @@
      "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
      "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
      "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+     "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
