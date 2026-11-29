@@ -1352,7 +1352,9 @@
   `dialog-button` naming its `:id`, named by its `:title`, closed as a dialog is, `:static?`
   alike; its body scrolls, and the keyboard reaches it. A navigation on a narrow screen is one:
   its links inside, and a link chosen in it, a dropdown's items aside, closes it, by the plugin's
-  `/ui/ui.js`, since a `wb/link` swaps `<main>` alone and would leave it open over the new page. `:responsive`, `:sm`, `:md` or `:lg`, shows its body in the page from that
+  `/ui/ui.js`, since a `wb/link` swaps `<main>` alone and would leave it open over the new page;
+  the focus then stays where the link takes it, never handed back to its button, which would
+  scroll the page back to that button after a link to a section of the page. `:responsive`, `:sm`, `:md` or `:lg`, shows its body in the page from that
   breakpoint up while it is closed, with no head — a sidebar on a wide screen, a sheet on a
   narrow one; its `dialog-button` is the host's to hide from there (`ui-d-md-none`). Opened
   below the breakpoint, it stays a sheet until it is closed."

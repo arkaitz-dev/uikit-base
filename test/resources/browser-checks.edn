@@ -5,8 +5,8 @@
 {:checked "2026-11-29"
  :files {"kit.css" "87521878fe0773ebe99362041faca2ce91705459844608db885bff4a223bfe72"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
-         "ui.js" "7bdccf1675f3360b5532f4b87e011ecc443b9637cd1ea1491519cfa33dd6d46c"
-         "gallery-check.mjs" "b7a4f038ccf811d79e2aee5b4969b10ac71a16128ba051ec5ebe25ecacf0efd5"
+         "ui.js" "6ae577828830cfc173b17da620ff67b0ce61b0397b5794c9279a851d5a820b6d"
+         "gallery-check.mjs" "cb5fb33caa872a3a0de65749d7ce7ab6877be0f7aaa77bdecff075a2f7fc8f16"
          "wb.css" "2f0442315f3883d861cc3debfcf9419dde84288572311ee3dd8ee58dbf77a622"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -45,6 +45,9 @@
      "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
      "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
      "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
+     "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
+     "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
+     "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -147,6 +150,9 @@
      "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
      "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
      "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
+     "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
+     "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
+     "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -251,6 +257,9 @@
      "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
      "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
      "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
+     "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
+     "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
+     "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -353,6 +362,9 @@
      "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
      "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
      "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
+     "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
+     "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
+     "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
@@ -455,6 +467,9 @@
      "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
      "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
      "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
+     "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
+     "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
+     "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
      "list group in a row: a column below its width, a row from it, at each of its widths" true
      "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
      "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true

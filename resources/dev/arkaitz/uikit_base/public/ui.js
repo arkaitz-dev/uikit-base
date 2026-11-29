@@ -231,14 +231,16 @@
 
   // A dropdown's item closes it, any link in an open navbar panel the panel with what it nests
   // (htmx may keep them), and any other link in an open offcanvas the sheet, which a swap of <main>
-  // keeps open over the new page; a toast's close removes it; a carousel turns.
+  // keeps open over the new page, without the focus's way back: its close event lands after the
+  // link's own scroll, and focusing the opener would scroll the page back to it (measured, a
+  // section's link); a toast's close removes it; a carousel turns.
   on("click", function (event) {
     var item = event.target.closest(".ui-dropdown__menu a, .ui-dropdown__menu button, .ui-navbar :popover-open a,"
       + " .ui-offcanvas[open] a");
     var close = event.target.closest(".ui-toast__close"), carousel = event.target.closest(".ui-carousel");
     var button = carousel && event.target.closest(".ui-carousel__controls button, .ui-carousel__indicator");
     var sheet = item && !item.closest(".ui-dropdown__menu") && item.closest(".ui-offcanvas[open]");
-    if (sheet) sheet.close();
+    if (sheet) { invokers.delete(sheet); sheet.close(); }
     else if (item) (item.closest(".ui-navbar__panel:popover-open") || item.closest("[popover]")).hidePopover();
     if (close) dismiss(close);
     if (!button) return;

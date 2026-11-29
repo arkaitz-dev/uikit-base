@@ -35,8 +35,97 @@
       (is (nil? (re-find #"\sstyle=" body)) "no inline style, which style-src 'self' refuses")
       (is (nil? (re-find #"\son[a-z]+=" body)) "no inline handler, which script-src refuses")
       (is (every? #(str/includes? % (str "nonce=\"" nonce "\"")) (re-seq #"<script[^>]*>" body)) "every script under the nonce")
-      (doseq [id ["contents" "buttons" "forms" "feedback" "lists" "tables" "navigation" "cards" "overlays" "motion" "text"]]
+      (doseq [id ["buttons" "forms" "feedback" "lists" "tables" "navigation" "cards" "overlays" "motion" "text"]]
         (is (str/includes? body (str "<section class=\"ui-stack\" id=\"" id "\">")) (str "the " id " section"))))))
+
+(def ^:private sections ["buttons" "forms" "feedback" "lists" "tables" "navigation" "cards" "overlays" "motion" "text"])
+
+(defn- body-of [path] (str (:body ((gallery/handler) (mock/request :get path)))))
+
+(deftest the-gallerys-contents-stand-in-its-aside-and-name-every-section
+  ;; The oracle for the list is the page's own rendered sections, not a copy of the list.
+  (let [body  (body-of "/")
+        aside (re-find #"(?s)<aside class=\"wb-aside\">.*?</aside>" body)
+        main  (re-find #"(?s)<main class=\"wb-main\".*</main>" body)
+        spy   (re-find #"(?s)<nav [^>]*id=\"g-scrollspy\"[^>]*>.*?</nav>" (str aside))]
+    (is (some? aside) "witness: / renders web-base's aside")
+    (is (some? main) "witness: / renders its <main>")
+    (is (= sections (mapv second (re-seq #"<section class=\"ui-stack\" id=\"([^\"]+)\">" main))) "witness: the sections of <main>")
+    (is (= 1 (count (re-seq #"ui-scrollspy" body))) "one section list in the page")
+    (is (= 0 (count (re-seq #"ui-scrollspy" main))) "the section list is not in <main>")
+    (is (some? spy) "the section list stands in the aside")
+    (is (= (mapv #(str "#" %) sections) (mapv second (re-seq #"href=\"(#[^\"]+)\"" (str spy)))) "its items are the page's sections, in order")
+    (let [button (re-find #"<button [^>]*id=\"g-contents-open\"[^>]*>" (str aside))
+          dialog (re-find #"<dialog [^>]*id=\"g-contents\"[^>]*>" (str aside))
+          sheet  (re-find #"(?s)<dialog [^>]*id=\"g-contents\".*?</dialog>" (str aside))]
+      (is (and button (re-find #"commandfor=\"g-contents\"" button) (re-find #"command=\"show-modal\"" button)
+               (re-find #"class=\"[^\"]*\bui-d-md-none\b" button))
+          "the aside's button opens its sheet and is gone from md up")
+      (is (and dialog (re-find #"\bui-offcanvas\b" dialog) (re-find #"\bui-offcanvas--responsive-md\b" dialog))
+          "the sheet is an offcanvas in the page from md")
+      (is (< (str/index-of aside "id=\"g-contents-open\"") (str/index-of aside "id=\"g-contents\"")) "the button, then the sheet")
+      (is (str/includes? (str sheet) "id=\"g-scrollspy\"") "the sheet holds the list"))
+    (doseq [path ["/second" "/third"]]
+      (let [{:keys [status body]} ((gallery/handler) (mock/request :get path))]
+        (is (= 200 status) path)
+        (is (not (str/includes? (str body) "wb-aside")) (str path " has no aside"))))))
+
+(defn- swap
+  "The request htmx 4 sends for a wb/link from `from` to `to`, as Ring delivers it, with
+  `overrides` merged into (or, at nil, removed from) its headers. These are hand-written
+  from the rule itself: whether htmx really sends them is the browser checks' to prove."
+  ([from to] (swap from to {}))
+  ([from to overrides]
+   (let [[uri qs] (str/split to #"\?" 2)
+         h (reduce-kv (fn [m k v] (if (nil? v) (dissoc m k) (assoc m k v)))
+                      {"hx-request" "true" "hx-request-type" "full" "hx-target" "main"
+                       "hx-current-url" (str "http://localhost" from)}
+                      overrides)]
+     (cond-> (assoc (mock/request :get uri) :headers h) qs (assoc :query-string qs)))))
+
+(def ^:private redirected {:status 200 :headers {"HX-Redirect" nil "Cache-Control" "no-store"} :body ""})
+
+(deftest a-link-swap-between-pages-of-different-asides-is-answered-with-a-redirect-and-no-other-request-is
+  (let [h (gallery/handler)]
+    (doseq [[from to target extra] [["/" "/second" "/second"] ["/second" "/" "/"] ["/" "/aside" "/aside"] ["/aside" "/" "/"]
+                                    ["/aside/two" "/third" "/third"] ["/third" "/aside/two" "/aside/two"]
+                                    ["/" "/second?a=1&b=2" "/second?a=1&b=2"] ["/" "/second" "/second" {"hx-target" "main#x"}]
+                                    ;; htmx sends location.href: a section's link chosen first leaves its hash there.
+                                    ["/#tables" "/second" "/second"] ["/?x=1" "/second" "/second"] ["/aside#top" "/" "/"]]]
+      (is (= (assoc-in redirected [:headers "HX-Redirect"] target) (h (swap from to (or extra {}))))
+          (str from " → " to " " extra ": loads whole")))
+    (doseq [[from to marker] [["/second" "/third" "id=\"third\""] ["/third" "/second" "id=\"second\""]
+                              ["/aside" "/aside/two" "Page /aside/two"] ["/aside/two" "/aside" "Page /aside<"]
+                              ["/" "/" "id=\"g-scrollspy\""] ["/aside-x" "/second" "id=\"second\""]]]
+      (let [{:keys [status headers body]} (h (swap from to))]
+        (is (= 200 status) (str from " → " to ": a page"))
+        (is (not (contains? headers "HX-Redirect")) (str from " → " to ": swapped, not redirected"))
+        (is (str/includes? (str body) marker) (str from " → " to ": the target page"))))
+    ;; Requests with no page of their own to cross from, sent to / so that crossing from nowhere
+    ;; (a nil group against :contents) would show.
+    (doseq [[label overrides] [["no HX-Current-URL" {"hx-current-url" nil}]
+                               ["an unparseable current URL" {"hx-current-url" "http://[bad"}]
+                               ["a current URL with no path" {"hx-current-url" "mailto:a@b"}]
+                               ["a history restore, HX-History-Restore-Request alone as htmx 4 sends it (no HX-Request, so it never reaches the source guard)" {"hx-request" nil "hx-request-type" nil "hx-target" nil "hx-current-url" nil "hx-history-restore-request" "true"}]]]
+      (let [{:keys [status headers body]} (h (swap "/second" "/" overrides))]
+        (is (= 200 status) (str "→ /, " label ": a page"))
+        (is (not (contains? headers "HX-Redirect")) (str "→ /, " label ": not redirected"))
+        (is (str/includes? (str body) "id=\"g-scrollspy\"") (str "→ /, " label ": the target page"))))
+    (doseq [[label overrides] [["no htmx headers" {"hx-request" nil "hx-request-type" nil "hx-target" nil "hx-current-url" nil}]
+                               ["no HX-Current-URL" {"hx-current-url" nil}]
+                               ["a fragment request" {"hx-request-type" "partial"}]
+                               ["another target" {"hx-target" "g-toasts"}]
+                               ["a target whose name starts with main" {"hx-target" "mainx"}]
+                               ["no HX-Request" {"hx-request" nil}]
+                               ["an unparseable current URL" {"hx-current-url" "http://[bad"}]
+                               ["a current URL of %" {"hx-current-url" "%%%"}]
+                               ["a current URL with no path" {"hx-current-url" "mailto:a@b"}]]]
+      (let [{:keys [status headers body]} (h (swap "/" "/second" overrides))]
+        (is (= 200 status) (str "/ → /second, " label ": a page"))
+        (is (not (contains? headers "HX-Redirect")) (str "/ → /second, " label ": not redirected"))
+        (is (str/includes? (str body) "id=\"second\"") (str "/ → /second, " label ": the target page"))))
+    (is (not (contains? (:headers (h (assoc (swap "/" "/do") :request-method :post))) "HX-Redirect"))
+        "a POST is never redirected")))
 
 (deftest the-gallery-in-spanish-says-the-kits-words-in-spanish
   (let [body (:body (served "es"))]

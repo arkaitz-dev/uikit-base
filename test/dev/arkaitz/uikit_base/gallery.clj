@@ -6,10 +6,13 @@
   draws is one the kit's stylesheets define."
   (:require [dev.arkaitz.uikit-base :as ui]
             [dev.arkaitz.uikit-base.web :as web]
+            [clojure.string :as str]
             [dev.arkaitz.web-base :as wb]
+            [dev.arkaitz.web-base.htmx :as htmx]
             [dev.arkaitz.web-base.response :as response]
             [dev.arkaitz.web-base.server :as server]
-            [dev.arkaitz.web-base.shell :as shell]))
+            [dev.arkaitz.web-base.shell :as shell])
+  (:import (java.net URI URISyntaxException)))
 
 (def csp
   "The template's policy, verbatim: no inline style, scripts only under the nonce."
@@ -24,10 +27,7 @@
    :es {:gallery {:due "Vence el %1" :saved "Guardado." :needed "Rellena esto."}}})
 
 (defn- fixtures [r]
-  [["contents"
-    (ui/scrollspy {:label "On this page" :items [["#buttons" "Buttons"] ["#forms" "Forms"] ["#feedback" "Feedback"] ["#lists" "Lists"] ["#tables" "Tables"]
-                                                 ["#navigation" "Navigation"] ["#cards" "Cards"] ["#overlays" "Overlays"] ["#motion" "Motion"] ["#text" "Text"]]})]
-   ["buttons"
+  [["buttons"
     (into [:div.ui-cluster]
           (concat (for [v [:primary :secondary :success :danger :warning :info :link]] (ui/button {:variant v :type "button"} (name v)))
                   (for [v [:outline-primary :outline-danger]] (ui/button {:variant v :type "button"} (name v)))
@@ -226,7 +226,7 @@
   [request expand extra]
   (ui/navbar request {:id "g-nav" :brand ["/" "uikit-base"] :label "Gallery pages" :current (:uri request) :expand expand
                       :items (into [["/" "Gallery"] ["/second" "Second page"]
-                                    [nil (ui/dropdown {:id "g-nav-more" :label "More" :items [["/" "Back to the gallery"] ["/second" "The second page"]]})]
+                                    [nil (ui/dropdown {:id "g-nav-more" :label "More" :items [["/" "Back to the gallery"] ["/second" "The second page"] ["/third" "The third page"]]})]
                                     [nil [:a {:id "g-nav-raw" :href "/second#second"} "A host's own link"]]]
                                    extra)
                       :sticky? true
@@ -258,9 +258,20 @@
                                  (wb/link "/aside/three" {:id "g-aside-main-link"} "The third page, from main")]
                                 (for [i (range 60)] [:p (str "Paragraph " i " of a page tall enough to scroll.")]))}))))
 
+(defn- contents
+  "`/`'s aside: its sections in a scrollspy, as the sidenav's recipe holds a menu — from :md
+  beside <main>, below it a sheet the aside's button opens. The links are this page's own, so
+  `aside-group` keeps any other page from swapping in beside them."
+  [request]
+  (list (ui/dialog-button {:dialog "g-contents" :class "ui-d-md-none" :id "g-contents-open"} "On this page")
+        (ui/offcanvas request {:id "g-contents" :title "On this page" :responsive :md}
+          (ui/scrollspy {:label "On this page" :attrs {:id "g-scrollspy"}
+                         :items [["#buttons" "Buttons"] ["#forms" "Forms"] ["#feedback" "Feedback"] ["#lists" "Lists"] ["#tables" "Tables"]
+                                 ["#navigation" "Navigation"] ["#cards" "Cards"] ["#overlays" "Overlays"] ["#motion" "Motion"] ["#text" "Text"]]}))))
+
 (defn page [request]
   (response/ok
-    (shell/page {:request request :title "uikit-base gallery" :header (header request :md nil)
+    (shell/page {:request request :title "uikit-base gallery" :header (header request :md nil) :aside (contents request)
                  :content (into [:div.ui-stack]
                                 (for [[id & body] (fixtures request)]
                                   (into [:section {:id id :class "ui-stack"} [:h2 id]] body)))})))
@@ -272,6 +283,15 @@
     (shell/page {:request request :title "uikit-base gallery: second page"
                  :header (header request :sm [[nil [:a {:href "#more"} "Of it"]]])
                  :content [:div.ui-stack {:id "second"} [:h2 "Second page"] [:p "A page to swap to."] (ui/link-button "/" "Back to the gallery") [:p {:id "more"} "More of it."]]})))
+
+(defn- third-page
+  "A page reached from the navbar's dropdown alone, with no aside, as `/second`: so a link
+  between the two swaps <main> where one from `/` loads the page whole."
+  [request]
+  (response/ok
+    (shell/page {:request request :title "uikit-base gallery: third page"
+                 :header (header request :md nil)
+                 :content [:div.ui-stack {:id "third"} [:h2 "Third page"] [:p "Another page to swap to."]]})))
 
 (def ^:private width-css
   "What the header-width pages add: `tall` styles the root's scrollbar 15px wide, which a
@@ -389,11 +409,47 @@
                            (ui/crumbs request {:items [["/" "Home"] ["/nav" "Navigation"] [nil "Here"]] :attrs {:id "g-crumbs"}})
                            (ui/crumbs request {:items [["/" "Home"] ["/nav" "Navigation"] [nil "Here"]] :attrs {:id "g-crumbs-arrow" :class "g-crumbs-arrow"}})]})))
 
+(defn- aside-group
+  "Which aside a page of the gallery stands beside: `/`'s sections, the `/aside` pages'
+  sidenav, or none."
+  [path]
+  (cond (= "/" path) :contents
+        (or (= "/aside" path) (str/starts-with? path "/aside/")) :site))
+
+(defn- path-of
+  "The path of `url`, or nil when it is no URL: the header is the client's to send."
+  [url]
+  (try (.getPath (URI. url)) (catch URISyntaxException _ nil)))
+
+(defn- crossing?
+  "A `wb/link` swap — an htmx GET of the whole page into `<main>` — from a page of one aside
+  to a page of another. htmx 4 sends `HX-Current-URL`, the page the link was on, with every
+  request."
+  [request]
+  (let [h (:headers request) from (some-> (get h "hx-current-url") path-of)]
+    (and (= :get (:request-method request)) (= "true" (get h "hx-request")) (= "full" (get h "hx-request-type"))
+         (= "main" (some->> (get h "hx-target") (re-find #"^[^#]*")))
+         (some? from) (not= (aside-group from) (aside-group (:uri request))))))
+
+(defn- loading-whole-across-asides
+  "A swap keeps the aside of the page it leaves (web-base's `:aside`), so a link that crosses
+  between pages of different asides is answered with `HX-Redirect`, and the page loads whole.
+  The answer depends on `HX-Current-URL`, which no `Vary` names: it is uncached, as the
+  gallery's pages are never cached by anything."
+  [handler]
+  (fn [request]
+    (if (crossing? request)
+      (assoc-in (htmx/redirect (cond-> (:uri request) (:query-string request) (str "?" (:query-string request))))
+                [:headers "Cache-Control"] "no-store")
+      (handler request))))
+
 (defn handler
   "The gallery's handler: the kit as a plugin, Spanish and English, the template's CSP."
   []
+  (loading-whole-across-asides
   (wb/handler {:routes  [["/" {:get page}]
                          ["/second" {:get second-page}]
+                         ["/third" {:get third-page}]
                          ["/toasts" {:get toasts-page}]
                          ["/lists" {:get lists-page}]
                          ["/cards" {:get cards-page}]
@@ -417,7 +473,7 @@
                :session {:key (byte-array 16 (byte 7))}
                :plugins [(web/plugin)]
                :i18n    {:dict dict :default-locale :en :locales [:en :es]}
-               :security {:csp csp}}))
+               :security {:csp csp}})))
 
 (defn -main [& [port]]
   (let [{:keys [port]} (server/start (handler) {:port (if port (Long/parseLong port) 3010)})]

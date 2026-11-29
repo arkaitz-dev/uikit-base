@@ -1163,6 +1163,134 @@ for (const [mode, init] of Object.entries(modes)) {
     await d.close();
     return { seen, failed };
   }, s => s.failed.length === 0);
+  // G: the gallery's own sections in its aside, as a sidenav stands there: a scrollspy in a
+  // responsive offcanvas, the aside's button opening it below 48em. A link from / to a page of
+  // another aside loads that page whole (the gallery answers the swap with HX-Redirect), since a
+  // swap keeps the aside of the page it leaves.
+  const contentsGeometry = q => q.evaluate(() => {
+    const R = e => { if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+    const spy = document.getElementById('g-scrollspy'), dlg = document.getElementById('g-contents'), btn = document.getElementById('g-contents-open');
+    const box = document.querySelector('.wb-aside > #g-contents'), links = spy ? [...spy.querySelectorAll('a')] : [];
+    return { spy: R(spy), main: R(document.querySelector('main.wb-main')), box: R(box), header: R(document.querySelector('header.wb-header')),
+      inAside: !!spy?.closest('.wb-aside'), inMain: !!document.querySelector('main.wb-main #g-scrollspy'),
+      button: btn ? getComputedStyle(btn).display : null, modal: !!dlg?.matches(':modal'), open: !!dlg?.open,
+      shownLinks: links.filter(a => a.checkVisibility()).length, position: box ? getComputedStyle(box).position : null,
+      marks: links.filter(a => a.hasAttribute('aria-current')).map(a => a.getAttribute('href') + '=' + a.getAttribute('aria-current')),
+      scrollY: window.scrollY, padding: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, csp: window.__csp || [] };
+  });
+  await check('gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked', async () => {
+    const out = {}, failed = [];
+    for (const [dir, width] of [['ltr', 1024], ['rtl', 1024], ['ltr', 768]]) {
+      const tag = `${dir}@${width}`;
+      const [q, errs] = await asideAt('/', width, 700, dir); const g = await contentsGeometry(q); out[tag] = { g };
+      if (!g.spy || !g.main || !g.box) failed.push(`${tag}: no section list in the page (${!!g.spy}), no main (${!!g.main}) or no sheet in the aside holding it (${!!g.box})`);
+      else {
+        if (!g.inAside || g.inMain) failed.push(`${tag}: the section list is not in the aside (in aside ${g.inAside}, in main ${g.inMain})`);
+        if (dir === 'ltr' ? !(g.spy.r <= g.main.l) : !(g.spy.l >= g.main.r)) failed.push(`${tag}: the list is not beside main at its inline start (list ${g.spy.l}..${g.spy.r}, main ${g.main.l}..${g.main.r})`);
+        if (!(g.spy.t < g.main.b && g.spy.b > g.main.t)) failed.push(`${tag}: the list and main do not share a row`);
+        if (g.button !== 'none' || g.modal) failed.push(`${tag}: its button is shown (${g.button}) or the list drawn as a sheet (modal ${g.modal})`);
+        if (g.shownLinks !== 10) failed.push(`${tag}: ${g.shownLinks} of the ten sections' links shown`);
+        await q.evaluate(() => scrollTo(0, 600)); await q.waitForTimeout(100);
+        const a = await contentsGeometry(q); out[tag].scrolled = a;
+        const hit = await q.evaluate(() => { const l = document.querySelector('#g-scrollspy a'), r = l.getBoundingClientRect(); return l.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+        if (a.scrollY !== 600) failed.push(`${tag}: fixture: the page scrolled to ${a.scrollY}, not 600`);
+        else {
+          if (g.main.t - a.main.t !== 600) failed.push(`${tag}: witness: <main> moved ${g.main.t - a.main.t}px, not the page's 600`);
+          if (a.position !== 'sticky') failed.push(`${tag}: the aside's box is ${a.position}, not sticky`);
+          if (Math.abs(a.box.t - a.header.b) > 0.5) failed.push(`${tag}: the list stands at ${a.box.t}, wanted the sticky navbar's bottom ${a.header.b}`);
+          if (!hit) failed.push(`${tag}: its first link is covered at its centre`);
+        }
+        // The observer reports on a rendering frame, which a headless Chromium can stall for seconds
+        // (measured: no report at all a second after load). Waited on the mark, polled off the frame
+        // loop; the 5 s is a hang guard, and the marks are then held exact.
+        const t0 = Date.now();
+        await q.evaluate(() => document.getElementById('cards').scrollIntoView({ block: 'start' }));
+        await q.waitForFunction(() => document.querySelector('#g-scrollspy a[aria-current]')?.getAttribute('href') === '#cards', null, { timeout: 5000, polling: 50 }).catch(() => {});
+        await q.waitForTimeout(100);
+        const m = await contentsGeometry(q); out[tag].marks = m.marks; out[tag].markMs = Date.now() - t0;
+        if (!(m.marks.length === 1 && m.marks[0] === '#cards=location')) failed.push(`${tag}: with #cards at the top the marks are ${JSON.stringify(m.marks)}`);
+      }
+      if (errs.length || g.csp.length) failed.push(`${tag}: errors ${errs} csp ${g.csp}`);
+      await q.close();
+    }
+    const [q, errs] = await asideAt('/', 767); const g = await contentsGeometry(q); out['ltr@767'] = { shownLinks: g.shownLinks, button: g.button };
+    if (g.shownLinks !== 0 || g.button === 'none') failed.push(`ltr@767: below 48em the list shows ${g.shownLinks} links and its button is ${g.button}`);
+    if (errs.length) failed.push(`767: errors ${errs}`);
+    await q.close();
+    return { out, failed };
+  }, s => s.failed.length === 0);
+  await check('gallery contents narrow: no list in the page, the aside\'s button opens it as a sheet, and a section\'s link closes the sheet, brings that section under the bar and marks it', async () => {
+    const [q, errs] = await asideAt('/', 360); const failed = [], seen = {};
+    seen.before = await contentsGeometry(q);
+    if (seen.before.button === null || !seen.before.spy) failed.push(`the aside has no button (${seen.before.button}) or no section list (${!!seen.before.spy})`);
+    else if (seen.before.shownLinks !== 0 || seen.before.button === 'none') failed.push(`below 48em the list is in the page, not in a sheet its button opens (${seen.before.shownLinks} links shown, button ${seen.before.button})`);
+    else {
+      await q.locator('#g-contents-open').click(); await q.waitForFunction(() => document.getElementById('g-contents').matches(':modal'), null, { timeout: 3000 }).catch(() => {});
+      seen.opened = await contentsGeometry(q);
+      if (!seen.opened.modal || seen.opened.shownLinks !== 10) failed.push(`the button did not open the sheet with the ten links (modal ${seen.opened.modal}, ${seen.opened.shownLinks} shown)`);
+      else {
+        await q.locator('#g-scrollspy a[href="#tables"]').click();
+        // Settled on its state: the sheet closed, the hash moved and the scroll at rest; the 3 s is a hang guard.
+        await q.waitForFunction(() => { const d = document.getElementById('g-contents'); if (d.open || location.hash !== '#tables') return false;
+          const y = window.scrollY; if (window.__lastY !== y) { window.__lastY = y; window.__still = 0; return false; } return ++window.__still > 5; }, null, { timeout: 3000, polling: 50 }).catch(() => {});
+        await q.waitForFunction(() => document.querySelector('#g-scrollspy a[aria-current]')?.getAttribute('href') === '#tables', null, { timeout: 5000, polling: 50 }).catch(() => {});
+        await q.waitForTimeout(100);
+        seen.after = await contentsGeometry(q);
+        seen.after.hash = await q.evaluate(() => location.hash); seen.after.loaded = await q.evaluate(() => window.__loaded);
+        seen.after.section = await q.evaluate(() => document.getElementById('tables').getBoundingClientRect().top);
+        if (seen.after.open) failed.push('the sheet is still open after its link was chosen');
+        if (seen.after.hash !== '#tables') failed.push(`the link did not reach its section: hash ${seen.after.hash}`);
+        if (seen.after.loaded !== 1) failed.push('the page reloaded');
+        if (Math.abs(seen.after.section - seen.after.padding) > 1 || Math.abs(seen.after.padding - seen.after.header.b) > 1)
+          failed.push(`the section stands at ${seen.after.section}, wanted the scroll padding ${seen.after.padding} at the bar's bottom ${seen.after.header.b}`);
+        if (!(seen.after.marks.length === 1 && seen.after.marks[0] === '#tables=location')) failed.push(`the marks are ${JSON.stringify(seen.after.marks)}, wanted #tables alone`);
+      }
+    }
+    if (errs.length) failed.push(`errors ${errs}`);
+    await q.close(); return { seen, failed };
+  }, s => s.failed.length === 0);
+  await check('gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside\'s pages a link still swaps', async () => {
+    const failed = [], seen = {};
+    const leg = async (tag, from, click, to, want, first) => {
+      const [q, errs] = await asideAt(from, 1024); const redirects = [], loads = [];
+      // A section's link chosen first leaves its hash in location.href, which htmx sends as HX-Current-URL.
+      const shown = async sel => (await q.locator(sel).count()) > 0 && await q.locator(sel).first().isVisible();
+      if (first && !await shown(first)) { failed.push(`${tag}: no ${first} shown to choose`); await q.close(); return; }
+      if (first) { const hash = first.match(/href="(#[^"]+)"/)[1]; await q.locator(first).click(); await q.waitForFunction(h => location.hash === h, hash, { timeout: 3000 }).catch(() => {});
+        if (await q.evaluate(() => location.hash) !== hash) failed.push(`${tag}: fixture: the section's link left the hash ${await q.evaluate(() => location.hash)}, not ${hash}`); }
+      q.on('response', r => { const h = r.headers()['hx-redirect']; if (h !== undefined && r.request().headers()['hx-request'] === 'true') redirects.push(h); });
+      q.on('load', () => loads.push(1)); const currents = [];
+      q.on('request', r => { const h = r.headers(); if (h['hx-request'] === 'true') currents.push(h['hx-current-url']); });
+      await q.evaluate(() => { window.__mark = 1; window.__nav = document.getElementById('g-sidenav'); });
+      if (!await shown(click)) { failed.push(`${tag}: no ${click} shown to follow`); await q.close(); return; }
+      await q.locator(click).first().click();
+      await q.waitForFunction(p => location.pathname === p && document.readyState === 'complete', to, { timeout: 5000 }).catch(() => {});
+      await q.waitForTimeout(300);
+      const s = await q.evaluate(() => ({ path: location.pathname, mark: window.__mark, asides: document.querySelectorAll('.wb-aside').length,
+        spy: !!document.querySelector('.wb-aside #g-scrollspy'), sidenav: !!document.getElementById('g-sidenav'), sameNav: !!window.__nav && document.getElementById('g-sidenav') === window.__nav,
+        h: document.querySelector('main h1, main h2')?.textContent }));
+      seen[tag] = { ...s, redirects, currents, loads: loads.length };
+      const named = want(seen[tag]); if (named) failed.push(`${tag}: ${named}`);
+      if (errs.length) failed.push(`${tag}: errors ${errs}`);
+      await q.close();
+    };
+    const whole = (to, extra) => s => s.path !== to ? `ended on ${s.path}`
+      : !(s.redirects.length === 1 && s.redirects[0] === to) ? `the swap was not answered with HX-Redirect to ${to} (${JSON.stringify(s.redirects)})`
+      : s.mark !== undefined || s.loads !== 1 ? `the page was not loaded whole (mark ${s.mark}, ${s.loads} loads)` : extra(s);
+    await leg('/ → /second', '/', '.ui-navbar__link[href="/second"]', '/second',
+      whole('/second', s => s.asides !== 0 ? `/'s aside stayed beside /second (${s.asides})` : s.h !== 'Second page' ? `main shows ${s.h}` : null));
+    await leg('/#tables → /second', '/', '.ui-navbar__link[href="/second"]', '/second',
+      whole('/second', s => !(s.currents.length === 1 && s.currents[0]?.endsWith('/#tables')) ? `witness: the swap did not carry the section's hash as HX-Current-URL (${JSON.stringify(s.currents)})`
+        : s.asides !== 0 ? `/'s aside stayed beside /second (${s.asides})` : null), '#g-scrollspy a[href="#tables"]');
+    await leg('/second → /', '/second', '.ui-navbar__link[href="/"]', '/',
+      whole('/', s => !s.spy ? '/ has no section list in its aside' : null));
+    await leg('/aside → /', '/aside', '.ui-navbar__link[href="/"]', '/',
+      whole('/', s => s.sidenav ? "/aside's sidenav stayed beside /" : !s.spy ? '/ has no section list in its aside' : null));
+    await leg('/aside → /aside/two (control)', '/aside', '#g-sidenav a[href="/aside/two"]', '/aside/two',
+      s => s.path !== '/aside/two' ? `ended on ${s.path}` : s.redirects.length ? `a link between pages of one aside was answered with HX-Redirect ${JSON.stringify(s.redirects)}`
+        : s.mark !== 1 || s.loads !== 0 ? `it reloaded (mark ${s.mark}, ${s.loads} loads)` : !s.sameNav ? 'the sidenav node was replaced' : null);
+    return { seen, failed };
+  }, s => s.failed.length === 0);
   await check('list group in a row: a column below its width, a row from it, at each of its widths', async () => {
     const failed = [], seen = {};
     const ids = ['g-lg-row', 'g-lg-row-sm', 'g-lg-row-md', 'g-lg-row-lg'];
@@ -2756,13 +2884,30 @@ for (const [mode, init] of Object.entries(modes)) {
     const csp = await q.evaluate(() => window.__csp); await q.close();
     return { ...s, sameRow, csp, errs };
   }, s => s.shown && !s.open && !s.toggleShown && s.sameRow && s.current.length === 1 && s.current[0] === '/' && s.csp.length === 0 && s.errs.length === 0);
+  // From /third to /second: both stand beside no aside, so a link between them swaps <main>,
+  // where one from / loads whole (the gallery's crossing rule). /third is in the dropdown alone:
+  // nav.js marks the dropdown's own link to the page, so its move is the mark's move.
+  const swapState = q => q.evaluate(() => ({ path: location.pathname, mark: window.__mark, sameBar: document.querySelector('.ui-navbar') === window.__bar,
+    bar: [...document.querySelectorAll('.ui-navbar__link[aria-current="page"]')].map(a => a.getAttribute('href')),
+    more: [...document.querySelectorAll('#g-nav-more a[aria-current="page"]')].map(a => a.getAttribute('href')),
+    h2: document.querySelector('main h2')?.textContent, third: !!document.getElementById('third'),
+    open: ['g-nav', 'g-nav-more'].filter(id => document.getElementById(id).matches(':popover-open')) }));
+  const swapFromThird = async (width) => {
+    const [q, errs] = await pageAt(width, '/third'); const loads = [];
+    await q.evaluate(() => { window.__mark = 1; window.__bar = document.querySelector('.ui-navbar'); });
+    q.on('load', () => loads.push(1));
+    return [q, errs, loads, await swapState(q)];
+  };
+  const swappedToSecond = q => q.waitForFunction(() => location.pathname === '/second' && document.querySelector('main h2')?.textContent === 'Second page', null, { timeout: 5000 }).catch(() => {});
+  const beforeOk = b => b.path === '/third' && b.bar.length === 0 && b.more.length === 1 && b.more[0] === '/third' && b.h2 === 'Third page';
+  const afterOk = (a, loads) => a.path === '/second' && a.bar.length === 1 && a.bar[0] === '/second' && a.more.length === 1 && a.more[0] === '/second'
+    && a.h2 === 'Second page' && !a.third && a.mark === 1 && a.sameBar && loads.length === 0;
   await check('navbar: a link swaps <main> and the current mark moves with it, no reload', async () => {
-    const [q, errs] = await pageAt(1024, '/'); await q.evaluate(() => { window.__mark = 1; });
-    await q.locator('.ui-navbar__link[href="/second"]').click(); await q.waitForFunction(() => location.pathname === '/second'); await q.waitForTimeout(200);
-    const s = await navState(q), same = await q.evaluate(() => window.__mark === 1);
-    const csp = await q.evaluate(() => window.__csp); await q.close();
-    return { current: s.current, path: s.path, same, csp, errs };
-  }, s => s.path === '/second' && s.current.length === 1 && s.current[0] === '/second' && s.same && s.csp.length === 0 && s.errs.length === 0);
+    const [q, errs, loads, before] = await swapFromThird(1024);
+    await q.locator('.ui-navbar__link[href="/second"]').click(); await swappedToSecond(q);
+    const after = await swapState(q); const csp = await q.evaluate(() => window.__csp); await q.close();
+    return { before, after, loads: loads.length, csp, errs };
+  }, s => beforeOk(s.before) && afterOk(s.after, { length: s.loads }) && s.csp.length === 0 && s.errs.length === 0);
   await check('navbar: narrow, the panel hidden until its toggle opens it, under the bar, both as wide as the page; Esc and a press outside close it', async () => {
     const [q, errs] = await pageAt(360, '/');
     const before = await navState(q);
@@ -2775,23 +2920,25 @@ for (const [mode, init] of Object.entries(modes)) {
   }, s => !s.before.shown && s.before.toggleShown && s.opened.open && s.opened.shown && Math.abs(s.opened.under) <= 0.5
         && s.opened.barLeft === 0 && s.opened.barWidth === s.opened.vw && s.opened.left === 0 && s.opened.width === s.opened.vw && !s.escaped.open && !s.outside.open && s.csp.length === 0 && s.errs.length === 0);
   await check('navbar: narrow, its dropdown opens inside the open panel, and a link chosen closes the panel and swaps the page', async () => {
-    const [q, errs] = await pageAt(360, '/');
+    const [q, errs, loads, before] = await swapFromThird(360);
     await q.locator('.ui-navbar__toggle').click(); await q.waitForTimeout(150);
     await q.locator('[popovertarget="g-nav-more"]').click(); await q.waitForTimeout(150);
     const both = await q.evaluate(() => [document.getElementById('g-nav').matches(':popover-open'), document.getElementById('g-nav-more').matches(':popover-open')]);
     await q.keyboard.press('Escape'); await q.waitForTimeout(100);
-    await q.locator('.ui-navbar__link[href="/second"]').click(); await q.waitForFunction(() => location.pathname === '/second'); await q.waitForTimeout(200);
-    const after = await navState(q); const csp = await q.evaluate(() => window.__csp); await q.close();
-    return { both, after, csp, errs };
-  }, s => s.both[0] && s.both[1] && !s.after.open && s.after.current[0] === '/second' && s.csp.length === 0 && s.errs.length === 0);
+    const panelBefore = await q.evaluate(() => document.getElementById('g-nav').matches(':popover-open'));
+    await q.locator('.ui-navbar__link[href="/second"]').click(); await swappedToSecond(q);
+    const after = await swapState(q); const csp = await q.evaluate(() => window.__csp); await q.close();
+    return { before, both, panelBefore, after, loads: loads.length, csp, errs };
+  }, s => beforeOk(s.before) && s.both[0] && s.both[1] && s.panelBefore && s.after.open.length === 0 && afterOk(s.after, { length: s.loads }) && s.csp.length === 0 && s.errs.length === 0);
   await check('navbar: a link of its dropdown, inside the open panel, closes the panel too', async () => {
-    const [q, errs] = await pageAt(360, '/');
+    const [q, errs, loads, before] = await swapFromThird(360);
     await q.locator('.ui-navbar__toggle').click(); await q.waitForTimeout(150);
     await q.locator('[popovertarget="g-nav-more"]').click(); await q.waitForTimeout(150);
-    await q.locator('#g-nav-more a[href="/second"]').click(); await q.waitForFunction(() => location.pathname === '/second'); await q.waitForTimeout(200);
-    const open = await q.evaluate(() => ['g-nav', 'g-nav-more'].filter(id => document.getElementById(id).matches(':popover-open')));
-    await q.close(); return { open, errs };
-  }, s => s.open.length === 0 && s.errs.length === 0);
+    const both = await q.evaluate(() => [document.getElementById('g-nav').matches(':popover-open'), document.getElementById('g-nav-more').matches(':popover-open')]);
+    await q.locator('#g-nav-more a[href="/second"]').click(); await swappedToSecond(q);
+    const after = await swapState(q);
+    await q.close(); return { before, both, after, loads: loads.length, errs };
+  }, s => beforeOk(s.before) && s.both[0] && s.both[1] && s.after.open.length === 0 && afterOk(s.after, { length: s.loads }) && s.errs.length === 0);
   await check('navbar: opened narrow, then the window widens past its breakpoint: closed, its links inline in the bar', async () => {
     // As the widened check above: the close comes a frame after the bar's ResizeObserver, which
     // a cold page pushed past the fixed 250 ms this waited (measured: 67 ms warm, 348 ms cold).
@@ -3175,10 +3322,14 @@ for (const [mode, init] of Object.entries(modes)) {
     const q = await fresh(); await q.setViewportSize({ width: 1024, height: 740 });
     await q.addInitScript(() => { const observe = MutationObserver.prototype.observe; window.__barObservers = new Set();
       MutationObserver.prototype.observe = function (target, options) { if (target.matches && target.matches('.ui-navbar')) window.__barObservers.add(this); return observe.call(this, target, options); }; });
-    await q.goto(url); await frames(q);
-    for (const path of ['/second', '/', '/second']) { await q.locator(`.ui-navbar__link[href="${path}"]`).click(); await q.waitForFunction(p => location.pathname === p, path); await frames(q); }
-    const n = await q.evaluate(() => window.__barObservers.size); await q.close(); return { n };
-  }, s => s.n === 1);
+    // Between /third and /second, pages of no aside, so every link is a swap; /third is the dropdown's.
+    await q.goto(new URL('/third', url).href); await frames(q); await q.evaluate(() => { window.__mark = 1; });
+    const go = async (path) => { if (path === '/third') { await q.locator('[popovertarget="g-nav-more"]').click(); await q.locator('#g-nav-more a[href="/third"]').click(); }
+      else await q.locator(`.ui-navbar__link[href="${path}"]`).click();
+      await q.waitForFunction(p => location.pathname === p && document.querySelector('main h2')?.textContent === (p === '/third' ? 'Third page' : 'Second page'), path, { timeout: 5000 }).catch(() => {}); await frames(q); };
+    for (const path of ['/second', '/third', '/second']) await go(path);
+    const s = await q.evaluate(() => ({ n: window.__barObservers.size, mark: window.__mark, path: location.pathname })); await q.close(); return s;
+  }, s => s.mark === 1 && s.path === '/second' && s.n === 1);
   // What each frame paints: a ResizeObserver on a 1px element that every frame's first rAF resizes is
   // delivered after every rAF callback (the kit's deferred fit too) and after layout, just before
   // paint. A frame counts when the bar is drawn inline, overflows or cuts its brand, and lacks the
