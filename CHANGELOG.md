@@ -5,7 +5,7 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
-## 0.7.0 — unreleased
+## 0.7.0 — 2026-11-30
 
 A navbar and a side menu, the variants of Bootstrap 5.3 the kit had left out with no reason
 recorded, and a palette at AAA.
