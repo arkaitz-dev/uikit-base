@@ -780,20 +780,33 @@
     .ui-offcanvas--top { margin-block: 0 auto; border-block-start-width: 0; }
     .ui-offcanvas--bottom { margin-block: auto 0; border-block-end-width: 0; }
     /* Responsive: from its breakpoint up, closed, its body is drawn in the page — author CSS
-     * outranks the user agent's display: none on a closed dialog — with no head, no box. */
+     * outranks the user agent's display: none on a closed dialog — with no box, and its head
+     * as a quiet heading over it, its title alone: a sheet's close has nothing to close there. */
     @media (min-width: 40em) {
       .ui-offcanvas--responsive-sm:not([open]) { display: block; position: static; inline-size: auto; block-size: auto; max-inline-size: none; max-block-size: none; margin: 0; color: var(--ui-on-background); background: var(--ui-background); border: 0; box-shadow: none; }
-      .ui-offcanvas--responsive-sm:not([open]) > .ui-dialog__head { display: none; }
+      .ui-offcanvas--responsive-sm:not([open]) > .ui-dialog__head { padding: 0 var(--ui-spacing-sm) var(--ui-spacing-xs); border: 0; }
+      .ui-offcanvas--responsive-sm:not([open]) > .ui-dialog__head > .ui-close { display: none; }
+      .ui-offcanvas--responsive-sm:not([open]) > .ui-dialog__head > .ui-dialog__title {
+        font-size: var(--ui-font-size-sm); font-weight: var(--ui-font-weight-semibold); color: var(--ui-text-muted);
+      }
       .ui-offcanvas--responsive-sm:not([open]) > .ui-dialog__body { padding: 0; overflow: visible; }
     }
     @media (min-width: 48em) {
       .ui-offcanvas--responsive-md:not([open]) { display: block; position: static; inline-size: auto; block-size: auto; max-inline-size: none; max-block-size: none; margin: 0; color: var(--ui-on-background); background: var(--ui-background); border: 0; box-shadow: none; }
-      .ui-offcanvas--responsive-md:not([open]) > .ui-dialog__head { display: none; }
+      .ui-offcanvas--responsive-md:not([open]) > .ui-dialog__head { padding: 0 var(--ui-spacing-sm) var(--ui-spacing-xs); border: 0; }
+      .ui-offcanvas--responsive-md:not([open]) > .ui-dialog__head > .ui-close { display: none; }
+      .ui-offcanvas--responsive-md:not([open]) > .ui-dialog__head > .ui-dialog__title {
+        font-size: var(--ui-font-size-sm); font-weight: var(--ui-font-weight-semibold); color: var(--ui-text-muted);
+      }
       .ui-offcanvas--responsive-md:not([open]) > .ui-dialog__body { padding: 0; overflow: visible; }
     }
     @media (min-width: 64em) {
       .ui-offcanvas--responsive-lg:not([open]) { display: block; position: static; inline-size: auto; block-size: auto; max-inline-size: none; max-block-size: none; margin: 0; color: var(--ui-on-background); background: var(--ui-background); border: 0; box-shadow: none; }
-      .ui-offcanvas--responsive-lg:not([open]) > .ui-dialog__head { display: none; }
+      .ui-offcanvas--responsive-lg:not([open]) > .ui-dialog__head { padding: 0 var(--ui-spacing-sm) var(--ui-spacing-xs); border: 0; }
+      .ui-offcanvas--responsive-lg:not([open]) > .ui-dialog__head > .ui-close { display: none; }
+      .ui-offcanvas--responsive-lg:not([open]) > .ui-dialog__head > .ui-dialog__title {
+        font-size: var(--ui-font-size-sm); font-weight: var(--ui-font-weight-semibold); color: var(--ui-text-muted);
+      }
       .ui-offcanvas--responsive-lg:not([open]) > .ui-dialog__body { padding: 0; overflow: visible; }
     }
 
@@ -916,7 +929,9 @@
     .wb-header:has(> .ui-navbar--sticky) {
       position: sticky; inset-block-start: 0; z-index: var(--ui-z-index-sticky); background: var(--ui-background);
     }
-    :root:has(.ui-navbar--sticky) { scroll-padding-block-start: calc(var(--ui-font-size-xl) * var(--ui-line-height-tight) + 2 * var(--ui-spacing-xs) + 1px); }
+    /* The header is the bar, unless a host's gap pads it taller: wb.css pads it by the gap above
+     * and below, which the bar's negative margins cancel only down to an empty content box. */
+    :root:has(.ui-navbar--sticky) { scroll-padding-block-start: max(var(--ui-font-size-xl) * var(--ui-line-height-tight) + 2 * var(--ui-spacing-xs) + 1px, 2 * var(--wb-gap, 1rem)); }
     .ui-navbar .ui-navbar__brand {
       margin-inline-end: calc(var(--ui-spacing-lg) - var(--ui-spacing-md)); padding-block: var(--ui-spacing-xs);
       font-size: var(--ui-font-size-xl); line-height: var(--ui-line-height-tight); font-weight: var(--ui-font-weight-bold);
@@ -1017,18 +1032,19 @@
       font-weight: var(--ui-font-weight-semibold); color: var(--ui-text-muted);
     }
     /* Beside <main>, from the 48em web-base's aside stands there from, the menu stays in view as
-     * the page scrolls and scrolls inside itself past the window's height; under a sticky
-     * navbar, below it. wb.css sets none of these on the aside's children. Scrolling, it clips
-     * what overflows it: twice the ring's width inside its edge, the ring and the offset the kit
-     * draws it at, keep a link's ring whole. */
+     * the page scrolls and scrolls inside itself past the window's height; it stops a gap below
+     * the window's top, or below a sticky navbar, where wb.css's own gap first puts it, level
+     * with <main>'s content. wb.css sets none of these on the aside's children. Scrolling, it
+     * clips what overflows it: twice the ring's width inside its edge, the ring and the offset
+     * the kit draws it at, keep a link's ring whole. */
     @media (min-width: 48em) {
       .wb-aside > :is(.ui-sidenav, .ui-offcanvas:not([open])) {
-        position: sticky; inset-block-start: 0; max-block-size: 100dvh; overflow-y: auto;
+        position: sticky; inset-block-start: var(--wb-gap, 1rem); max-block-size: calc(100dvh - var(--wb-gap, 1rem)); overflow-y: auto;
         padding: calc(2 * var(--ui-focus-outline-width));
       }
       :root:has(.ui-navbar--sticky) .wb-aside > :is(.ui-sidenav, .ui-offcanvas:not([open])) {
-        inset-block-start: calc(var(--ui-font-size-xl) * var(--ui-line-height-tight) + 2 * var(--ui-spacing-xs) + 1px);
-        max-block-size: calc(100dvh - (var(--ui-font-size-xl) * var(--ui-line-height-tight) + 2 * var(--ui-spacing-xs) + 1px));
+        inset-block-start: calc(max(var(--ui-font-size-xl) * var(--ui-line-height-tight) + 2 * var(--ui-spacing-xs) + 1px, 2 * var(--wb-gap, 1rem)) + var(--wb-gap, 1rem));
+        max-block-size: calc(100dvh - (max(var(--ui-font-size-xl) * var(--ui-line-height-tight) + 2 * var(--ui-spacing-xs) + 1px, 2 * var(--wb-gap, 1rem)) + var(--wb-gap, 1rem)));
       }
     }
     /* A section of a dropdown's menu marked current: weighted and underlined. */

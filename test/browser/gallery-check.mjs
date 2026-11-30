@@ -416,15 +416,16 @@ for (const [mode, init] of Object.entries(modes)) {
     return { top: await sheet('g-top'), bottom: await sheet('g-bottom') };
   }, s => [s.top, s.bottom].every(x => x.open && x.closed && x.left === 0 && x.width === 1024 && x.height < 400 && Math.abs(Math.round(x.height) - x.content) <= 1)
        && s.top.top === 0 && s.bottom.bottom === 768);
-  await check('offcanvas: responsive from md, closed, its body in the page with no head, its link reachable, its button hidden', async () => {
+  await check('offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden', async () => {
     return p.evaluate(() => {
       const d = document.getElementById('g-side'), r = d.getBoundingClientRect(), link = d.querySelector('a');
       const before = d.previousElementSibling.previousElementSibling.getBoundingClientRect(); link.focus();
       return { open: d.open, display: getComputedStyle(d).display, position: getComputedStyle(d).position, inFlow: Math.round(r.top) >= Math.round(before.bottom),
-        head: getComputedStyle(d.querySelector('.ui-dialog__head')).display, linkShown: link.getBoundingClientRect().height > 0, focused: document.activeElement === link,
+        head: getComputedStyle(d.querySelector('.ui-dialog__head')).display, close: getComputedStyle(d.querySelector('.ui-close')).display,
+        linkShown: link.getBoundingClientRect().height > 0, focused: document.activeElement === link,
         button: getComputedStyle(document.querySelector('button[commandfor=g-side][command=show-modal]')).display, border: getComputedStyle(d).borderTopWidth };
     });
-  }, s => !s.open && s.display === 'block' && s.position === 'static' && s.inFlow && s.head === 'none' && s.linkShown && s.focused && s.button === 'none' && s.border === '0px');
+  }, s => !s.open && s.display === 'block' && s.position === 'static' && s.inFlow && s.head === 'flex' && s.close === 'none' && s.linkShown && s.focused && s.button === 'none' && s.border === '0px');
   await check('offcanvas: the end sheet at the inline end, full height', async () => {
     await p.locator('button[commandfor=g-end][command=show-modal]').click();
     const b = await p.locator('#g-end').boundingBox(); await p.keyboard.press('Escape');
@@ -930,6 +931,11 @@ for (const [mode, init] of Object.entries(modes)) {
     const links = [...nav.querySelectorAll('a.ui-sidenav__link')];
     return { nav: R(nav), main: R(document.querySelector('main.wb-main')), sticky: R(box), header: R(document.querySelector('header.wb-header')), first: R(links[0]),
       headShown: dlg ? getComputedStyle(dlg.querySelector('.ui-dialog__head')).display : null, modal: !!dlg?.matches(':modal'),
+      head: R(dlg?.querySelector('.ui-dialog__head')), title: dlg?.querySelector('.ui-dialog__title')?.textContent ?? null,
+      close: dlg ? getComputedStyle(dlg.querySelector('.ui-close')).display : null,
+      mainTop: (m => m.getBoundingClientRect().top + parseFloat(getComputedStyle(m).paddingTop))(document.querySelector('main.wb-main')),
+      scrollPad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+      gap: (() => { const d = document.createElement('div'); d.style.paddingTop = 'var(--wb-gap)'; document.body.append(d); const g = parseFloat(getComputedStyle(d).paddingTop); d.remove(); return g; })(),
       button: btn ? getComputedStyle(btn).display : null, buttonBox: R(btn),
       current: links.filter(a => a.getAttribute('aria-current') === 'page').map(a => a.getAttribute('href')),
       shownLinks: links.filter(a => a.checkVisibility()).length,
@@ -944,11 +950,15 @@ for (const [mode, init] of Object.entries(modes)) {
       else {
         if (dir === 'ltr' ? !(g.nav.r <= g.main.l) : !(g.nav.l >= g.main.r)) failed.push(`${tag}: the sidenav is not beside main at its inline start (nav ${g.nav.l}..${g.nav.r}, main ${g.main.l}..${g.main.r})`);
         if (!(g.nav.t < g.main.b && g.nav.b > g.main.t)) failed.push(`${tag}: the sidenav and main do not share a row`);
-        if (g.headShown !== 'none' || g.modal || g.button !== 'none') failed.push(`${tag}: drawn as a sheet, or its button shown (head ${g.headShown}, modal ${g.modal}, button ${g.button})`);
+        if (g.modal || g.button !== 'none') failed.push(`${tag}: drawn as a sheet, or its button shown (modal ${g.modal}, button ${g.button})`);
+        if (g.headShown === 'none' || g.title !== 'Site menu' || g.close !== 'none') failed.push(`${tag}: its title is not shown over the menu alone (head ${g.headShown}, title ${g.title}, close ${g.close})`);
+        if (Math.abs(g.sticky.t - g.mainTop) > 0.5) failed.push(`${tag}: the menu starts at ${g.sticky.t}, not level with <main>'s content at ${g.mainTop}`);
         if (g.shownLinks !== 2) failed.push(`${tag}: ${g.shownLinks} links shown, wanted the two outside the closed group`);
         // The ring is 2px wide and drawn 2px out (kit.css's focus rule): 4px on each side.
-        const inset = [dir === 'ltr' ? g.first.l - g.sticky.l : g.sticky.r - g.first.r, dir === 'ltr' ? g.sticky.r - g.first.r : g.first.l - g.sticky.l, g.first.t - g.sticky.t];
-        if (inset.some(v => v !== 4)) failed.push(`${tag}: the first link stands ${inset} px in from the scrolling menu's inline start, inline end and block start, wanted 4 each`);
+        // The title stands where a link would, 4px in from the block start, and the links follow it.
+        const inset = [dir === 'ltr' ? g.first.l - g.sticky.l : g.sticky.r - g.first.r, dir === 'ltr' ? g.sticky.r - g.first.r : g.first.l - g.sticky.l, g.head ? g.head.t - g.sticky.t : null];
+        if (inset.some(v => v !== 4)) failed.push(`${tag}: the first link stands ${inset.slice(0, 2)} px in from the scrolling menu's inline start and end, and its title ${inset[2]} px from its block start, wanted 4 each`);
+        if (g.head && g.first.t !== g.head.b) failed.push(`${tag}: the first link starts at ${g.first.t}, not under its title at ${g.head.b}`);
       }
       if (errs.length || g.csp.length) failed.push(`${tag}: errors ${errs} csp ${g.csp}`);
       await q.close();
@@ -1032,7 +1042,7 @@ for (const [mode, init] of Object.entries(modes)) {
   }, s => s.failed.length === 0);
   await check('sidenav sticky: scrolled, the menu stands at a sticky navbar\'s bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window\'s top under a navbar that scrolls away, its first link uncovered', async () => {
     const failed = [], seen = {};
-    for (const [path, width, top] of [['/aside', 1470, 'header'], ['/aside', 800, 'header'], ['/aside/bare', 1470, 'header'], ['/aside/plain', 1470, 'window']]) {
+    for (const [path, width, top] of [['/aside', 1470, 'header'], ['/aside', 800, 'header'], ['/aside/bare', 1470, 'header'], ['/aside/plain', 1470, 'window'], ['/aside/themed', 1470, 'header']]) {
       const tag = `${path}@${width}`;
       const [q, errs] = await asideAt(path, width);
       const before = await asideGeometry(q);
@@ -1040,12 +1050,18 @@ for (const [mode, init] of Object.entries(modes)) {
       const after = await asideGeometry(q);
       const hit = await q.evaluate(() => { const a = document.querySelector('#g-sidenav a'), r = a.getBoundingClientRect(); return a.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
       seen[tag] = { before: before.sticky, after: after.sticky, header: after.header };
-      const want = top === 'header' ? after.header.b : 0;
+      // A gap below the bar or the window's top, the page's own (16px, or the host's 24 on /aside/themed):
+      // where wb.css's gap puts it unscrolled.
+      const want = (top === 'header' ? after.header.b : 0) + after.gap;
+      if (after.gap !== (path === '/aside/themed' ? 24 : 16)) failed.push(`${tag}: fixture: the page's gap is ${after.gap}`);
+      // A fragment stops below the sticky header, however tall a host's gap makes it (WCAG 2.4.11).
+      if (top === 'header' && Math.abs(after.scrollPad - after.header.b) > 0.5) failed.push(`${tag}: the scroll padding is ${after.scrollPad}, not the sticky header's ${after.header.b}`);
       if (after.scrollY !== 600) failed.push(`${tag}: fixture: the page scrolled to ${after.scrollY}, not 600`);
       else {
         if (after.position !== 'sticky') failed.push(`${tag}: the menu is ${after.position}, not sticky`);
         if (before.main.t - after.main.t !== 600) failed.push(`${tag}: witness: <main> moved ${before.main.t - after.main.t}px, not the page's 600`);
-        if (Math.abs(after.sticky.t - want) > 0.5) failed.push(`${tag}: the menu stands at ${after.sticky.t}, wanted ${want} (${top === 'header' ? 'the sticky navbar\'s bottom' : 'the window\'s top'})`);
+        if (Math.abs(before.sticky.t - before.mainTop) > 0.5) failed.push(`${tag}: unscrolled, the menu starts at ${before.sticky.t}, not level with <main>'s content at ${before.mainTop}`);
+        if (Math.abs(after.sticky.t - want) > 0.5) failed.push(`${tag}: the menu stands at ${after.sticky.t}, wanted ${want} (a gap below ${top === 'header' ? 'the sticky navbar\'s bottom' : 'the window\'s top'})`);
         if (!hit) failed.push(`${tag}: the first link is covered at its centre`);
       }
       if (errs.length) failed.push(`${tag}: errors ${errs}`);
@@ -1066,7 +1082,11 @@ for (const [mode, init] of Object.entries(modes)) {
         const r = box.getBoundingClientRect();
         return { sh: box.scrollHeight, ch: box.clientHeight, bottom: r.bottom, ih: innerHeight, y: window.scrollY, overflowY: getComputedStyle(box).overflowY, cx: r.left + r.width / 2, cy: r.top + Math.min(r.height, innerHeight - r.top) / 2 };
       });
-      await q.mouse.move(m.cx, m.cy); await q.mouse.wheel(0, 120); await q.waitForTimeout(300);
+      // The wheel's scroll lands on a rendering frame, which a headless Chromium can stall: measured
+      // 71 to 2060 ms, always the menu's 120px. Waited on it, polled off the frame loop; 5 s is a hang guard.
+      await q.mouse.move(m.cx, m.cy); await q.mouse.wheel(0, 120);
+      await q.waitForFunction(() => document.querySelector('.wb-aside > .ui-sidenav, .wb-aside > .ui-offcanvas').scrollTop > 0, null, { timeout: 5000, polling: 50 }).catch(() => {});
+      await q.waitForTimeout(100);
       const w = await q.evaluate(() => { const box = document.querySelector('.wb-aside > .ui-sidenav, .wb-aside > .ui-offcanvas'), ul = document.querySelector('#g-sidenav > ul');
         const scrolled = box.scrollTop, y = window.scrollY; box.scrollTop = box.scrollHeight; const last = ul.lastElementChild.getBoundingClientRect();
         return { scrolled, y, lastTop: last.top, lastBottom: last.bottom, endGap: box.getBoundingClientRect().bottom - last.bottom }; });
@@ -1173,6 +1193,11 @@ for (const [mode, init] of Object.entries(modes)) {
     const box = document.querySelector('.wb-aside > #g-contents'), links = spy ? [...spy.querySelectorAll('a')] : [];
     return { spy: R(spy), main: R(document.querySelector('main.wb-main')), box: R(box), header: R(document.querySelector('header.wb-header')),
       inAside: !!spy?.closest('.wb-aside'), inMain: !!document.querySelector('main.wb-main #g-scrollspy'),
+      headShown: dlg ? getComputedStyle(dlg.querySelector('.ui-dialog__head')).display : null, title: dlg?.querySelector('.ui-dialog__title')?.textContent ?? null,
+      close: dlg ? getComputedStyle(dlg.querySelector('.ui-close')).display : null,
+      titleInk: dlg ? getComputedStyle(dlg.querySelector('.ui-dialog__title')).color : null, headLine: dlg ? getComputedStyle(dlg.querySelector('.ui-dialog__head')).borderBlockEndWidth : null,
+      muted: (() => { const d = document.createElement('div'); d.style.color = 'var(--ui-text-muted)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })(),
+      mainTop: (m => m ? m.getBoundingClientRect().top + parseFloat(getComputedStyle(m).paddingTop) : null)(document.querySelector('main.wb-main')),
       button: btn ? getComputedStyle(btn).display : null, modal: !!dlg?.matches(':modal'), open: !!dlg?.open,
       shownLinks: links.filter(a => a.checkVisibility()).length, position: box ? getComputedStyle(box).position : null,
       marks: links.filter(a => a.hasAttribute('aria-current')).map(a => a.getAttribute('href') + '=' + a.getAttribute('aria-current')),
@@ -1190,6 +1215,9 @@ for (const [mode, init] of Object.entries(modes)) {
         if (!(g.spy.t < g.main.b && g.spy.b > g.main.t)) failed.push(`${tag}: the list and main do not share a row`);
         if (g.button !== 'none' || g.modal) failed.push(`${tag}: its button is shown (${g.button}) or the list drawn as a sheet (modal ${g.modal})`);
         if (g.shownLinks !== 10) failed.push(`${tag}: ${g.shownLinks} of the ten sections' links shown`);
+        if (g.headShown === 'none' || g.title !== 'Contents' || g.close !== 'none') failed.push(`${tag}: its title is not shown over the list alone (head ${g.headShown}, title ${g.title}, close ${g.close})`);
+        if (g.titleInk !== g.muted || g.headLine !== '0px') failed.push(`${tag}: its title is not the quiet heading, muted ink and no line under it (ink ${g.titleInk} vs ${g.muted}, line ${g.headLine})`);
+        if (Math.abs(g.box.t - g.mainTop) > 0.5) failed.push(`${tag}: the list starts at ${g.box.t}, not level with <main>'s content at ${g.mainTop}`);
         await q.evaluate(() => scrollTo(0, 600)); await q.waitForTimeout(100);
         const a = await contentsGeometry(q); out[tag].scrolled = a;
         const hit = await q.evaluate(() => { const l = document.querySelector('#g-scrollspy a'), r = l.getBoundingClientRect(); return l.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
@@ -1197,7 +1225,7 @@ for (const [mode, init] of Object.entries(modes)) {
         else {
           if (g.main.t - a.main.t !== 600) failed.push(`${tag}: witness: <main> moved ${g.main.t - a.main.t}px, not the page's 600`);
           if (a.position !== 'sticky') failed.push(`${tag}: the aside's box is ${a.position}, not sticky`);
-          if (Math.abs(a.box.t - a.header.b) > 0.5) failed.push(`${tag}: the list stands at ${a.box.t}, wanted the sticky navbar's bottom ${a.header.b}`);
+          if (Math.abs(a.box.t - (a.header.b + 16)) > 0.5) failed.push(`${tag}: the list stands at ${a.box.t}, wanted a gap below the sticky navbar's bottom, ${a.header.b + 16}`);
           if (!hit) failed.push(`${tag}: its first link is covered at its centre`);
         }
         // The observer reports on a rendering frame, which a headless Chromium can stall for seconds
@@ -2772,6 +2800,7 @@ for (const [mode, init] of Object.entries(modes)) {
     const state = () => q.evaluate(() => { const d = document.getElementById('g-side'), r = d.getBoundingClientRect();
       const before = d.previousElementSibling.previousElementSibling.getBoundingClientRect();
       return { open: d.open, modal: d.matches(':modal'), display: getComputedStyle(d).display, head: getComputedStyle(d.querySelector('.ui-dialog__head')).display,
+        close: getComputedStyle(d.querySelector('.ui-close')).display,
         position: getComputedStyle(d).position, inFlow: Math.round(r.top) >= Math.round(before.bottom),
         left: Math.round(r.left), height: Math.round(r.height), vh: innerHeight }; });
     const closed = await state();
@@ -2781,8 +2810,8 @@ for (const [mode, init] of Object.entries(modes)) {
     await q.keyboard.press('Escape'); await frames(q); const after = await state();
     await q.close(); return { closed, button, opened, widened, after, errs };
   }, s => !s.closed.open && s.closed.display === 'none' && s.button !== 'none'
-       && s.opened.modal && s.opened.head !== 'none' && s.opened.left === 0 && s.opened.height === s.opened.vh
-       && s.widened.modal && s.widened.head !== 'none' && !s.after.open && s.after.display === 'block' && s.after.head === 'none' && s.after.position === 'static' && s.after.inFlow && s.errs.length === 0);
+       && s.opened.modal && s.opened.head !== 'none' && s.opened.close !== 'none' && s.opened.left === 0 && s.opened.height === s.opened.vh
+       && s.widened.modal && s.widened.head !== 'none' && s.widened.close !== 'none' && !s.after.open && s.after.display === 'block' && s.after.head === 'flex' && s.after.close === 'none' && s.after.position === 'static' && s.after.inFlow && s.errs.length === 0);
   // A dropdown's placement, measured on a page of its own with its wrapper pinned where the
   // check needs it (CSSOM, which the page's CSP allows), so no other check moves with it.
   const dropAt = async (id, pin, rtl) => {

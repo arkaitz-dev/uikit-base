@@ -242,12 +242,14 @@
   sidenav's docstring writes the recipe: from :md beside <main>, below it a sheet that a
   button in the aside, above <main> there, opens. Tall, so the menu's stickiness shows; a link in <main> reaches a page
   of the group. `/aside/bare` puts the sidenav in the aside with no offcanvas; `/aside/plain`
-  draws the navbar not sticky, so the menu sticks to the window's top."
+  draws the navbar not sticky, so the menu sticks to the window's top; `/aside/themed` links a
+  host's own gap and measure, which the menu's sticky stop follows."
   [request]
-  (let [uri (:uri request) bare? (= uri "/aside/bare") plain? (= uri "/aside/plain")
+  (let [uri (:uri request) bare? (= uri "/aside/bare") plain? (= uri "/aside/plain") themed? (= uri "/aside/themed")
         nav (ui/sidenav request {:label "Site" :current uri :items aside-pages :attrs {:id "g-sidenav"}})]
   (response/ok
     (shell/page {:request request :title "uikit-base aside"
+                 :head (when themed? [:link {:rel "stylesheet" :href "/width-themed.css"}])
                  :header (ui/navbar request {:id "g-nav" :brand ["/" "uikit-base"] :label "Gallery pages" :current (:uri request)
                                              :items [["/" "Gallery"] ["/aside" "Aside"]] :sticky? (not plain?)})
                  :aside (if bare?
@@ -264,7 +266,7 @@
   `aside-group` keeps any other page from swapping in beside them."
   [request]
   (list (ui/dialog-button {:dialog "g-contents" :class "ui-d-md-none" :id "g-contents-open"} "On this page")
-        (ui/offcanvas request {:id "g-contents" :title "On this page" :responsive :md}
+        (ui/offcanvas request {:id "g-contents" :title "Contents" :responsive :md}
           (ui/scrollspy {:label "On this page" :attrs {:id "g-scrollspy"}
                          :items [["#buttons" "Buttons"] ["#forms" "Forms"] ["#feedback" "Feedback"] ["#lists" "Lists"] ["#tables" "Tables"]
                                  ["#navigation" "Navigation"] ["#cards" "Cards"] ["#overlays" "Overlays"] ["#motion" "Motion"] ["#text" "Text"]]}))))
@@ -460,6 +462,7 @@
                          ["/aside/four" {:get aside-page}]
                          ["/aside/bare" {:get aside-page}]
                          ["/aside/plain" {:get aside-page}]
+                         ["/aside/themed" {:get aside-page}]
                          ["/width-crumbs.css" {:get (fn [_] (width-sheet "crumbs"))}]
                          ["/aligned" {:get (width-page :aligned)}]
                          ["/aligned/tall" {:get (width-page :aligned "tall")}]

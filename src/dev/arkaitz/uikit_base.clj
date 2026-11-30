@@ -752,8 +752,8 @@
   no link's path marks none, so `(:uri request)` serves every page. A group is opened by the
   server only: a swap that moves the mark into a closed group leaves it closed.
   From 48em, the width web-base's aside stands beside `<main>` from, the menu stays in view
-  as the page scrolls, below a sticky navbar, and scrolls inside itself when taller than the
-  window.
+  as the page scrolls, a gap below a sticky navbar or the window's top, level with `<main>`'s
+  content, and scrolls inside itself when taller than the window.
   Narrow screens are an `offcanvas`'s, which closes when one of its links is chosen: `:aside (list (dialog-button {:dialog \"side\" :class
   \"ui-d-md-none\"} …) (offcanvas request {:id \"side\" :title … :responsive :md} (sidenav
   request …)))` — the button in the aside, which stands above `<main>` below 48em and is kept
@@ -1354,9 +1354,10 @@
   its links inside, and a link chosen in it, a dropdown's items aside, closes it, by the plugin's
   `/ui/ui.js`, since a `wb/link` swaps `<main>` alone and would leave it open over the new page;
   the focus then stays where the link takes it, never handed back to its button, which would
-  scroll the page back to that button after a link to a section of the page. `:responsive`, `:sm`, `:md` or `:lg`, shows its body in the page from that
-  breakpoint up while it is closed, with no head — a sidebar on a wide screen, a sheet on a
-  narrow one; its `dialog-button` is the host's to hide from there (`ui-d-md-none`). Opened
+  scroll the page back to that button after a link to a section of the page. `:responsive`,
+  `:sm`, `:md` or `:lg`, shows its body in the page from that breakpoint up while it is
+  closed, under its title alone, a quiet heading with no close — a sidebar on a wide screen,
+  a sheet on a narrow one; its `dialog-button` is the host's to hide from there (`ui-d-md-none`). Opened
   below the breakpoint, it stays a sheet until it is closed."
   [request {:keys [side responsive] :as opts} & body]
   (when-not (contains? #{nil :start :end :top :bottom} side)

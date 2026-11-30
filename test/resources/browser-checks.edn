@@ -2,12 +2,12 @@
 ;; tree: the kit's behaviour no JVM test can see. browser_checks_test holds that every check
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
-{:checked "2026-11-29"
- :files {"kit.css" "87521878fe0773ebe99362041faca2ce91705459844608db885bff4a223bfe72"
+{:checked "2026-11-30"
+ :files {"kit.css" "71922361ff47fb78c8c3121d60403dedb95a2c85c2929fea95181fa5f69e59a7"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "6ae577828830cfc173b17da620ff67b0ce61b0397b5794c9279a851d5a820b6d"
-         "gallery-check.mjs" "cb5fb33caa872a3a0de65749d7ce7ab6877be0f7aaa77bdecff075a2f7fc8f16"
-         "wb.css" "2f0442315f3883d861cc3debfcf9419dde84288572311ee3dd8ee58dbf77a622"}
+         "gallery-check.mjs" "34ca57a00702958de9cc1835ba888ed01406b5943dae4951eab67aa351a54531"
+         "wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}
  :runs [
   {:engine "webkit" :version "26.0"
    :modes {
@@ -24,7 +24,7 @@
      "button-group: an open confirm leaves its neighbours their own height" true
      "meter: its fill and its track are the palette's, the fill the track's whole height" true
      "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
-     "offcanvas: responsive from md, closed, its body in the page with no head, its link reachable, its button hidden" true
+     "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
      "offcanvas: the end sheet at the inline end, full height" true
      "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
      "dropdown: below its button at the inline start, closed by Esc" true
@@ -129,7 +129,7 @@
      "button-group: an open confirm leaves its neighbours their own height" true
      "meter: its fill and its track are the palette's, the fill the track's whole height" true
      "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
-     "offcanvas: responsive from md, closed, its body in the page with no head, its link reachable, its button hidden" true
+     "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
      "offcanvas: the end sheet at the inline end, full height" true
      "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
      "dropdown: below its button at the inline start, closed by Esc" true
@@ -236,7 +236,7 @@
      "button-group: an open confirm leaves its neighbours their own height" true
      "meter: its fill and its track are the palette's, the fill the track's whole height" true
      "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
-     "offcanvas: responsive from md, closed, its body in the page with no head, its link reachable, its button hidden" true
+     "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
      "offcanvas: the end sheet at the inline end, full height" true
      "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
      "dropdown: below its button at the inline start, closed by Esc" true
@@ -341,7 +341,7 @@
      "button-group: an open confirm leaves its neighbours their own height" true
      "meter: its fill and its track are the palette's, the fill the track's whole height" true
      "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
-     "offcanvas: responsive from md, closed, its body in the page with no head, its link reachable, its button hidden" true
+     "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
      "offcanvas: the end sheet at the inline end, full height" true
      "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
      "dropdown: below its button at the inline start, closed by Esc" true
@@ -446,7 +446,7 @@
      "button-group: an open confirm leaves its neighbours their own height" true
      "meter: its fill and its track are the palette's, the fill the track's whole height" true
      "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
-     "offcanvas: responsive from md, closed, its body in the page with no head, its link reachable, its button hidden" true
+     "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
      "offcanvas: the end sheet at the inline end, full height" true
      "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
      "dropdown: below its button at the inline start, closed by Esc" true
