@@ -6,7 +6,7 @@
  :files {"kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "6ae577828830cfc173b17da620ff67b0ce61b0397b5794c9279a851d5a820b6d"
-         "gallery-check.mjs" "85bd354d139b1a7e9335b8e087b3cd64e854dc2d8b60919cf92ef63aa78157b3"
+         "gallery-check.mjs" "90e1c6a86f887b8e2cf4f16d472cbd7f89c16008e99147d64d1755fa0edfb98d"
          "wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -97,6 +97,10 @@
      "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
      "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
      "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
+     "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
+     "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
+     "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
+     "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
      "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
      "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
      "navbar: its items growing and shrinking around the width they need raise no error" true
@@ -203,6 +207,10 @@
      "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
      "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
      "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
+     "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
+     "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
+     "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
+     "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
      "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
      "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
      "navbar: its items growing and shrinking around the width they need raise no error" true
@@ -311,6 +319,10 @@
      "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
      "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
      "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
+     "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
+     "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
+     "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
+     "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
      "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
      "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
      "navbar: its items growing and shrinking around the width they need raise no error" true
@@ -417,6 +429,10 @@
      "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
      "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
      "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
+     "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
+     "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
+     "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
+     "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
      "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
      "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
      "navbar: its items growing and shrinking around the width they need raise no error" true
@@ -523,6 +539,10 @@
      "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
      "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
      "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
+     "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
+     "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
+     "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
+     "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
      "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
      "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
      "navbar: its items growing and shrinking around the width they need raise no error" true

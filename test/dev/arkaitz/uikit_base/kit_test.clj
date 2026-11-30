@@ -1566,6 +1566,7 @@
    'carousel  [(ui/carousel req {:label "c" :slides ["a" "b"] :interval-ms 5000})]
    'scrollspy [(ui/scrollspy {:label "s" :items [["#a" "A"] ["#b" "B"]]})]
    'sidenav   [(ui/sidenav req {:label "Site" :current "/b" :items [["/a" "A"] [:header "H"] ["/b" "B"] [:group "G" [["/c" "C"]]]]})]
+   'navbar-link [(ui/navbar-link ["/x" "X" {:id "x"}] {:oob? true})]
    'navbar    [(ui/navbar req {:id "n" :brand ["/" "B"] :label "Main" :current "/a" :sticky? true :end (ui/button "x")
                                :items [["/a" "A"] ["/b" "B" {:id "b"}] [nil (ui/dropdown {:id "nm" :label "More" :items [["/c" "C"]]})]
                                        [nil [:a {:href "/r" :hx-swap-oob "true"} "R"]]]})]})
@@ -1600,7 +1601,7 @@
                  [tag classes (first ancestors)])]
     (is (= (set (keys fixtures)) (set (remove '#{words cell} (keys (ns-publics 'dev.arkaitz.uikit-base)))))
         "every public component is drawn here, so a new one needs its fixture")
-    (is (= 76 (count found)) (str "witness: the focusables — 0.5.0's 22, then K9's two buttons, the toggle, the group's two and the close, K10's switch, range, floating input, a grouped field's input and button, and the input group's, K11's alert dismiss link, K12's pill, two list links and two numbered pages, K13's card nav link, a collapse's summary, an accordion's two and the scroller, K16's dialog close, scrollable body and footer button and its dialog-button, K17's offcanvas close and body, the dropdown's button, link and action, the popover's button and the tooltip's trigger, K18's two toast closes, the carousel's three buttons and its viewport, K19's two scrollspy links, N1's brand, toggle, two links, its dropdown's button and link, a host's own link and the end's button; then A2's 4: a sidenav's three links and its group's summary — a count measured once: " (vec (map (juxt first #(nth % 2)) found))))
+    (is (= 77 (count found)) (str "witness: the focusables — 0.5.0's 22, then K9's two buttons, the toggle, the group's two and the close, K10's switch, range, floating input, a grouped field's input and button, and the input group's, K11's alert dismiss link, K12's pill, two list links and two numbered pages, K13's card nav link, a collapse's summary, an accordion's two and the scroller, K16's dialog close, scrollable body and footer button and its dialog-button, K17's offcanvas close and body, the dropdown's button, link and action, the popover's button and the tooltip's trigger, K18's two toast closes, the carousel's three buttons and its viewport, K19's two scrollspy links, N1's brand, toggle, two links, its dropdown's button and link, a host's own link and the end's button; then A2's 4: a sidenav's three links and its group's summary; then 0.8.0's navbar-link, one link — a count measured once: " (vec (map (juxt first #(nth % 2)) found))))
     (is (= [] bare) "each wears the ring, through a class of its own or its kit ancestor's")
     (is (= [] (for [[sels decls] (leaf-rules) :let [v (get decls "outline")] :when v :when (not= :focus-ring (palette-var v))] [sels v]))
         "no rule takes the ring away: an outline is the ring")

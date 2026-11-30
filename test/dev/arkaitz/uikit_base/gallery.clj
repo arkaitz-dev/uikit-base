@@ -456,6 +456,39 @@
                 [:headers "Cache-Control"] "no-store")
       (handler request))))
 
+(def ^:private section-paths
+  "The pages under `/sections`, each linked from every other's <main>."
+  ["/sections" "/sections/items" "/sections/items/3" "/sections/docs" "/sections/docs/a/b" "/sections/docsx/1"])
+
+(defn- items-link-item
+  "The bar's item for the items page, its count `n` in its text: what the bump answers out of
+  band, drawn by the same `navbar-link` as the bar."
+  [n]
+  ["/sections/items" (str "Items (" n ")") {:id "items-link"}])
+
+(defn- sections-page
+  "A bar whose nav marks the section a page belongs to (`:sections? true`), on pages at three
+  depths, and a button that bumps the items count out of band through `navbar-link`."
+  [request]
+  (let [here (:uri request)]
+    (response/ok
+      (shell/page {:request request :title (str "uikit-base gallery: " here)
+                   :header (ui/navbar request {:id "g-sec-nav" :brand ["/" "uikit-base"] :label "Sections" :current here :sections? true
+                                               :items [["/sections" "Overview"] (items-link-item 0) ["/sections/docs" "Docs"]]})
+                   :content [:div.ui-stack {:id "sections"} [:h1 {:id "sec-label"} here]
+                             (for [to section-paths] (wb/link to {:class "sec-to" :data-to to} to))
+                             [:p [:button {:type "button" :class "ui-btn" :id "sec-bump" :hx-get "/sections-bump?n=2" :hx-target "#sec-bumped"} "Bump"]
+                              " " [:span {:id "sec-bumped"}]]]}))))
+
+(defn- sections-bump
+  "The bump's answer: what it says in place, and the bar's items link with the new count, out
+  of band, marked for the page the request came from (htmx's HX-Current-URL)."
+  [request]
+  (let [n (or (some-> (wb/param request "n") parse-long) 1)]
+    (response/ok (list [:span "bumped"]
+                       (ui/navbar-link (items-link-item n)
+                                       {:current (path-of (get-in request [:headers "hx-current-url"])) :oob? true})))))
+
 (defn handler
   "The gallery's handler: the kit as a plugin, Spanish and English, the template's CSP."
   []
@@ -464,6 +497,13 @@
                          ["/second" {:get second-page}]
                          ["/third" {:get third-page}]
                          ["/no-items" {:get no-items-page}]
+                         ["/sections" {:get sections-page}]
+                         ["/sections/items" {:get sections-page}]
+                         ["/sections/items/3" {:get sections-page}]
+                         ["/sections/docs" {:get sections-page}]
+                         ["/sections/docs/a/b" {:get sections-page}]
+                         ["/sections/docsx/1" {:get sections-page}]
+                         ["/sections-bump" {:get sections-bump}]
                          ["/no-items/short" {:get no-items-page}]
                          ["/toasts" {:get toasts-page}]
                          ["/lists" {:get lists-page}]

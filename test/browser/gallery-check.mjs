@@ -3208,6 +3208,89 @@ for (const [mode, init] of Object.entries(modes)) {
     }
     return { out, failed, seen: Object.keys(out).length };
   }, s => s.seen === 6 && s.failed.length === 0);
+  // :sections? — the server marks what web-base's nav.js marks, so the script changes nothing on
+  // load: each page's marks are read twice, from the HTML the server sent (fetched again) and
+  // from the DOM once nav.js has run, and both must equal the rule's answer, written out here.
+  const secMarks = async (q) => q.evaluate(() => Object.fromEntries([...document.querySelectorAll('nav[aria-label="Sections"] a')]
+    .filter(a => a.getAttribute('aria-current')).map(a => [a.getAttribute('href'), a.getAttribute('aria-current')])));
+  const secServed = async (q, path) => q.evaluate(async (path) => {
+    const doc = new DOMParser().parseFromString(await (await fetch(path)).text(), 'text/html');
+    return Object.fromEntries([...doc.querySelectorAll('nav[aria-label="Sections"] a')]
+      .filter(a => a.getAttribute('aria-current')).map(a => [a.getAttribute('href'), a.getAttribute('aria-current')]));
+  }, path);
+  const sameMarks = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+  await check('navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing', async () => {
+    const want = { '/sections': { '/sections': 'page' }, '/sections/items': { '/sections/items': 'page' }, '/sections/items/3': { '/sections/items': 'true' },
+      '/sections/docs': { '/sections/docs': 'page' }, '/sections/docs/a/b': { '/sections/docs': 'true' }, '/sections/docsx/1': { '/sections': 'true' } };
+    const out = {}, failed = [];
+    for (const [path, w] of Object.entries(want)) {
+      const [q, errs] = await pageAt(1024, path);
+      const dom = await secMarks(q), served = await secServed(q, path); await q.close(); out[path] = { dom, served };
+      if (errs.length) failed.push(`${path}: page errors ${errs.join('; ')}`);
+      if (!sameMarks(served, w)) failed.push(`${path}: the server marked ${JSON.stringify(served)}, the rule ${JSON.stringify(w)}`);
+      if (!sameMarks(dom, w)) failed.push(`${path}: after nav.js the marks are ${JSON.stringify(dom)}, the rule ${JSON.stringify(w)}`);
+    }
+    return { out, failed, seen: Object.keys(out).length };
+  }, s => s.seen === 6 && s.failed.length === 0);
+  await check('navbar sections: a link that swaps <main> moves the section mark, with no reload', async () => {
+    const [q, errs] = await pageAt(1024, '/sections/items/3');
+    await q.evaluate(() => { window.__secLoaded = 1; });
+    const before = await secMarks(q);
+    await q.locator('main a.sec-to[data-to="/sections/docs/a/b"]').click();
+    await q.waitForFunction(() => document.getElementById('sec-label')?.textContent === '/sections/docs/a/b', null, { timeout: 5000, polling: 50 });
+    await q.waitForTimeout(150);
+    const after = await secMarks(q), same = await q.evaluate(() => window.__secLoaded === 1); await q.close();
+    return { before, after, same, errs };
+  }, s => sameMarks(s.before, { '/sections/items': 'true' }) && sameMarks(s.after, { '/sections/docs': 'true' }) && s.same && s.errs.length === 0);
+  await check('navbar-link out of band: an answer aimed elsewhere replaces the bar\'s link with the very same link, its new text only', async () => {
+    const [q, errs] = await pageAt(1024, '/sections/items/3');
+    const read = () => q.evaluate(() => { const a = document.querySelectorAll('#items-link'), l = document.querySelector('nav[data-wb-nav="sections"] #items-link');
+      return { count: a.length, inTarget: document.querySelectorAll('#sec-bumped a').length, text: l?.textContent ?? null,
+        attrs: l ? Object.fromEntries([...l.attributes].map(x => [x.name, x.value])) : null, color: l && getComputedStyle(l).color,
+        rail: l && getComputedStyle(l, '::after').opacity }; });
+    const before = await read();
+    await q.locator('#sec-bump').click();
+    // The answer's own part landing says it came back; its out-of-band link is applied in the same
+    // swap, so 150 ms later anything else is a failure read and named, never a timeout. Here the
+    // item is the section, which navbar-link cannot know: the answer comes unmarked and nav.js
+    // marks it, so its ink and rail run the kit's transition back to the current look (measured
+    // mid-way in Chromium at 150 ms). The look compared is the one it settles on.
+    await q.waitForFunction(() => document.querySelector('#sec-bumped span')?.textContent === 'bumped', null, { timeout: 5000, polling: 50 });
+    await q.waitForTimeout(150);
+    await q.evaluate(() => Promise.all((document.getElementById('items-link')?.getAnimations({ subtree: true }) ?? []).map(a => a.finished)));
+    const after = await read(); await q.close();
+    const failed = [], key = (o) => JSON.stringify(Object.entries(o || {}).sort());
+    if (before.count !== 1 || before.text !== 'Items (0)' || before.attrs?.['aria-current'] !== 'true') failed.push(`witness: before the bump the bar holds one Items (0) marked as the section (${JSON.stringify(before)})`);
+    if (after.inTarget) failed.push(`the link landed in the answer's target, not in the bar: it was not swapped out of band`);
+    if (after.count !== 1) failed.push(`${after.count} elements carry the link's id after the swap`);
+    if (after.text !== 'Items (2)') failed.push(`the bar's link reads ${JSON.stringify(after.text)}, not the answer's Items (2)`);
+    if (key(after.attrs) !== key(before.attrs)) failed.push(`the bar's link changed attributes: ${key(before.attrs)} → ${key(after.attrs)}`);
+    if (after.color !== before.color || after.rail !== before.rail) failed.push(`its look changed: ink ${before.color} → ${after.color}, rail ${before.rail} → ${after.rail}`);
+    if (errs.length) failed.push(`page errors ${errs.join('; ')}`);
+    return { before, after, failed };
+  }, s => s.failed.length === 0);
+  // On the page the item is, the answer itself must carry the page's mark, read from htmx's
+  // HX-Current-URL: nav.js re-marks the chrome after every swap and would hide a missing one, so
+  // what is observed is whether the script had to touch the inserted link's aria-current at all.
+  await check('navbar-link out of band, on the page its item is: the answer carries the page\'s mark itself, nav.js changes nothing', async () => {
+    const [q, errs] = await pageAt(1024, '/sections/items');
+    await q.evaluate(() => { window.__marks = [];
+      new MutationObserver(rs => rs.forEach(r => { if (r.type === 'attributes' && r.target.id === 'items-link') window.__marks.push([r.oldValue, r.target.getAttribute('aria-current')]); }))
+        .observe(document.querySelector('nav[data-wb-nav="sections"]'), { subtree: true, attributes: true, attributeFilter: ['aria-current'], attributeOldValue: true }); });
+    const before = await q.evaluate(() => document.getElementById('items-link')?.getAttribute('aria-current') ?? null);
+    await q.locator('#sec-bump').click();
+    await q.waitForFunction(() => document.querySelector('#sec-bumped span')?.textContent === 'bumped', null, { timeout: 5000, polling: 50 });
+    await q.waitForTimeout(150);
+    const after = await q.evaluate(() => ({ text: document.getElementById('items-link')?.textContent ?? null, mark: document.getElementById('items-link')?.getAttribute('aria-current') ?? null, touched: window.__marks }));
+    await q.close();
+    const failed = [];
+    if (before !== 'page') failed.push(`witness: on its own page the item is marked page before the bump (${before})`);
+    if (after.text !== 'Items (2)') failed.push(`the answer was not swapped into the bar (it reads ${JSON.stringify(after.text)})`);
+    if (after.mark !== 'page') failed.push(`the swapped link reads ${after.mark}, not page`);
+    if (after.touched.length) failed.push(`nav.js had to mark the answer's link (${JSON.stringify(after.touched)}): the answer came without the page's mark`);
+    if (errs.length) failed.push(`page errors ${errs.join('; ')}`);
+    return { before, after, failed };
+  }, s => s.failed.length === 0);
   // /second's need is wherever its items stop fitting; it is found, not assumed: the narrowest
   // width from its sm breakpoint to the gallery's 768px container at which the bar is inline,
   // swept upward 2px at a time, once per mode. The checks that work around it read it: under

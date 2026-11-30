@@ -12,10 +12,10 @@ in the kit. Anything you want different, you write in your own stylesheet, and i
 overrides the kit without a fight.
 
 ```clojure
-dev.arkaitz/uikit-base {:mvn/version "0.7.0"}
+dev.arkaitz/uikit-base {:mvn/version "0.8.0"}
 ```
 
-It needs web-base 0.25.0 or later, and 0.27.0 or later from uikit-base 0.7.0.
+It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, and 0.28.0 or later from 0.8.0.
 
 ## In a host
 
@@ -293,6 +293,15 @@ Since 0.7.0:
                                                  :end sign-out-form :expand :md :sticky? true})
                      :content …})
 (ui/navbar request {:brand ["/" "Shop"] :end sign-in-link :sticky? true})   ; no items: a sign-in page's
+```
+
+Since 0.8.0:
+
+```clojure
+(ui/navbar request {… :current (:uri request) :sections? true})          ; /courses marked on /courses/7
+(ui/navbar-link ["/cart" (str "Cart (" n ")") {:id "cart-link"}]           ; in an htmx answer: replaces
+                {:current page-path :oob? true})                           ; the bar's link, out of band
+(ui/page-head {:title "Orders"})                                           ; the page's h1 (since 0.8.0)
 (ui/dropdown {:id "acts" :label "Actions" :direction :up :align :end
               :items [[:header "Order"] ["/open" "Open"] ["/old" "Archived" {:disabled? true}] :divider [nil archive]]})
 (ui/offcanvas request {:id "filters" :title "Filters" :side :bottom} …)   ; :top too
@@ -490,6 +499,8 @@ unverified is written there, under `:not-verified`.
 (ut/alerts html)    ; [{:kind :ok :role "status" :heading "Saved" :text "Order A1 is paid."
                     ;   :dismiss {:href "/orders?day=2" :name "Close"}} …]
 (ut/unaudited-pairs html)   ; [] unless an element combines colour utilities basaku never audited
+(ut/navbar html)    ; {:brand {:href "/" :text "Shop"} :label "Main" :end "Sign out"
+                    ;  :items [{:href "/orders" :text "Orders" :current "page"} …]}
 ```
 
 A confirm is read in two places, its first step and its form; `actions` gives both.

@@ -468,8 +468,8 @@
               "<div class=\"ui-page-head__actions ui-cluster\"><b>1</b><i>2</i></div></div>")
          (html (ui/page-head {:title "<T>" :subtitle "s" :level 3 :actions [[:b "1"] [:i "2"]] :attrs {:class "x" :id "h"}}))))
   (is (= "<div class=\"ui-page-head\" id=\"h\"><h2 class=\"ui-page-head__title\">T</h2></div>" (html (ui/page-head {:title "T" :level 2 :attrs {:id "h"}}))))
-  (is (= [:div {:class "ui-page-head"} [:h2 {:class "ui-page-head__title"} "t"]] (ui/page-head {:title "t" :subtitle nil :actions []}))
-      "an h2 unless told — the shell's header holds the page's h1; no subtitle, no actions, nothing drawn for them")
+  (is (= [:div {:class "ui-page-head"} [:h1 {:class "ui-page-head__title"} "t"]] (ui/page-head {:title "t" :subtitle nil :actions []}))
+      "the page's h1 unless told — since 0.8.0 the shell's header is a bar that holds none; no subtitle, no actions, nothing drawn for them")
   (is (= [:div {:class "ui-page-head"} [:h1 {:class "ui-page-head__title"} "t"]] (ui/page-head {:title "t" :level 1})))
   (is (str/includes? (html (ui/page-head {:title "t" :actions (map (fn [i] [:b i]) [1])})) "<div class=\"ui-page-head__actions ui-cluster\"><b>1</b></div>"))
   (doseq [t [nil false "" "  "]]
@@ -1995,8 +1995,8 @@
           (str "a current that is no item's path — a page the nav does not list, a 404 — is taken and marks none: " (pr-str c))))
     (is (str/includes? (html (ui/navbar {} (assoc ok :current "/a"))) "aria-current=\"page\"") "witness: an item's own path marks it")
     (let [h (html (ui/navbar {} (assoc ok :current "/a" :items [["/a" "A" {:aria-current "true"}] ["/s" "S" {:aria-current "true"}] ["/l" "L" {:aria-current "location"}]])))]
-      (is (= ["page" "true" "location"] (map second (re-seq #"aria-current=\"([^\"]+)\"" h)))
-          "a section the host marks true or location is kept; the current page reads page"))
+      (is (= ["true" "true" "location"] (map second (re-seq #"aria-current=\"([^\"]+)\"" h)))
+          "a section the host marks true or location is kept, on the current page too, as nav.js keeps it (since 0.8.0; the page's mark used to replace it)"))
     (doseq [b [["/"] ["/" ""] ["/" nil] "/" ["/" "B" "C"]]]
       (is (= ["uikit-base: a navbar's brand is [path label], the label something to read" {}] (refusal #(ui/navbar {} (assoc ok :brand b)))) (pr-str b)))
     (is (= ["web-base: link's href must be a path on this origin" {:wb/link :href}] (refusal #(ui/navbar {} (assoc ok :items [["https://x.test/" "X"]])))))
@@ -2030,3 +2030,78 @@
     (is (= ["uikit-base: a navbar is named by its label" {:label nil}] (refusal #(ui/navbar {} {:id "n" :items [["/a" "A"]]}))))
     (is (= ["uikit-base: a navbar's :id is one word, a letter first, that an element carries as its id" {:id nil}]
            (refusal #(ui/navbar {} {:label "M" :items [["/a" "A"]]}))))))
+
+(deftest a-navbar-link-is-the-bars-own-link-and-out-of-band-differs-by-one-attribute
+  (let [plain   (nav-link "class=\"ui-navbar__link x\" " "/cart" "Ca&lt;rt" " id=\"cart\"")
+        current (nav-link "aria-current=\"page\" class=\"ui-navbar__link x\" " "/cart" "Ca&lt;rt" " id=\"cart\"")
+        item    ["/cart" "Ca<rt" {:id "cart" :class "x"}]
+        bar     (fn [c] (html (ui/navbar {} {:id "n" :label "M" :current c :items [["/" "H"] item]})))]
+    (is (= plain (html (ui/navbar-link item))) "no opts: the kit's class joined to the item's, its id, the link's htmx")
+    (is (= plain (html (ui/navbar-link item {:current "/other" :oob? false}))) "another page, and no oob")
+    (is (= current (html (ui/navbar-link item {:current "/cart"}))) "the page's own, marked")
+    (doseq [[c want] [["/other" plain] ["/cart" current]]]
+      (is (str/includes? (bar c) (str "<li>" want "</li>")) (str "the bar draws that very link on " c)))
+    (let [oob (ui/navbar-link item {:current "/cart" :oob? true})]
+      (is (= "true" (get-in oob [1 :hx-swap-oob])) "out of band, it carries hx-swap-oob")
+      (is (= (ui/navbar-link item {:current "/cart"}) (update oob 1 dissoc :hx-swap-oob))
+          "and nothing else differs from the bar's link: class, id, htmx and mark"))
+    (doseq [[item c want why] [[["/a?x=1" "A"] "/a" "page" "a query is no part of the page, as nav.js reads a link"]
+                               [["/a" "A" {:aria-current "location"}] "/a" "location" "a host's location stays, as nav.js keeps it"]
+                               [["/a" "A" {:aria-current "true"}] "/a" "true" "and a host's true"]
+                               [["/a" "A" {:aria-current "false"}] "/a" "page" "false is no mark: the page's mark replaces it"]
+                               [["/a?x#f" "A"] "/a" nil "a link to a fragment is never the page, a query before it notwithstanding"]]]
+      (is (= want (get-in (ui/navbar-link item {:current c}) [1 :aria-current])) why))
+    (is (= ["uikit-base: a navbar-link has a path" {}] (refusal #(ui/navbar-link [nil "x"]))))
+    (is (= ["uikit-base: a navbar item's attributes are a map" {:attributes "x"}] (refusal #(ui/navbar-link ["/a" "A" "x"]))))
+    (is (= ["web-base: link's attrs may not give an href or an htmx attribute" {:wb/link :attrs}]
+           (refusal #(ui/navbar-link ["/a" "A" {:hx-swap-oob "true"}])))
+        "out of band is the option's, never an attribute a host spells")))
+
+(def ^:private section-items
+  "The links of web-base 0.28.0's nav probe (`/sec`), in its order, as navbar items: a root, a
+  boundary decoy, a deeper prefix before a shallower one, a trailing slash before a longer
+  prefix, and a host's location."
+  [["/" "Root"] ["/sec/course" "Course"] ["/sec/courses/7/lessons" "Lessons"] ["/sec/courses" "Courses"]
+   ["/sec/catalogue/" "Catalogue"] ["/sec/catalogue/3" "Catalogue 3"] ["/sec/loc" "Loc" {:aria-current "location"}]])
+
+(defn- marks-of
+  "Every link's mark in a rendered bar, `{href mark}`, unmarked links left out."
+  [h]
+  (into {} (for [[_ as] (re-seq #"<a ([^>]*)>" h)
+                 :let [href (second (re-find #"href=\"([^\"]*)\"" as)) m (second (re-find #"aria-current=\"([^\"]*)\"" as))]
+                 :when m] [href m])))
+
+(deftest a-navbar-with-sections-marks-by-the-rule-on-web-base-0-28-0s-cases
+  ;; The cases nav-check.mjs runs against nav.js. That nav.js leaves the server's marks as they
+  ;; are is the gallery's browser check; here, the rule itself.
+  (let [bar (fn [c & [sections?]] (html (ui/navbar {} {:id "n" :label "M" :current c :sections? sections? :items section-items})))
+        loc {"/sec/loc" "location"}]
+    (is (str/includes? (bar "/x" true) "data-wb-nav=\"sections\"") "the nav asks nav.js for its section marks")
+    (is (str/includes? (bar "/x") "data-wb-nav=\"data-wb-nav\"") "witness: without the option it asks only for the page's")
+    (doseq [[c want] [["/sec/courses/7" {"/sec/courses" "true"}]
+                      ["/sec/courses/7/lessons/2" {"/sec/courses/7/lessons" "true"}]
+                      ["/sec/catalogue/3" {"/sec/catalogue/3" "page"}]
+                      ["/sec/catalogue/3/x" {"/sec/catalogue/3" "true"}]
+                      ["/sec/catalogue/9" {"/sec/catalogue/" "true"}]
+                      ["/sec/coursesx/1" {}]
+                      ["/sec/courses" {"/sec/courses" "page"}]
+                      ["/sec/loc/1" {}]
+                      ["/sec/other" {}]
+                      [nil {}]]]
+      (is (= (merge loc want) (marks-of (bar c true))) (str "on " (pr-str c)))
+      (is (= (merge loc (into {} (filter #(= "page" (val %)) want))) (marks-of (bar c)))
+          (str "control, without :sections?: the page's mark alone, on " (pr-str c))))
+    (is (= {"/a" "true"} (marks-of (html (ui/navbar {} {:id "n" :label "M" :current "/a/b" :sections? true :items [["/a" "A"] ["/a/" "A/"]]}))))
+        "of two equal prefixes, the first")
+    (is (= {"/a" "true"} (marks-of (html (ui/navbar {} {:id "n" :label "M" :current "/a/b" :sections? true :items [["/a/b#top" "Top"] ["/a" "A"]]}))))
+        "a path with a fragment is neither the page nor a section")
+    (is (= {"/a/b?x" "page"} (marks-of (html (ui/navbar {} {:id "n" :label "M" :current "/a/b" :sections? true :items [["/a/b?x" "X"] ["/a" "A"]]}))))
+        "an item that is the page but for its query is the page, so no section is marked")
+    (is (= {} (marks-of (html (ui/navbar {} {:id "n" :label "M" :current "/a/c" :sections? true :items [["/a?x#f" "F"] ["/b" "B"]]}))))
+        "a path with a query and a fragment is no section either")
+    (is (= {"/a?x=1" "true"} (marks-of (html (ui/navbar {} {:id "n" :label "M" :current "/a/b" :sections? true :items [["/a?x=1" "A"]]}))))
+        "a path's query is no part of its prefix")
+    (is (= ["uikit-base: a navbar with :sections? has items to mark" {}] (refusal #(ui/navbar {} {:brand ["/" "B"] :sections? true}))))
+    (is (= ["uikit-base: with :sections? the section mark is the bar's, so no item carries aria-current \"true\" of its own" {:item "/s"}]
+           (refusal #(ui/navbar {} {:id "n" :label "M" :sections? true :items [["/s" "S" {:aria-current "true"}]]}))))
+    (is (some? (ui/navbar {} {:id "n" :label "M" :items [["/s" "S" {:aria-current "true"}]]})) "witness: without the option a host's true is its own")))

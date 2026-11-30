@@ -5,6 +5,41 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
+## 0.8.0 — unreleased
+
+What adopting the navbar in four applications found missing.
+
+**Breaking:**
+- **`page-head` is the page's `h1` unless told** (`:level` defaults to 1; it was 2). The
+  shell's header was the page's `h1` when it held the application's name; the navbar holds a
+  link there, so a page drawn with `page-head` had no `h1`. A page that drew its own `h1` above
+  a `page-head` passes `:level 2`.
+- **web-base 0.28.0 is required**, for the section marks below.
+- **The bar's page mark is judged as `nav.js` judges it**, so a page loads already marked as
+  the script would leave it: an item whose path is the page but for its query (`/orders?all`
+  on `/orders`) is marked `page`, a link to a fragment never is, and a host's own `"true"` or
+  `"location"` on the current item is kept rather than replaced by `page`. Each was a
+  disagreement the script corrected after the load.
+
+**New:**
+- **`navbar` `:sections? true`** marks the section a page belongs to: when no item is the page,
+  the item whose path is the longest prefix of `:current` at a segment boundary is
+  `aria-current="true"`, and the nav asks web-base's `nav.js` (0.28.0) to keep that mark right
+  across swaps. A host's `"location"` on the section stands for the mark; a host's own `"true"`
+  beside the option is refused.
+- **`navbar-link`**, the link the bar draws for an item, which the bar now draws its items
+  with. `:oob? true` adds `hx-swap-oob`, so an htmx answer aimed elsewhere — a cart's count —
+  replaces the bar's link with the very same link: its class, its htmx and its mark survive the
+  swap, which a host's own `[:a]` could not keep.
+- **`testing/navbar`** reads the bar from a page as a reader meets it — brand, the nav's name,
+  each item's href, text and mark, the end's text — so a host's test pins which links the bar
+  offers rather than its markup.
+
+**In your app:** bump web-base to 0.28.0; a page whose title was drawn by `page-head` now has it
+as its `h1`, and one that drew an `h1` of its own above a `page-head` gives the latter `:level 2`.
+A nav whose section mark you computed takes `:sections? true` instead; an item an answer updates
+out of band is drawn with `navbar-link`.
+
 ## 0.7.0 — 2026-11-30
 
 A navbar and a side menu, the variants of Bootstrap 5.3 the kit had left out with no reason

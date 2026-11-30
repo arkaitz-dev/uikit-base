@@ -9,6 +9,9 @@
   `alerts` reads a page's notices and alerts the same way: what each tells the reader, and
   where its way out goes.
 
+  `navbar` reads the page's bar: its brand, its nav's name, each item and its mark, and what
+  its end says.
+
   `unaudited-pairs` reads a page for colour utilities combined on one element into a pair
   basaku never audited: a text utility on a `ui-text-bg-*` fill, a fill on a background
   utility, two fills. A text utility on a background utility is always an audited pair,
@@ -79,7 +82,7 @@
     (.region m from (count html))
     (loop [depth 1]
       (if-not (.find m)
-        (throw (ex-info "uikit-base: an alert on the page is never closed: it is not the kit's" {:tag tag}))
+        (throw (ex-info "uikit-base: an element the kit draws is never closed on the page: it is not the kit's" {:tag tag}))
         (let [depth (if (= "/" (.group m 1)) (dec depth) (inc depth))]
           (if (zero? depth) (.start m) (recur depth)))))))
 
@@ -135,6 +138,59 @@
           (recur (if (contains? (classes as) "ui-notice")
                    (conj found (alert-of tag as (subs html (.end m) (inner-end html tag (.end m)))))
                    found)))))))
+
+(defn- element-at
+  "The element of `tag` whose open tag `m` just found: its attributes and its content."
+  [html tag ^java.util.regex.Matcher m]
+  [(attrs (or (.group m 1) "")) (subs html (.end m) (inner-end html tag (.end m)))])
+
+(defn- navbar-item
+  "One item of a bar, from its `<li>`'s content: a link — the kit's, or a host's own `<a>` —
+  read as `{:href :text :current}`, anything else as its text with no href."
+  [inner]
+  (if-let [[_ a-attrs body] (and (= 1 (count (re-seq #"<a[\s>]" inner))) (re-find #"(?s)^<a(\s[^>]*)?>(.*)</a>$" inner))]
+    (let [as (attrs (or a-attrs ""))]
+      {:href (get as "href") :text (spoken body) :current (get as "aria-current")})
+    {:href nil :text (spoken inner) :current nil}))
+
+(defn navbar
+  "The bar the kit's `navbar` drew on `html`, as a reader meets it, or nil when the page has
+  none: `{:brand {:href :text} :label :items [{:href :text :current}] :end}` — the brand's
+  link (nil without one), the nav's name (nil, and no items, for a bar with no items), each
+  item in order with its link's href, its text as a screen reader hears it and its
+  `aria-current` (`\"page\"`, `\"true\"`, `\"location\"` or nil; an item that is no link has no
+  href), and the end's text (nil without one). Two bars on one page are refused, since a
+  test of one would read the other.
+
+  A host's test pins this answer — which links the bar offers and which one is marked —
+  rather than the markup, which is the kit's to change."
+  [html]
+  (let [html  (str html)
+        bars  (re-seq #"<div(?:\s[^>]*)?\sclass=\"ui-navbar[ \"]" html)]
+    (when (< 1 (count bars))
+      (throw (ex-info "uikit-base: a page holds two navbars, so a test cannot tell which it reads" {})))
+    (when (seq bars)
+      (let [m (re-matcher #"<div(\s[^>]*\bclass=\"ui-navbar[ \"][^>]*)>" html)
+            _ (.find m)
+            [_ bar] (element-at html "div" m)
+            [_ b-attrs b-body] (re-find #"(?s)^<a(\s[^>]*\bclass=\"ui-navbar__brand\"[^>]*)>(.*?)</a>" bar)
+            pm (re-matcher #"<div(\s[^>]*\bclass=\"ui-navbar__panel\"[^>]*)>" bar)
+            panel (when (.find pm) (second (element-at bar "div" pm)))
+            nm (re-matcher #"<nav(\s[^>]*)?>" (or panel ""))
+            [n-attrs nav] (when (and panel (.find nm)) (element-at panel "nav" nm))
+            ul (re-matcher #"<li(\s[^>]*)?>" (or nav ""))
+            items (loop [found [] from 0]
+                    (.region ul from (count nav))
+                    (if (and nav (.find ul))
+                      (let [end (inner-end nav "li" (.end ul))]
+                        (recur (conj found (navbar-item (subs nav (.end ul) end))) end))
+                      found))
+            em (re-matcher #"<div(\s[^>]*\bclass=\"ui-navbar__end\"[^>]*)>" bar)
+            end (when (.find em) (second (element-at bar "div" em)))]
+        {:brand (when b-attrs {:href (get (attrs b-attrs) "href") :text (spoken b-body)})
+         :label (get n-attrs "aria-label")
+         :items items
+         :end   (some-> end spoken)}))))
 
 (def ^:private utility-colours
   "Each colour utility of the kit's file, by class, as the tokens it sets: `{\"color\"

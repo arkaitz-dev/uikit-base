@@ -794,6 +794,47 @@
 
 (def ^:private expands #{:sm :md :lg})
 
+(defn navbar-link
+  "`(navbar-link [path content attrs?] opts?)` → the link a `navbar` draws for an item with a
+  path, and the very function it draws them with: a `wb/link` with the kit's class and the
+  item's `attrs`, a map, its `:class` joined to the kit's. `:current`, the page's path, marks
+  it `aria-current=page` when its path, without its query, is that path — as `nav.js` judges it
+  — unless the item carries a mark of its own, `\"true\"` or `\"location\"`, which the script keeps
+  too. `:oob? true` adds `hx-swap-oob=\"true\"`, for an
+  htmx answer aimed elsewhere that replaces the bar's link with this one — an `:id` in its
+  attrs names it — so the two differ by nothing but that attribute: the bar's class, its htmx
+  and its mark survive the swap. In such an answer `:current` is the page's path, not the
+  request's (htmx sends the page's address as `HX-Current-URL`); web-base's `nav.js` marks the
+  chrome again after every swap, so a stale mark lasts no longer than the swap itself. A
+  missing path or attributes that are not a map are refused."
+  [[p c item-attrs] & [{:keys [current oob?]}]]
+  (when (nil? p) (throw (ex-info "uikit-base: a navbar-link has a path" {})))
+  (when (and (some? item-attrs) (not (map? item-attrs)))
+    (throw (ex-info "uikit-base: a navbar item's attributes are a map" {:attributes item-attrs})))
+  (cond-> (wb/link p (cond-> (with-attrs {:class "ui-navbar__link"} item-attrs [])
+                       (and (= (first (str/split p #"\?" 2)) current) (not (str/includes? p "#"))
+                            (contains? #{nil "false"} (:aria-current item-attrs)))
+                       (assoc :aria-current "page"))
+                   c)
+    oob? (assoc-in [1 :hx-swap-oob] "true")))
+
+(defn- section-of
+  "The item path web-base's `nav.js` marks as the section of `current` in a
+  `data-wb-nav=\"sections\"` nav, or nil: when no path is the page, the longest whose path,
+  without its query and a trailing slash, is a prefix of `current` at a segment boundary; `/`
+  is none, and a path with a fragment never counts. The first of two equal ones wins, as in
+  the script, which reads the links in order."
+  [paths current]
+  (let [own (for [p paths :when (and p (not (str/includes? p "#")))]
+              [p (first (str/split p #"\?" 2))])]
+    (when (and current (not-any? (fn [[_ path]] (= path current)) own))
+      (first (reduce (fn [[best depth] [p path]]
+                       (let [stem (str/replace path #"/$" "")]
+                         (if (and (str/starts-with? current (str stem "/")) (> (count stem) depth))
+                           [p (count stem)]
+                           [best depth])))
+                     [nil 0] own)))))
+
 (defn navbar
   "`(navbar request opts)` → the bar at the top of every page, passed as web-base's shell
   `:header` with its `:nav` and `:identity` left empty: the bar holds both, and a second nav
@@ -825,9 +866,20 @@
   With no `:items`, as on a sign-in page or an error page, the bar is its brand and its
   `:end` alone, the end inline at its inline end at every width: no nav, no toggle, no panel,
   so `:id` and `:label`, which name those, are not needed.
+  `:sections? true` marks the section a page belongs to as well: when no item is the page, the
+  item whose path is the longest prefix of `:current` at a segment boundary is
+  `aria-current=\"true\"` — `/courses` on `/courses/7`, never on `/coursesx` — and the nav
+  carries `data-wb-nav=\"sections\"`, so `nav.js` (web-base 0.28.0) moves that mark after every
+  swap as it moves the page's. An item's own `{:aria-current \"location\"}` on the section
+  stands for the mark; its own `\"true\"` is refused there, since the mark is the bar's. A raw
+  item's links — a host's `[:a]`, a dropdown's — are not seen by the server but are by the
+  script, which judges them all after the load: one that is the page, or a longer prefix, takes
+  the mark from the item the server marked.
+  Each item with a path is drawn by `navbar-link`, so an htmx answer can replace one with the
+  very same link, out of band.
   `:attrs` go on the bar. A bar with neither brand, items nor end, two items with one path,
   an item with nothing in it, or an `:expand` that is not one of the three, is refused."
-  [request {:keys [id brand label items current end expand sticky? attrs]}]
+  [request {:keys [id brand label items current end expand sticky? sections? attrs]}]
   (when-not (or (nil? expand) (expands expand))
     (throw (ex-info "uikit-base: a navbar's :expand is :sm, :md or :lg" {:expand expand})))
   (when (and (empty? items) (nil? brand) (nothing? end))
@@ -843,7 +895,12 @@
       (throw (ex-info "uikit-base: a navbar's items are each its own path" {}))))
   (when-not (or (nil? brand) (and (vector? brand) (= 2 (count brand)) (not (nothing? (second brand)))))
     (throw (ex-info "uikit-base: a navbar's brand is [path label], the label something to read" {})))
-  (let [class (str "ui-navbar ui-navbar--expand-" (name (or expand :md)) (when sticky? " ui-navbar--sticky"))]
+  (when (and sections? (empty? items))
+    (throw (ex-info "uikit-base: a navbar with :sections? has items to mark" {})))
+  (when-let [[p] (and sections? (first (filter (fn [[_ _ a]] (= "true" (:aria-current a))) items)))]
+    (throw (ex-info "uikit-base: with :sections? the section mark is the bar's, so no item carries aria-current \"true\" of its own" {:item p})))
+  (let [class   (str "ui-navbar ui-navbar--expand-" (name (or expand :md)) (when sticky? " ui-navbar--sticky"))
+        section (when sections? (section-of (map first items) current))]
     (cond-> [:div (with-attrs {:class class} attrs [])]
       (some? brand) (conj (wb/link (first brand) {:class "ui-navbar__brand"} (second brand)))
       (empty? items) (cond-> (not (nothing? end)) (conj [:div.ui-navbar__end end]))
@@ -854,13 +911,14 @@
                    [:span.ui-navbar__bars {:aria-hidden "true"}]
                    [:span.ui-sr-only (kit-word request nil :uikit-base/menu)]]
                   (cond-> [:div {:id id :popover "auto" :class "ui-navbar__panel"}
-                           [:nav {:aria-label label :data-wb-nav true}
+                           [:nav {:aria-label label :data-wb-nav (if sections? "sections" true)}
                             (into [:ul.ui-navbar__items]
                                   (for [[p c item-attrs] items]
                                     [:li (if (some? p)
-                                           (wb/link p (cond-> (with-attrs {:class "ui-navbar__link"} item-attrs [])
-                                                        (= p current) (assoc :aria-current "page"))
-                                                    c)
+                                           (navbar-link [p c (cond-> item-attrs
+                                                               (and (= p section) (not= "location" (:aria-current item-attrs)))
+                                                               (assoc :aria-current "true"))]
+                                                        {:current current})
                                            c)]))]]
                     (not (nothing? end)) (conj [:div.ui-navbar__end end]))]))))
 
@@ -1136,11 +1194,11 @@
 
 (defn page-head
   "`(page-head {:title :subtitle :level :actions :attrs})` → a page's own heading inside
-  `<main>`, never the shell's header, which holds the page's `h1`: `title` as an `h2`
-  (or the `level`, 1 to 3), a
+  `<main>`: `title` as the page's `h1` (or the `level`, 1 to 3) — since 0.8.0, when the
+  shell's header became a bar of links, which holds no heading — a
   `subtitle` under it, and `actions` — links or buttons — beside it, wrapping under it
   on a narrow screen."
-  [{:keys [title subtitle level actions attrs] :or {level 2}}]
+  [{:keys [title subtitle level actions attrs] :or {level 1}}]
   (when (or (nil? title) (false? title) (and (string? title) (str/blank? title)))
     (throw (ex-info "uikit-base: a page-head has a title" {})))
   (when-not (#{1 2 3} level) (throw (ex-info "uikit-base: a page-head's level is 1, 2 or 3" {:level level})))

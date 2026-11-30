@@ -95,7 +95,7 @@
     (is (= "uikit-base: a ui-notice on the page is neither the kit's notice nor its alert"
            (try (doall (ut/alerts html)) nil (catch ExceptionInfo e (ex-message e))))
         why))
-  (is (= "uikit-base: an alert on the page is never closed: it is not the kit's"
+  (is (= "uikit-base: an element the kit draws is never closed on the page: it is not the kit's"
          (try (doall (ut/alerts "<p class=\"ui-notice ui-notice--ok\">x")) nil (catch ExceptionInfo e (ex-message e))))))
 
 (deftest alerts-reads-a-heading-only-when-the-kit-drew-one-and-a-way-out-only-when-it-is-the-alerts
@@ -107,3 +107,40 @@
   (is (= [{:kind :ok :role "status" :heading nil :text "Saved" :dismiss nil}]
          (ut/alerts (page-of (fn [q] (list (ui/alert q :ok "Saved") [:a {:href "/x"} "y"])))))
       "a link after the alert, the page's own, is no way out"))
+
+(deftest navbar-reads-the-bar-the-kit-drew-as-a-reader-meets-it
+  (let [full (page-of (fn [q] (list [:main "x"]
+                                    (ui/navbar q {:id "n" :brand ["/" "Sh<op"] :label "Main <\"x" :current "/cart"
+                                                  :items [["/" "Home"] ["/cart" "Ca<rt" {:id "cart"}] ["/s" "Sec" {:aria-current "true"}]
+                                                          ["/l" "Loc" {:aria-current "location"}] [nil [:a {:href "/raw"} "Raw <a>"]]
+                                                          [nil [:a {:href "/r2" :aria-current "location"} "R2"]] [nil (list [:a {:href "/p"} "P"] " " [:a {:href "/q"} "Q"])]
+                                                          [nil (ui/dropdown {:id "more" :label "More" :items [["/m1" "M1"]]})]]
+                                                  :end [:span "me " [:a {:href "/out"} "Out"] [:ul [:li "Ada"]]]}))))]
+    (is (str/includes? full "ui-navbar__panel") "witness: the page holds the kit's bar with its panel")
+    (is (= {:brand {:href "/" :text "Sh<op"} :label "Main <\"x"
+            :items [{:href "/" :text "Home" :current nil} {:href "/cart" :text "Ca<rt" :current "page"}
+                    {:href "/s" :text "Sec" :current "true"} {:href "/l" :text "Loc" :current "location"}
+                    {:href "/raw" :text "Raw <a>" :current nil} {:href "/r2" :text "R2" :current "location"}
+                    {:href nil :text "P Q" :current nil} {:href nil :text "More M1" :current nil}]
+            :end "me Out Ada"}
+           (ut/navbar full))
+        "the brand, the nav's name, every item in order with its mark — a host's link and a dropdown included — and the end's text, the toggle's word in none of them"))
+  (is (= {:brand {:href "/" :text "Shop"} :label nil :items [] :end "Sign in"}
+         (ut/navbar (page-of (fn [q] (ui/navbar q {:brand ["/" "Shop"] :end [:a {:href "/login"} "Sign in"]})))))
+      "a bar with no items: no nav, its end read")
+  (is (= {:brand {:href "/" :text "B"} :label "M" :items [{:href "/a" :text "A" :current "page"}] :end nil}
+         (ut/navbar (page-of (fn [q] (ui/navbar q {:id "n" :brand ["/" "B"] :label "M" :current "/a" :items [["/a" "A"]]
+                                                   :attrs (into {:id "bar" :aria-label "Site bar"} (for [i (range 12)] [(keyword (str "data-k" i)) "v"]))})))))
+      "a bar whose attributes put its class anywhere in its tag is read all the same")
+  (is (= {:brand {:href "/" :text "Shop"} :label nil :items [] :end "A"}
+         (ut/navbar (page-of (fn [q] (ui/navbar q {:brand ["/" "Shop"] :end [:nav {:aria-label "Help"} [:ul [:li [:a {:href "/h"} "A"]]]]})))))
+      "a nav and a list in the end are the end's, not the bar's items")
+  (is (= {:brand nil :label "M" :items [{:href "/a" :text "A" :current nil}] :end nil}
+         (ut/navbar (page-of (fn [q] (ui/navbar q {:id "n" :label "M" :items [["/a" "A"]]})))))
+      "no brand, no end: both nil")
+  (is (nil? (ut/navbar (page-of (fn [q] (list [:main "x"] (ui/sidenav q {:label "Site" :items [["/a" "A"]]}))))))
+      "a page with no bar, a sidenav's links notwithstanding, has none")
+  (is (= "uikit-base: a page holds two navbars, so a test cannot tell which it reads"
+         (ex-message (try (ut/navbar (page-of (fn [q] (list (ui/navbar q {:brand ["/" "A"]}) (ui/navbar q {:brand ["/" "B"]})))))
+                          (catch ExceptionInfo e e))))
+      "two bars are refused, never one read for the other"))
