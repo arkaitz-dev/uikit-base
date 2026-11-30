@@ -5,7 +5,7 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
-## 0.8.0 — unreleased
+## 0.8.0 — 2026-11-30
 
 What adopting the navbar in four applications found missing.
 
