@@ -2101,7 +2101,10 @@
         "a path with a query and a fragment is no section either")
     (is (= {"/a?x=1" "true"} (marks-of (html (ui/navbar {} {:id "n" :label "M" :current "/a/b" :sections? true :items [["/a?x=1" "A"]]}))))
         "a path's query is no part of its prefix")
-    (is (= ["uikit-base: a navbar with :sections? has items to mark" {}] (refusal #(ui/navbar {} {:brand ["/" "B"] :sections? true}))))
+    (is (= (html (ui/navbar {} {:brand ["/" "B"] :end "x"})) (html (ui/navbar {} {:brand ["/" "B"] :end "x" :sections? true})))
+        "on a bar with no items the option does nothing: one bar drawn for every page passes it where there are no links (0.8.1)")
+    (is (str/includes? (html (ui/navbar {} {:brand ["/" "B"] :end "x" :sections? true})) "<div class=\"ui-navbar__end\">x</div>")
+        "witness: that bar is drawn, its end in it")
     (is (= ["uikit-base: with :sections? the section mark is the bar's, so no item carries aria-current \"true\" of its own" {:item "/s"}]
            (refusal #(ui/navbar {} {:id "n" :label "M" :sections? true :items [["/s" "S" {:aria-current "true"}]]}))))
     (is (some? (ui/navbar {} {:id "n" :label "M" :items [["/s" "S" {:aria-current "true"}]]})) "witness: without the option a host's true is its own")))

@@ -876,7 +876,8 @@
   script, which judges them all after the load: one that is the page, or a longer prefix, takes
   the mark from the item the server marked.
   Each item with a path is drawn by `navbar-link`, so an htmx answer can replace one with the
-  very same link, out of band.
+  very same link, out of band. On a bar with no items the option does nothing, so one bar
+  drawn for every page may pass it on the pages that have no links (since 0.8.1).
   `:attrs` go on the bar. A bar with neither brand, items nor end, two items with one path,
   an item with nothing in it, or an `:expand` that is not one of the three, is refused."
   [request {:keys [id brand label items current end expand sticky? sections? attrs]}]
@@ -895,8 +896,6 @@
       (throw (ex-info "uikit-base: a navbar's items are each its own path" {}))))
   (when-not (or (nil? brand) (and (vector? brand) (= 2 (count brand)) (not (nothing? (second brand)))))
     (throw (ex-info "uikit-base: a navbar's brand is [path label], the label something to read" {})))
-  (when (and sections? (empty? items))
-    (throw (ex-info "uikit-base: a navbar with :sections? has items to mark" {})))
   (when-let [[p] (and sections? (first (filter (fn [[_ _ a]] (= "true" (:aria-current a))) items)))]
     (throw (ex-info "uikit-base: with :sections? the section mark is the bar's, so no item carries aria-current \"true\" of its own" {:item p})))
   (let [class   (str "ui-navbar ui-navbar--expand-" (name (or expand :md)) (when sticky? " ui-navbar--sticky"))

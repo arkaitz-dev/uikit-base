@@ -5,6 +5,13 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
+## 0.8.1 — unreleased
+
+- **Fixed:** `navbar` refused `:sections? true` on a bar with no items, so a host that draws one
+  bar for every page, passing the option always, threw on its sign-in and error pages, which
+  have no links. The option now does nothing there. Found adopting 0.8.0 in a host (academy
+  U-D1).
+
 ## 0.8.0 — 2026-11-30
 
 What adopting the navbar in four applications found missing.
