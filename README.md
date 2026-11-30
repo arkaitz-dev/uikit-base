@@ -292,6 +292,7 @@ Since 0.7.0:
                                                          [nil (ui/dropdown {:id "more" :label "More" :items more})]]
                                                  :end sign-out-form :expand :md :sticky? true})
                      :content …})
+(ui/navbar request {:brand ["/" "Shop"] :end sign-in-link :sticky? true})   ; no items: a sign-in page's
 (ui/dropdown {:id "acts" :label "Actions" :direction :up :align :end
               :items [[:header "Order"] ["/open" "Open"] ["/old" "Archived" {:disabled? true}] :divider [nil archive]]})
 (ui/offcanvas request {:id "filters" :title "Filters" :side :bottom} …)   ; :top too
@@ -338,7 +339,7 @@ replaces `<main>` alone. The kit fills it with three pieces:
 From 48em the sheet's body is drawn in the page under its title, a quiet heading with no
 close, and stays in view as the page scrolls, a gap below a sticky navbar; below 48em the
 button opens it as a sheet, and a link chosen in it closes it. The button belongs in the
-aside, never in a navbar's `:end`, which a narrow navbar folds into its own panel. A page's
+aside, never in a navbar's `:end`, which a narrow navbar with items folds into its own panel. A page's
 own contents fit the same three pieces with a `scrollspy` in place of the `sidenav`, as the
 gallery's `/` does. Pages that do not share an aside should then load whole when a link
 crosses between them, or the aside keeps the contents of a page it no longer stands beside:

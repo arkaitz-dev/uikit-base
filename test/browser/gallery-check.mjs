@@ -3160,6 +3160,54 @@ for (const [mode, init] of Object.entries(modes)) {
       return { h: t.height, bar: b.height, step, above: t.top - b.top, below: b.bottom - t.bottom }; });
     await q.close(); return { ...s, errs };
   }, s => s.step > 0 && s.h >= 24 && s.h <= s.bar - 1 - 2 * s.step && Math.abs(s.above - s.below) <= 1.5);
+  // A bar with no items (a sign-in page's): its end is the bar's own child, with no panel to sit
+  // in. From 48em the expand query already draws an end inline, so the narrow cases carry the
+  // new rule's signal; rtl because the end is placed by a logical margin. Narrow, a long brand
+  // (squeezed: the one-row claim) fills the row whatever the end's margin, so a short brand
+  // with room left over is what shows the end pushed to the inline end. The row is the bar's
+  // own min-block-size, read through a probe of that expression, so it follows the tokens; the
+  // 0.5px and 1px are sub-pixel rounding (the 1 subtracted below the end is the bar's edge).
+  await check('navbar: with no items, its end stands inline at the bar\'s inline end at every width, one row, mirrored under rtl', async () => {
+    const out = {}, failed = [];
+    for (const [w, dir, path] of [[360, 'ltr', '/no-items'], [360, 'rtl', '/no-items'], [1024, 'ltr', '/no-items'], [1024, 'rtl', '/no-items'],
+                                  [360, 'ltr', '/no-items/short'], [360, 'rtl', '/no-items/short']]) {
+      const short = path.endsWith('/short'), tag = `${w}/${dir}${short ? '/short' : ''}`;
+      const [q, errs] = await pageAt(w, path);
+      await q.evaluate((d) => { document.documentElement.dir = d; }, dir); await frames(q);
+      const g = await q.evaluate(() => {
+        const bar = document.querySelector('.ui-navbar'); if (!bar) return null;
+        const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
+        const end = bar.querySelector('.ui-navbar__end'), brand = bar.querySelector('.ui-navbar__brand');
+        const d = document.createElement('div'); d.style.setProperty('block-size', 'calc(var(--ui-font-size-xl) * var(--ui-line-height-tight) + 2 * var(--ui-spacing-xs) + 1px)');
+        document.body.append(d); const row = d.getBoundingClientRect().height; d.remove();
+        const cs = getComputedStyle(bar), ecs = end && getComputedStyle(end);
+        const a = end?.querySelector('a'), btn = end?.querySelector('.ui-btn');
+        return { row, bar: r(bar), padL: parseFloat(cs.paddingLeft), padR: parseFloat(cs.paddingRight),
+          toggles: bar.querySelectorAll('.ui-navbar__toggle').length, panels: bar.querySelectorAll('.ui-navbar__panel, [popover]').length, navs: bar.querySelectorAll('nav').length,
+          endOwn: !!end && end.parentElement === bar, end: end && r(end), endPad: ecs && [ecs.paddingTop, ecs.paddingRight, ecs.paddingBottom, ecs.paddingLeft], endDir: ecs?.direction,
+          endOver: end ? end.scrollWidth - end.clientWidth : null, a: a && r(a), btn: btn && r(btn),
+          brand: brand && r(brand), squeezed: !!brand && brand.scrollWidth > brand.clientWidth };
+      });
+      await q.close(); out[tag] = g;
+      if (errs.length) failed.push(`${tag}: page errors ${errs.join('; ')}`);
+      if (!g) { failed.push(`${tag}: no bar on ${path}`); continue; }
+      if (g.toggles || g.panels || g.navs) failed.push(`${tag}: a bar with no items draws a toggle (${g.toggles}), a panel (${g.panels}) or a nav (${g.navs})`);
+      if (!g.endOwn || !g.a || !g.btn || !(g.a.h > 0 && g.btn.h > 0)) { failed.push(`${tag}: no end of the bar's own holding its link and button (own ${g.endOwn}, link ${!!g.a}, button ${!!g.btn})`); continue; }
+      if (g.endDir !== dir) failed.push(`${tag}: the page is not ${dir} (the end reads ${g.endDir})`);
+      if (w === 360 && !short && !g.squeezed) failed.push(`${tag}: the brand is not cut short, so the row is not squeezed and staying one row proves nothing`);
+      const room = dir === 'ltr' ? g.end.l - g.brand.r : g.brand.l - g.end.r;
+      if (short && (g.squeezed || !(room > 0))) failed.push(`${tag}: the short brand leaves no room before the end (cut short ${g.squeezed}, room ${room}), so the end's place proves nothing`);
+      const want = dir === 'ltr' ? g.bar.r - g.padR : g.bar.l + g.padL, got = dir === 'ltr' ? g.end.r : g.end.l;
+      if (Math.abs(got - want) > 0.5) failed.push(`${tag}: the end is not at the bar's inline end (its ${dir === 'ltr' ? 'right' : 'left'} ${got}, the bar's content edge ${want})`);
+      if (g.endPad.some(v => v !== '0px')) failed.push(`${tag}: the end keeps a padding of its own (${g.endPad.join(' ')}), the panel's`);
+      if (Math.abs((g.end.t - g.bar.t) - (g.bar.b - 1 - g.end.b)) > 1) failed.push(`${tag}: the end is not centred in the row (${g.end.t - g.bar.t} above, ${g.bar.b - 1 - g.end.b} below)`);
+      if (Math.abs(g.bar.h - g.row) > 0.5) failed.push(`${tag}: the bar is ${g.bar.h}px tall, not its one row of ${g.row}px`);
+      if (Math.abs((g.a.t + g.a.b) / 2 - (g.btn.t + g.btn.b) / 2) > 1 || (dir === 'ltr' ? g.a.r > g.btn.l : g.btn.r > g.a.l) || g.endOver > 0)
+        failed.push(`${tag}: the link and the button are not side by side in the end (link ${g.a.l}..${g.a.r}@${g.a.t}, button ${g.btn.l}..${g.btn.r}@${g.btn.t}, overflow ${g.endOver})`);
+      if (dir === 'ltr' ? g.brand.r > g.end.l : g.end.r > g.brand.l) failed.push(`${tag}: the brand and the end overlap or stand in the wrong order (brand ${g.brand.l}..${g.brand.r}, end ${g.end.l}..${g.end.r})`);
+    }
+    return { out, failed, seen: Object.keys(out).length };
+  }, s => s.seen === 6 && s.failed.length === 0);
   // /second's need is wherever its items stop fitting; it is found, not assumed: the narrowest
   // width from its sm breakpoint to the gallery's 768px container at which the bar is inline,
   // swept upward 2px at a time, once per mode. The checks that work around it read it: under

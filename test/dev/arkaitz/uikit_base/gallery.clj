@@ -295,6 +295,17 @@
                  :header (header request :md nil)
                  :content [:div.ui-stack {:id "third"} [:h2 "Third page"] [:p "Another page to swap to."]]})))
 
+(defn- no-items-page
+  "A bar with no items, as a host's sign-in page draws one: its brand and its end, a link and
+  a small kit button, sticky. On `/no-items` the brand is long enough to be cut short at a
+  phone's width; on `/no-items/short` it is short, so the row has room left between the two."
+  [request]
+  (response/ok
+    (shell/page {:request request :title "uikit-base gallery: a bar with no items"
+                 :header (ui/navbar request {:brand ["/" (if (= "/no-items/short" (:uri request)) "Shop" "uikit-base, a gallery of every component the kit draws")] :sticky? true
+                                             :end (list [:a {:href "/"} "Sign in"] (ui/button {:type "button" :size :sm} "Help"))})
+                 :content [:div.ui-stack {:id "no-items"} [:h2 "A bar with no items"] [:p "Its brand and its end alone."]]})))
+
 (def ^:private width-css
   "What the header-width pages add: `tall` styles the root's scrollbar 15px wide, which a
   Chromium launched without --hide-scrollbars then lays out, so the body's width and 100vw
@@ -452,6 +463,8 @@
   (wb/handler {:routes  [["/" {:get page}]
                          ["/second" {:get second-page}]
                          ["/third" {:get third-page}]
+                         ["/no-items" {:get no-items-page}]
+                         ["/no-items/short" {:get no-items-page}]
                          ["/toasts" {:get toasts-page}]
                          ["/lists" {:get lists-page}]
                          ["/cards" {:get cards-page}]

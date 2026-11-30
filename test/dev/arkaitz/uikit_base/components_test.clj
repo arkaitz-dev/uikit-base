@@ -1984,8 +1984,6 @@
              (refusal #(ui/navbar {} (assoc ok :id id)))) (pr-str id)))
     (doseq [x [:xl :xs "md" 768]]
       (is (= ["uikit-base: a navbar's :expand is :sm, :md or :lg" {:expand x}] (refusal #(ui/navbar {} (assoc ok :expand x)))) (pr-str x)))
-    (doseq [items [[] nil]]
-      (is (= ["uikit-base: a navbar's items are one or more" {}] (refusal #(ui/navbar {} (assoc ok :items items)))) (pr-str items)))
     (is (= ["uikit-base: every item of a navbar has a label" {}] (refusal #(ui/navbar {} (assoc ok :items [["/a" " "]])))))
     (is (= ["uikit-base: every item of a navbar has a label" {}] (refusal #(ui/navbar {} (assoc ok :items [[nil nil]])))) "a raw item holds something")
     (is (= ["uikit-base: a navbar item's attributes are a map" {:attributes "x"}] (refusal #(ui/navbar {} (assoc ok :items [["/a" "A" "x"]])))))
@@ -2005,3 +2003,30 @@
     (is (= ["web-base: link's attrs may not give an href or an htmx attribute" {:wb/link :attrs}]
            (refusal #(ui/navbar {} (assoc ok :items [["/a" "A" {:hx-swap-oob "true"}]]))))
         "an item that needs htmx of its own is a raw [:a]")))
+
+(deftest a-navbar-with-no-items-is-its-brand-and-its-end-and-no-nav
+  ;; No :id or :label in any fixture here: either one present would hide a requirement left
+  ;; on a bar that draws neither the panel nor the nav they name.
+  (let [brand (nav-link "class=\"ui-navbar__brand\" " "/" "Sh&lt;op")
+        end   "<div class=\"ui-navbar__end\"><b>me</b></div>"]
+    (doseq [items [[] nil]]
+      (is (= (str "<div class=\"ui-navbar ui-navbar--expand-md ui-navbar--sticky\">" brand end "</div>")
+             (html (ui/navbar {} {:brand ["/" "Sh<op"] :end [:b "me"] :sticky? true :items items}))) (str "brand and end, " (pr-str items)))
+      (doseq [e [nil "" " "]]
+        (is (= (str "<div class=\"ui-navbar ui-navbar--expand-md\">" brand "</div>")
+               (html (ui/navbar {} {:brand ["/" "Sh<op"] :end e :items items})))
+            (str "brand alone, as an error page's, with no end drawn for end " (pr-str e) ", items " (pr-str items))))
+      (is (= (str "<div class=\"ui-navbar ui-navbar--expand-lg\">" end "</div>")
+             (html (ui/navbar {} {:end [:b "me"] :expand :lg :items items}))) (str "end alone, " (pr-str items)))
+      (doseq [e [nil "" " "]]
+        (is (= ["uikit-base: a navbar holds a brand, items or an end" {}] (refusal #(ui/navbar {} {:end e :items items})))
+            (str "a bar that would draw nothing, end " (pr-str e) ", items " (pr-str items))))
+      (is (= ["uikit-base: a navbar's :expand is :sm, :md or :lg" {:expand :xl}] (refusal #(ui/navbar {} {:brand ["/" "B"] :expand :xl :items items})))
+          "its :expand is still checked")
+      (is (= ["uikit-base: a navbar's brand is [path label], the label something to read" {}] (refusal #(ui/navbar {} {:brand ["/" ""] :end "x" :items items})))
+          "its brand is still checked"))
+    ;; Paired witnesses: with items the panel and nav are drawn, so their id and name are still
+    ;; demanded; a bar with no items passing would otherwise prove only that the checks were deleted.
+    (is (= ["uikit-base: a navbar is named by its label" {:label nil}] (refusal #(ui/navbar {} {:id "n" :items [["/a" "A"]]}))))
+    (is (= ["uikit-base: a navbar's :id is one word, a letter first, that an element carries as its id" {:id nil}]
+           (refusal #(ui/navbar {} {:label "M" :items [["/a" "A"]]}))))))

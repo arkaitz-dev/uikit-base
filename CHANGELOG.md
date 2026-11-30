@@ -34,7 +34,8 @@ recorded, and a palette at AAA.
   attributes kept, so an out-of-band target survives) or a dropdown, and an `:end` for the
   identity. Below `:expand` (`:sm`, `:md`, `:lg`), and whenever its items do not fit its one
   row, they fold into a panel a toggle opens; `:sticky? true` keeps it at the top, with the
-  scroll padding a fragment needs. It follows `:full`, `:measure` and `:aligned`.
+  scroll padding a fragment needs. It follows `:full`, `:measure` and `:aligned`. With no
+  items, as on a sign-in or an error page, it is the brand and the end alone, with no nav.
 - **`sidenav`**, a column of the site's pages for the shell's `:aside`, with headers and one
   level of groups, and the recipe that puts it in a responsive offcanvas: the menu in the
   page from 48em, sticky below the bar, titled; a sheet below it.

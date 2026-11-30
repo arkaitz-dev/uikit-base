@@ -1055,6 +1055,9 @@
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-spacing-sm); padding: var(--ui-spacing-sm) var(--ui-spacing-sm) 0;
     }
     .ui-navbar__end .ui-btn { padding-block: var(--ui-spacing-xs); }
+    /* A bar with no items has no panel to fold its end into: the end is the bar's own child and
+     * stands inline at the bar's inline end at every width, as it does in the panel drawn inline. */
+    .ui-navbar > .ui-navbar__end { margin-inline-start: auto; padding: 0; flex-wrap: nowrap; white-space: nowrap; }
     /* From the breakpoint up, unless ui.js found the row too narrow: author CSS outranks the user
      * agent's display: none on a closed popover, and these undo the rest of its popover look. */
     /* Forced colours drop the hover ground, and a hover has no rail: an item under the pointer

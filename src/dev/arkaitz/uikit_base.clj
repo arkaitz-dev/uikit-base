@@ -822,15 +822,20 @@
   the column with its content, its panel's too, over `<main>`'s text and its ground painted
   out to the window's edges — as `border-image`, which a host restyling the bar's background
   or bottom border there restyles too.
-  `:attrs` go on the bar. No items, two with one path, an item with nothing in it, or an
-  `:expand` that is not one of the three, is refused."
+  With no `:items`, as on a sign-in page or an error page, the bar is its brand and its
+  `:end` alone, the end inline at its inline end at every width: no nav, no toggle, no panel,
+  so `:id` and `:label`, which name those, are not needed.
+  `:attrs` go on the bar. A bar with neither brand, items nor end, two items with one path,
+  an item with nothing in it, or an `:expand` that is not one of the three, is refused."
   [request {:keys [id brand label items current end expand sticky? attrs]}]
-  (id! "a navbar" :id id)
-  (named! "a navbar" label)
   (when-not (or (nil? expand) (expands expand))
     (throw (ex-info "uikit-base: a navbar's :expand is :sm, :md or :lg" {:expand expand})))
-  (when (empty? items) (throw (ex-info "uikit-base: a navbar's items are one or more" {})))
-  (named-items! "navbar" items)
+  (when (and (empty? items) (nil? brand) (nothing? end))
+    (throw (ex-info "uikit-base: a navbar holds a brand, items or an end" {})))
+  (when (seq items)
+    (id! "a navbar" :id id)
+    (named! "a navbar" label)
+    (named-items! "navbar" items))
   (when-let [bad (first (keep (fn [[_ _ a]] (when (and (some? a) (not (map? a))) [a])) items))]
     (throw (ex-info "uikit-base: a navbar item's attributes are a map" {:attributes (first bad)})))
   (let [paths (keep first items)]
@@ -841,9 +846,10 @@
   (let [class (str "ui-navbar ui-navbar--expand-" (name (or expand :md)) (when sticky? " ui-navbar--sticky"))]
     (cond-> [:div (with-attrs {:class class} attrs [])]
       (some? brand) (conj (wb/link (first brand) {:class "ui-navbar__brand"} (second brand)))
+      (empty? items) (cond-> (not (nothing? end)) (conj [:div.ui-navbar__end end]))
       ;; One box for the toggle and its panel, drawn as none, so ui.js places the panel under
       ;; its parent's first child, the toggle, as it places a dropdown's menu.
-      true (conj [:div.ui-navbar__collapse
+      (seq items) (conj [:div.ui-navbar__collapse
                   [:button {:type "button" :class "ui-btn ui-navbar__toggle" :popovertarget id}
                    [:span.ui-navbar__bars {:aria-hidden "true"}]
                    [:span.ui-sr-only (kit-word request nil :uikit-base/menu)]]

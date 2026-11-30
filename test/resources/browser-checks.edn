@@ -3,10 +3,10 @@
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
 {:checked "2026-11-30"
- :files {"kit.css" "71922361ff47fb78c8c3121d60403dedb95a2c85c2929fea95181fa5f69e59a7"
+ :files {"kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "6ae577828830cfc173b17da620ff67b0ce61b0397b5794c9279a851d5a820b6d"
-         "gallery-check.mjs" "34ca57a00702958de9cc1835ba888ed01406b5943dae4951eab67aa351a54531"
+         "gallery-check.mjs" "85bd354d139b1a7e9335b8e087b3cd64e854dc2d8b60919cf92ef63aa78157b3"
          "wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}
  :runs [
   {:engine "webkit" :version "26.0"
@@ -96,6 +96,7 @@
      "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
      "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
      "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
+     "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
      "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
      "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
      "navbar: its items growing and shrinking around the width they need raise no error" true
@@ -201,6 +202,7 @@
      "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
      "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
      "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
+     "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
      "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
      "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
      "navbar: its items growing and shrinking around the width they need raise no error" true
@@ -308,6 +310,7 @@
      "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
      "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
      "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
+     "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
      "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
      "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
      "navbar: its items growing and shrinking around the width they need raise no error" true
@@ -413,6 +416,7 @@
      "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
      "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
      "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
+     "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
      "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
      "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
      "navbar: its items growing and shrinking around the width they need raise no error" true
@@ -518,6 +522,7 @@
      "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
      "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
      "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
+     "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
      "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
      "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
      "navbar: its items growing and shrinking around the width they need raise no error" true
