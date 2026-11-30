@@ -12,7 +12,7 @@ in the kit. Anything you want different, you write in your own stylesheet, and i
 overrides the kit without a fight.
 
 ```clojure
-dev.arkaitz/uikit-base {:mvn/version "0.6.0"}
+dev.arkaitz/uikit-base {:mvn/version "0.7.0"}
 ```
 
 It needs web-base 0.25.0 or later, and 0.27.0 or later from uikit-base 0.7.0.
@@ -71,6 +71,10 @@ It needs web-base 0.25.0 or later, and 0.27.0 or later from uikit-base 0.7.0.
    the jar, but a running host never loads it.
 
 ## The palette
+
+The colours are not a theme to pick from: they are derived. From the one to three colours
+you choose, the engine builds the palette that is best for accessibility and for function,
+and the kit paints with nothing else.
 
 From the seeds come the 72 colours of basaku's `brandTheme` — `--ui-background`,
 `--ui-surface`, `--ui-on-surface`, `--ui-primary`, `--ui-on-primary`, `--ui-primary-hover`,
@@ -131,27 +135,29 @@ Use them in your own CSS and they follow the brand.
 | `ui-notice`, `ui-notice--ok` `--info` `--warning` `--error` | what an action answered |
 | `ui-alert`, `ui-alert__body` `__heading` `__dismiss` | a notice with a heading and a way out |
 | `ui-page-head`, `ui-page-head__title` `__sub` `__actions` | a page's own heading |
-| `ui-crumbs`, `ui-tabs`, `ui-tabs--pills` `--fill` `--justify` | where a page sits; the views of one list, as tabs or pills |
+| `ui-navbar`, `ui-navbar__brand` `__items` `__link` `__end` `__panel` `__toggle`, `ui-navbar--expand-sm` `-md` `-lg` `--sticky` `--collapsed` | the bar at the top of every page, its panel below a breakpoint or when its items do not fit |
+| `ui-sidenav`, `ui-sidenav__items` `__link` `__header` `__group` `__summary` | a column of the site's pages, for the shell's aside |
+| `ui-crumbs`, `ui-tabs`, `ui-tabs--pills` `--fill` `--justify` `--vertical` | where a page sits; the views of one list, as tabs or pills, in a line or a column |
 | `ui-table`, `ui-table-wrap`, `ui-num`, `ui-table--striped` `--hover` `--bordered` `--compact` | a table, the region that scrolls a wide one, a number's cell, its variants |
 | `ui-rows`, `ui-row`, `ui-rows--plain` | a list of rows that wrap; one with no line, padding or border |
-| `ui-list-group`, `ui-list-group__item` `__action`, `ui-list-group--flush` | items in one bordered column, linked or held |
+| `ui-list-group`, `ui-list-group__item` `__action`, `ui-list-group__item--action`, `ui-list-group--flush` `--numbered` `--horizontal` `--horizontal-sm` `-md` `-lg` | items in one bordered column, linked or held, numbered, or in a row |
 | `ui-pairs` | a description list |
 | `ui-empty` | what a list says when it has nothing |
 | `ui-thread`, `ui-message`, `ui-message__meta` | a conversation, a message and who wrote it when |
-| `ui-pager`, `ui-pager__where`, `ui-pager__pages`, `ui-pager--sm` `--lg` | the links to the page before and after, where the reader is, the numbered pages |
-| `ui-badge`, `ui-badge--success` `--danger` `--warning` `--info`, `ui-badge--corner` | a status as a label; one on its container's corner |
-| `ui-progress`, `ui-progress--striped` `--animated`, `ui-meter` | the platform's progress and meter |
-| `ui-spinner`, `ui-spinner--grow`, `ui-placeholders`, `ui-placeholder` | something loading, a ring or a growing dot; bars standing in for content, each sized |
-| `ui-card`, `ui-card__head`, `ui-card__foot`, `ui-card__img`, `ui-card__nav`, `ui-card-group` | a raised surface, its heading, footer, image and nav; cards joined side by side |
+| `ui-pager`, `ui-pager__where`, `ui-pager__pages` `__gap`, `ui-pager--sm` `--lg` | the links to the page before and after, where the reader is, the numbered pages and a run left out |
+| `ui-badge`, `ui-badge--primary` `--success` `--danger` `--warning` `--info`, `ui-badge--corner` | a status as a label; one on its container's corner |
+| `ui-progress`, `ui-progress--striped` `--animated`, `ui-progress-field`, `ui-progress-field__head` `__value`, `ui-meter` | the platform's progress and meter; a progress shown with its name and value |
+| `ui-spinner`, `ui-spinner--grow` `--sm` `--lg`, `ui-placeholders`, `ui-placeholders--xs` `--sm` `--lg`, `ui-placeholder`, `ui-placeholder--w25` `--w50` `--w75` `--w100` | something loading, a ring or a growing dot; bars standing in for content, each sized |
+| `ui-card`, `ui-card__head` `__subtitle` `__body` `__foot` `__img` `__nav` `__overlay`, `ui-card--horizontal` `--horizontal-sm` `-md` `-lg` `--overlay`, `ui-card-group` | a raised surface, its heading, subtitle, body, footer, image and nav; one beside its image or over it; cards joined side by side |
 | `ui-figure`, `ui-figure__img` `__caption` | an image and what it is |
-| `ui-collapse`, `ui-collapse__summary` `__body`, `ui-accordion`, `ui-accordion__item` `__summary` `__body` | details that open and close; a column of them |
+| `ui-collapse`, `ui-collapse__summary` `__body`, `ui-accordion`, `ui-accordion__item` `__summary` `__body`, `ui-accordion--flush` | details that open and close; a column of them |
 | `ui-scroller`, `ui-scroller__list` `__item` | one line that scrolls sideways and snaps |
 | `ui-dialog`, `ui-dialog__head` `__title` `__body` `__foot`, `ui-dialog--sm` `--lg` `--xl` `--fullscreen` `--fullscreen-sm` `-md` `-lg` `--top` `--scrollable` | a modal dialog |
-| `ui-offcanvas`, `ui-offcanvas--start` `--end` | a dialog drawn as a sheet along one side |
-| `ui-dropdown`, `ui-dropdown__menu` `__items` `__item`, `ui-popover-wrap`, `ui-popover`, `ui-popover__head` | a menu of links and actions; a box beside its button |
+| `ui-offcanvas`, `ui-offcanvas--start` `--end` `--top` `--bottom`, `ui-offcanvas--responsive-sm` `-md` `-lg` | a dialog drawn as a sheet along one side; in the page from a breakpoint up |
+| `ui-dropdown`, `ui-dropdown__menu` `__items` `__item` `__header` `__divider`, `ui-dropdown--up` `--start` `--end` `--align-end`, `ui-popover-wrap`, `ui-popover`, `ui-popover__head` | a menu of links and actions; a box beside its button |
 | `ui-tooltip-wrap`, `ui-tooltip` | a control and the text that describes it |
-| `ui-toasts`, `ui-toast`, `ui-toast--ok` `--info` `--warning` `--error`, `ui-toast__body` `__heading` `__close` | where toasts appear; a toast |
-| `ui-carousel`, `ui-carousel__controls` `__viewport` `__slide` `__prev` `__next` `__rotate` | slides shown one at a time |
+| `ui-toasts`, `ui-toasts--top-start` `--top-center` `--top-end` `--middle-start` `--middle-center` `--middle-end` `--bottom-start` `--bottom-center`, `ui-toast`, `ui-toast--ok` `--info` `--warning` `--error` `--filled`, `ui-toast__body` `__heading` `__close` | where toasts appear, at the bottom end unless placed elsewhere; a toast, edged or filled |
+| `ui-carousel`, `ui-carousel__controls` `__viewport` `__slide` `__prev` `__next` `__rotate` `__indicators` `__indicator`, `ui-carousel--fade` | slides shown one at a time, a button per slide, or fading in place |
 | `ui-scrollspy` | links to this page's sections, the one in view marked |
 | `ui-stack`, `ui-cluster`, `ui-grid` | blocks one under another; items that wrap; as many columns as fit |
 | `ui-sr-only` | text a screen reader reads and the eye does not see |
@@ -278,6 +284,66 @@ And with `ui.js` for what a browser lacks:
 (ui/scrollspy {:label "On this page" :items [["#buttons" "Buttons"] ["#forms" "Forms"]]})
 ```
 
+Since 0.7.0:
+
+```clojure
+(shell/page request {:header (ui/navbar request {:brand ["/" "Shop"] :label "Main" :current (:uri request)
+                                                 :items [["/orders" "Orders"] ["/cart" "Cart" {:id "cart-link"}]
+                                                         [nil (ui/dropdown {:id "more" :label "More" :items more})]]
+                                                 :end sign-out-form :expand :md :sticky? true})
+                     :content …})
+(ui/dropdown {:id "acts" :label "Actions" :direction :up :align :end
+              :items [[:header "Order"] ["/open" "Open"] ["/old" "Archived" {:disabled? true}] :divider [nil archive]]})
+(ui/offcanvas request {:id "filters" :title "Filters" :side :bottom} …)   ; :top too
+(ui/tabs-nav request {:label "Settings" :items items :current here :vertical? true})
+(ui/field request {:id "size" :label "Size" :type "radio" :inline? true :options sizes})
+(ui/field request {:id "tags" :label "Tags" :type "select" :multiple? true :options tags :value ["a" "c"]})
+(ui/field request {:id "ref" :label "Reference" :value ref :plaintext? true})
+(ui/field request {:id "qty" :label "Qty" :type "number" :invalid-message :error/qty})
+(ui/dialog request {:id "big" :title "Details" :size :xl :fullscreen :md :align :top} …)
+(ui/dialog-button {:dialog "next-step" :replace? true} "Next")        ; inside an open dialog
+(ui/toasts {:placement :top-center} (ui/toast request {:kind :error :filled? true} "Not saved."))
+(ui/progress request {:value 0.29 :label "Upload" :show-label? true})   ; "Upload", then "29%"
+(ui/badge :primary "New")
+(ui/close-button request {:disabled true})
+(ui/list-group {:items items :numbered? true :horizontal :md})          ; :flush? in a card
+(ui/accordion {:flush? true :items [["First" "One."] ["Second" "Two."]]})
+(ui/card {:title "Ada" :subtitle "Engineer" :image img :horizontal :md} …)   ; or :overlay? true
+(ui/pager request {:previous p :next n :current 4
+                   :pages [["/?p=1" 1] :ellipsis ["/?p=4" 4] ["/?p=5" 5] :ellipsis ["/?p=9" 9]]})
+(ui/carousel request {:label "Featured" :slides slides :indicators? true :fade? true})
+```
+
+The mark between two crumbs is the host's to change, for the eye alone:
+`.ui-crumbs { --ui-crumbs-divider: "›"; }` in its own stylesheet. Quote it: an unquoted
+value is no string, and the mark is silently gone.
+
+**A side menu.** web-base's shell `:aside` (0.27.0) stands beside `<main>` from 48em,
+against the window's inline-start edge, and every `wb/link` swap keeps it, since a swap
+replaces `<main>` alone. The kit fills it with three pieces:
+
+```clojure
+(shell/page request
+  {:header  (ui/navbar request {…})
+   :aside   (list (ui/dialog-button {:dialog "side" :class "ui-d-md-none"} "Menu")
+                  (ui/offcanvas request {:id "side" :title "Site" :responsive :md}
+                    (ui/sidenav request {:label "Site" :current (:uri request)
+                                         :items [["/docs" "Overview"]
+                                                 [:header "Guides"]
+                                                 ["/docs/start" "Getting started"]
+                                                 [:group "Reference" [["/docs/api" "API"] ["/docs/css" "CSS"]]]]})))
+   :content …})
+```
+
+From 48em the sheet's body is drawn in the page under its title, a quiet heading with no
+close, and stays in view as the page scrolls, a gap below a sticky navbar; below 48em the
+button opens it as a sheet, and a link chosen in it closes it. The button belongs in the
+aside, never in a navbar's `:end`, which a narrow navbar folds into its own panel. A page's
+own contents fit the same three pieces with a `scrollspy` in place of the `sidenav`, as the
+gallery's `/` does. Pages that do not share an aside should then load whole when a link
+crosses between them, or the aside keeps the contents of a page it no longer stands beside:
+the gallery answers such a swap with `HX-Redirect`, reading htmx's `HX-Current-URL`.
+
 Every component takes its own attributes. A `:class` is added to the kit's, and anything
 else wins, except what correctness needs, which no attribute changes:
 
@@ -368,30 +434,26 @@ others on a backdrop press, and places dropdowns, popovers and tooltips. Invoker
 (`commandfor`) are the platform's; the script hands the focus back to a dialog's opener,
 which WebKit does not do after a mouse press. A browser that has them
 gets the platform's own. In every browser it closes a dialog its replacing button leaves and
-hands the focus back across the two. It also shows tooltips, times and closes toasts, turns carousels
-and marks the scrollspy, and it runs again after every htmx swap.
+hands the focus back across the two, and closes an open offcanvas when a link in it is
+chosen, leaving the focus where the link takes it. It fits each navbar to its one row,
+collapsing it to its toggle when its items do not fit and closing its panel when the window
+widens past its breakpoint. It also shows tooltips, times and closes toasts, turns carousels,
+moves their indicators and their fade, and marks the scrollspy, and it runs again on load
+and after every htmx swap.
 
 It writes no markup and no text: the server rendered both, escaped. It writes no inline
 style as a string, by attribute or by `style =`; it positions only through single CSSOM
 properties (`style.setProperty`), which `style-src 'self'` allows. It evaluates no string,
 sets no timer from a string and fetches nothing. The plugin loads it deferred, under the
-page's nonce, so a CSP of `script-src 'nonce-…'` needs nothing more. It is at most 173 lines
-of code, comments and blank lines excluded, never minified (the bound was raised to 154
-because in WebKit a deferred ui.js can run before kit.css applies, so a scrollspy under a
-sticky navbar read no scroll-padding; every init re-runs on load, as they already do on each
-swap (user decision 2026-11-17); then raised to 162 because a navbar collapses to its toggle
-when its items do not fit on its one row, which only a measurement can tell (a
-ResizeObserver; no CSS on the two-year floor exposes a content's natural width), and the
-fallback places its panel against the bar, bounded by its measured top (user decision
-2026-11-17); then raised to 168 because a navbar re-fits when its content changes (a late
-font, an out-of-band count, a link shortened while collapsed) without a ResizeObserver loop
-error, clears place()'s inline bound once inline, and keeps the focus on its toggle when a
-collapse hides the focused link (user decision 2026-11-17); then raised to 169 because a
-navbar is fitted as ui.js starts, so a page loaded at a width where its items do not fit
-paints no overflowing frame (user decision 2026-11-17); then raised to 173 because where anchor
-positioning is missing it opens a dropdown up, beside its button or lined with its end, flipped
-to fit, as the stylesheet does (user decision 2026-11-20)); `ui_js_test` holds that and every
-ban above.
+page's nonce, so a CSP of `script-src 'nonce-…'` needs nothing more. It is at most 195 lines
+of code, comments and blank lines excluded, never minified. The bound was 150 in 0.6.0; each
+time it moved, by the user's decision, the reason is recorded in `ui_js_test`'s message: the
+navbar's fit, which only a measurement can tell; the dropdown's placement up and beside its
+button where anchor positioning is missing; a dialog replaced by another; a carousel's
+indicators and fade, which `::scroll-marker`, missing in Safari and Firefox, cannot do; an
+offcanvas closed by its link. It came down by ten when the one-year floor made invoker
+commands the platform's, so the lines cannot grow back unseen. `ui_js_test` holds the bound
+and every ban above.
 
 ## Browsers
 

@@ -7,9 +7,68 @@ opens with **Breaking** and says what a host must change. Every release is on Cl
 
 ## 0.7.0 — unreleased
 
-**Breaking: every brand's colours change.** Regenerate your `ui-colors.css`
-(`(build/write! "brand.edn" "resources/public/ui-colors.css")`) and commit it with your
-`look_test`. Nothing in your markup changes.
+A navbar and a side menu, the variants of Bootstrap 5.3 the kit had left out with no reason
+recorded, and a palette at AAA.
+
+**Breaking:**
+- **Every brand's colours change.** Regenerate your `ui-colors.css`
+  (`(build/write! "brand.edn" "resources/public/ui-colors.css")`) and commit it with your
+  `look_test`. Nothing in your markup changes. What changed is under *The palette* below.
+- **web-base 0.27.0 is required**: the navbar follows its shell's `:header-width`, the side
+  menu stands in its `:aside`, and its `nav.js` moves a nav's current mark after a swap.
+- **The browser floor is about a year** (it was two): Chrome 142, Firefox 145, Safari 26.1.
+  Invoker commands (`commandfor`) are the platform's, and the script's stand-in for them is
+  gone, so in a Safari 26.1 never updated to 26.2 a `dialog-button` opens nothing.
+- **Changes you will see**, with nothing to change in your code:
+  - the breakpoints are in em (40, 48, 64, 80, 96em) and a container's bound in rem: at the
+    default font size nothing moves, and a reader who raised it keeps the narrow layout as
+    long as the text needs it. Write a host's own queries in em too;
+  - the kit draws the checkbox and the radio, as it drew the switch, alike in every engine;
+  - a select of one value draws its own arrow, level with the inputs beside it;
+  - a progress with no value is the kit's: a third of the track sweeps across it, in stripes
+    under reduced motion, the system's bar under forced colours;
+  - a link chosen in an open offcanvas closes it, and the focus stays where the link took it.
+
+**New:**
+- **`navbar`**, passed as the shell's `:header`: a brand, items that are `wb/link`s (their
+  attributes kept, so an out-of-band target survives) or a dropdown, and an `:end` for the
+  identity. Below `:expand` (`:sm`, `:md`, `:lg`), and whenever its items do not fit its one
+  row, they fold into a panel a toggle opens; `:sticky? true` keeps it at the top, with the
+  scroll padding a fragment needs. It follows `:full`, `:measure` and `:aligned`.
+- **`sidenav`**, a column of the site's pages for the shell's `:aside`, with headers and one
+  level of groups, and the recipe that puts it in a responsive offcanvas: the menu in the
+  page from 48em, sticky below the bar, titled; a sheet below it.
+- **`offcanvas`** `:side :top` and `:bottom`, and `:responsive :sm|:md|:lg`, its body in the
+  page from that breakpoint up under its title.
+- **`dropdown`** `:direction :up|:start|:end`, `:align :end`, `:current`, disabled items,
+  `[:header …]` and `:divider`, and a caret on every dropdown.
+- **`tabs-nav`** `:vertical? true`.
+- **Forms:** an inline radio group; `select` `:multiple? true`; `:plaintext? true`; a
+  floating select; an `input-group` of several controls and parts, at one `:size`; a
+  refused or touched-invalid check drawn in danger; `:invalid-message`, shown by the
+  stylesheet once the browser judges the field; a file field's button as the kit's, a colour
+  as a swatch.
+- **`dialog`** `:size :xl`, `:fullscreen :sm|:md|:lg`, `:align :top`, and
+  `dialog-button :replace? true`, which goes from one dialog to another.
+- **Feedback:** `spinner` `:grow?` and `:size`; `placeholder` `:widths` and `:size`; filled
+  toasts and nine `toasts` placements; `progress` `:show-label?`; `badge :primary`; a
+  disabled `close-button`.
+- **Lists and cards:** `accordion` `:flush?`; `list-group` `:numbered?`, `:horizontal`,
+  disabled items and rows that are an action; `card` `:subtitle`, `:horizontal`,
+  `:overlay?`, and a flush list edge to edge.
+- **Navigation:** `pager`'s `:ellipsis`; the crumbs' divider, `--ui-crumbs-divider`, a
+  host's to set.
+- **`carousel`** `:indicators?` and `:fade?`.
+- `ui.js` grows from 150 lines of code to 195, each raise the user's decision with its
+  reason in `ui_js_test`.
+
+**Kept out, on purpose:** a dropdown is links and forms, never an ARIA menu with a roving
+focus; `tabs-nav` is links between pages, never a tablist of panes a script swaps; the
+crumbs' divider is a string, where Bootstrap also takes an image, whose colours no audit
+reads; a card's image is at its top or beside it, never at its foot (Bootstrap's
+`card-img-bottom`); no free matrix of colours, no inline style, and no `!important`, as before.
+
+**The palette:**
 
 - **AAA.** Every text the kit paints reads at 7:1 on the ground it paints it on: body and
   muted text, links, and every button's label, brand and status. A brand fill too near an
