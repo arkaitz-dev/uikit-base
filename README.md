@@ -12,7 +12,7 @@ in the kit. Anything you want different, you write in your own stylesheet, and i
 overrides the kit without a fight.
 
 ```clojure
-dev.arkaitz/uikit-base {:mvn/version "0.8.1"}
+dev.arkaitz/uikit-base {:mvn/version "0.9.0"}
 ```
 
 It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, and 0.28.0 or later from 0.8.0.
@@ -69,6 +69,45 @@ It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, and 0.
 
    The engine (`color`, `brand`, `scales`, `audit`, `emit`, `build`, `utilities`) is in
    the jar, but a running host never loads it.
+
+4. **For a release, the kit cut to what you use** (since 0.9.0). In development and in tests
+   the kit's sheets are served whole. In your `build.clj`, before web-base's `optimise!`
+   and on a clean class directory:
+
+   ```clojure
+   (require 'dev.arkaitz.uikit-base.shake)
+   (dev.arkaitz.uikit-base.shake/cut! {:sources ["src"] :out "target/classes"})
+   ```
+
+   It reads every file under `:sources` as text — never loading it — and writes `kit.css`
+   and `ui-utilities.css` without the rules no class you can write would match, where
+   `optimise!` finds them before the jar's and minifies, fingerprints and compresses them.
+   Measured with Brotli on one of the set's hosts, a shop: `kit.css` is 17.4 KB as written
+   and 8.2 KB minified, and 5.8 KB cut; the utilities, 4.8 KB minified, come to under 100
+   bytes.
+
+   What it keeps errs towards keeping, since a rule cut and then needed is a page drawn
+   wrong:
+
+   - **a component you can reach keeps everything it can write**, in every variant: a file
+     that names the kit's namespace and holds a component's name as a word — through an
+     alias, a `:refer`, a `resolve`, a keyword — keeps it. What each component can write is
+     read from the kit's own source, never listed by hand;
+   - **every `ui-` name in your files keeps every class that starts so**, wherever it
+     stands: `"ui-stack"`, `:div.ui-d-none`, a class in a template or a script of yours.
+     `(str "ui-col-" n)` keeps every `ui-col-` class. The bare `"ui-"` is refused, naming
+     the file and the line: a class built from it could be any;
+   - the classes the kit's script names, always;
+   - `:safelist #{"ui-m-3" …}`, for what no file spells: a class whose name is put together
+     from pieces that are not `ui-` names, or a component reached without ever naming the
+     kit's namespace in the file that calls it.
+
+   Add a test that every class your pages draw is one the cut keeps — render your pages,
+   read their classes, and ask `(shake/keeper (shake/kept-classes {:sources ["src"]}))`:
+   it is the witness that nothing your suite draws would be cut.
+
+   The cut reads the kit's own sheets and no other: your stylesheet and your colours are
+   minified and compressed by `optimise!`, never cut.
 
 ## The palette
 

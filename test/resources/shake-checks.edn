@@ -1,0 +1,58 @@
+;; What test/browser/shake-check.mjs saw, engine by engine: each gallery page drawn with the
+;; whole sheets and with the sheets cut to the classes the page writes. shake_checks_test holds
+;; that every page came out the same, that every control came out different, and that the
+;; files below are the bytes it was run against.
+{:files {"kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682"
+         "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
+         "ui.js" "6ae577828830cfc173b17da620ff67b0ce61b0397b5794c9279a851d5a820b6d"
+         "shake.clj" "68803d597a84e4ae2143a5df05f6dcc5908cc07d632326933dd4148730752a44"
+         "shake-check.mjs" "4b3f269a8efb0332fc8d85943a4988c88230d6d9b5b0f87f318dc406908f09cd"
+         "shake_probe.clj" "65ed248eb8535f8007c84251ef5751aa246f75270290ede0727e814bafc18f09"
+         "gallery.clj" "9dada2a2951bce97df71611ae17c6ec887b845069594ae4ecf5fd6d8cacfbcc2"}
+ :runs [
+  {:engine "webkit" :version "26.0"
+   :pages {"/ 390 light" {:equal true :elements 965 :differing 0 :classes 187 :served 2 :smaller true}
+           "/ 390 dark" {:equal true :elements 965 :differing 0 :classes 187 :served 2 :smaller true}
+           "/ 1280 light" {:equal true :elements 965 :differing 0 :classes 187 :served 2 :smaller true}
+           "/ 1280 dark" {:equal true :elements 965 :differing 0 :classes 187 :served 2 :smaller true}
+           "/second 390 light" {:equal true :elements 50 :differing 0 :classes 20 :served 2 :smaller true}
+           "/second 1280 light" {:equal true :elements 50 :differing 0 :classes 20 :served 2 :smaller true}
+           "/toasts 390 light" {:equal true :elements 70 :differing 0 :classes 20 :served 2 :smaller true}
+           "/toasts 1280 light" {:equal true :elements 70 :differing 0 :classes 20 :served 2 :smaller true}
+           "/lists 390 light" {:equal true :elements 117 :differing 0 :classes 20 :served 2 :smaller true}
+           "/lists 1280 light" {:equal true :elements 117 :differing 0 :classes 20 :served 2 :smaller true}
+           "/cards 390 light" {:equal true :elements 118 :differing 0 :classes 21 :served 2 :smaller true}
+           "/cards 1280 light" {:equal true :elements 118 :differing 0 :classes 21 :served 2 :smaller true}
+           "/nav 390 light" {:equal true :elements 62 :differing 0 :classes 6 :served 2 :smaller true}
+           "/nav 1280 light" {:equal true :elements 62 :differing 0 :classes 6 :served 2 :smaller true}
+           "/aside 390 light" {:equal true :elements 116 :differing 0 :classes 29 :served 2 :smaller true}
+           "/aside 1280 light" {:equal true :elements 116 :differing 0 :classes 29 :served 2 :smaller true}
+           "/aside/bare 390 light" {:equal true :elements 108 :differing 0 :classes 19 :served 2 :smaller true}
+           "/aside/bare 1280 light" {:equal true :elements 108 :differing 0 :classes 19 :served 2 :smaller true}}
+   :controls {"a component's class left out" {:equal false :differing 15 :elements 50 :had true}
+              "a class whose rules stand in a media query, left out" {:equal false :differing 16 :elements 116 :had true}
+              "a utility left out" {:equal false :differing 1 :elements 116 :had true}
+              "a layout class a host writes, left out" {:equal false :differing 8 :elements 50 :had true}}}
+  {:engine "chromium" :version "145.0.7632.6"
+   :pages {"/ 390 light" {:equal true :elements 965 :differing 0 :classes 187 :served 2 :smaller true}
+           "/ 390 dark" {:equal true :elements 965 :differing 0 :classes 187 :served 2 :smaller true}
+           "/ 1280 light" {:equal true :elements 965 :differing 0 :classes 187 :served 2 :smaller true}
+           "/ 1280 dark" {:equal true :elements 965 :differing 0 :classes 187 :served 2 :smaller true}
+           "/second 390 light" {:equal true :elements 50 :differing 0 :classes 20 :served 2 :smaller true}
+           "/second 1280 light" {:equal true :elements 50 :differing 0 :classes 20 :served 2 :smaller true}
+           "/toasts 390 light" {:equal true :elements 70 :differing 0 :classes 20 :served 2 :smaller true}
+           "/toasts 1280 light" {:equal true :elements 70 :differing 0 :classes 20 :served 2 :smaller true}
+           "/lists 390 light" {:equal true :elements 117 :differing 0 :classes 20 :served 2 :smaller true}
+           "/lists 1280 light" {:equal true :elements 117 :differing 0 :classes 20 :served 2 :smaller true}
+           "/cards 390 light" {:equal true :elements 118 :differing 0 :classes 21 :served 2 :smaller true}
+           "/cards 1280 light" {:equal true :elements 118 :differing 0 :classes 21 :served 2 :smaller true}
+           "/nav 390 light" {:equal true :elements 62 :differing 0 :classes 6 :served 2 :smaller true}
+           "/nav 1280 light" {:equal true :elements 62 :differing 0 :classes 6 :served 2 :smaller true}
+           "/aside 390 light" {:equal true :elements 116 :differing 0 :classes 29 :served 2 :smaller true}
+           "/aside 1280 light" {:equal true :elements 116 :differing 0 :classes 29 :served 2 :smaller true}
+           "/aside/bare 390 light" {:equal true :elements 108 :differing 0 :classes 19 :served 2 :smaller true}
+           "/aside/bare 1280 light" {:equal true :elements 108 :differing 0 :classes 19 :served 2 :smaller true}}
+   :controls {"a component's class left out" {:equal false :differing 15 :elements 50 :had true}
+              "a class whose rules stand in a media query, left out" {:equal false :differing 16 :elements 116 :had true}
+              "a utility left out" {:equal false :differing 1 :elements 116 :had true}
+              "a layout class a host writes, left out" {:equal false :differing 8 :elements 50 :had true}}}]}

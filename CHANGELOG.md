@@ -5,6 +5,25 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
+## 0.9.0 — 2026-12-03
+
+The kit cut to what a host uses, for a release.
+
+- `dev.arkaitz.uikit-base.shake/cut!`, a step for a host's build, run before web-base 0.30.0's
+  `optimise!`: it reads the host's sources as text, works out which of the kit's classes the
+  host can write, and writes `kit.css` and `ui-utilities.css` without the rules no kept class
+  can match. Measured with Brotli on one of the set's hosts: `kit.css`, 8.2 KB minified, is
+  5.8 KB cut; the utilities, 4.8 KB minified, under 100 bytes. Development and tests serve the sheets whole, as before.
+- What a component can write is derived from the components' own source (`shake/registry`),
+  and a test holds that every class `kit.css` names is a component's, the script's, or one of
+  the five a host writes by hand (`ui-form`, `ui-grid`, `ui-num`, `ui-prose`, `ui-stack`).
+- A host keeps what every component it can reach writes, every class a `ui-` name in its files
+  can start, the classes the script names and its `:safelist`. The bare `"ui-"` is refused.
+- The cut reads the strict CSS the kit writes and refuses any other, saying why; a rule goes
+  only when none of its selectors can apply. Whether a cut sheet draws a page as the whole one
+  does is judged by WebKit and Chromium over the gallery (`test/browser/shake-check.mjs`).
+- Tests and the gallery run on web-base 0.30.0.
+
 ## 0.8.1 — 2026-11-30
 
 - **Fixed:** `navbar` refused `:sections? true` on a bar with no items, so a host that draws one

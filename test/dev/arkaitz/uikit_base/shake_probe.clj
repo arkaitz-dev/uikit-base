@@ -1,0 +1,39 @@
+(ns dev.arkaitz.uikit-base.shake-probe
+  "The gallery, with one more answer for `test/browser/shake-check.mjs`: the kit's sheets
+  cut to a set of classes the browser names. `clojure -M:shake-probe [port]`.
+
+  `POST /__cut`, its body the classes to keep, one to a line, answers both sheets cut to
+  exactly those classes and the ones the kit's script names — whole names, no prefixes, so
+  the browser decides what is kept and the cut is judged on its own."
+  (:require [clojure.java.io :as io]
+            [clojure.string :as str]
+            [dev.arkaitz.uikit-base.gallery :as gallery]
+            [dev.arkaitz.uikit-base.shake :as shake]
+            [dev.arkaitz.web-base.server :as server]))
+
+(defn- json-string
+  "`s` as a JSON string: the sheets hold no control character but the ones escaped here."
+  [^String s]
+  (str "\"" (-> s (str/replace "\\" "\\\\") (str/replace "\"" "\\\"") (str/replace "\n" "\\n") (str/replace "\r" "\\r") (str/replace "\t" "\\t")) "\""))
+
+(defn- cut-answer [request]
+  (let [named (set (remove str/blank? (str/split-lines (slurp (:body request) :encoding "UTF-8"))))
+        keep? (shake/keeper {:classes (into (shake/script-classes) named) :prefixes #{}})]
+    {:status  200
+     :headers {"Content-Type" "application/json; charset=utf-8" "Cache-Control" "no-store"}
+     :body    (str "{" (str/join "," (for [sheet shake/sheets]
+                                       (str (json-string sheet) ":"
+                                            (json-string (shake/cut-css (slurp (io/resource (str "dev/arkaitz/uikit_base/public/" sheet)) :encoding "UTF-8")
+                                                                        keep?)))))
+                   "}")}))
+
+(defn handler []
+  (let [gallery (gallery/handler)]
+    (fn [request]
+      (if (and (= :post (:request-method request)) (= "/__cut" (:uri request)))
+        (cut-answer request)
+        (gallery request)))))
+
+(defn -main [& [port]]
+  (let [{:keys [port]} (server/start (handler) {:port (if port (Long/parseLong port) 3017)})]
+    (println (str "uikit-base shake probe on http://localhost:" port "/"))))
