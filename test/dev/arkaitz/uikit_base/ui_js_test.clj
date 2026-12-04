@@ -3,7 +3,7 @@
   browser checks do), but what it is allowed to contain is decided here. It writes no
   markup and no text — the server rendered both, escaped — evaluates no string, fetches
   nothing, and positions through single CSSOM properties, which `style-src 'self'` allows.
-  Its size is the user's bound: 200 lines of code. Every class and data attribute it names
+  Its size is the user's bound: 208 lines of code. Every class and data attribute it names
   is one the kit's stylesheet or its markup carries."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
@@ -110,13 +110,13 @@
   (is (= [] (found source)) "constructs found in ui.js, comments included, each with why it is banned"))
 
 (deftest the-script-is-within-its-bound
-  ;; The user's bound is 200 lines of code: a comment or a blank line is not one. Counted by
+  ;; The user's bound is 208 lines of code: a comment or a blank line is not one. Counted by
   ;; newlines, since splitting into lines drops the empty ones at the end.
   (let [lines (str/split source #"\n" -1)
         code  (remove #(re-matches #"\s*(//.*)?" %) lines)]
     (is (= "" (last lines)) "witness: the file ends with a newline, so the count is of whole lines")
     (is (< 20 (count code)) (str "witness: the script was read, " (count code) " lines of code"))
-    (is (<= (count code) 200) (str "ui.js is " (count code) " lines of code (" (dec (count lines)) " in all); the user's bound is 200, readable, never minified — raised from 150 to 153 for S2: an open navbar panel cannot leave the top layer by CSS when the window widens past its breakpoint (user decision 2026-11-17); then raised to 154: in WebKit a deferred ui.js can run before kit.css applies, so a scrollspy under a sticky navbar read no scroll-padding; every init re-runs on load, as they already do on each swap (user decision 2026-11-17); then raised to 162: a navbar collapses to its toggle when its items do not fit on its one row, which only a measurement can tell (a ResizeObserver; no CSS on the two-year floor exposes a content's natural width), and the fallback places its panel against the bar, bounded by its measured top (user decision 2026-11-17); then raised to 168: a navbar re-fits when its content changes (a late font, an out-of-band count, a link shortened while collapsed) without a ResizeObserver loop error, clears place()'s inline bound once inline, and keeps the focus on its toggle when a collapse hides the focused link (user decision 2026-11-17); then raised to 169: a navbar is fitted as ui.js starts, so a page loaded at a width where its items do not fit paints no overflowing frame (user decision 2026-11-17); then raised to 173: where anchor positioning is missing, place() opens a dropdown up, beside its button at its inline start or end, or lined with its inline end, flipped to fit, as the stylesheet's areas do (user decision 2026-11-20); then raised to 175: a button that replaces its dialog with another closes its own, and the other gives the focus back to what opened the first, which WebKit does not do across the two (measured); no element does it alone (user decision 2026-11-24); then raised to 179: the replaced dialog gives up its opener, since its close event lands after the next has opened and WebKit lets a button beneath that modal take the focus (measured; user decision 2026-11-25); then raised to 198: a carousel's indicators go to their slide and follow the one shown however it moved (a scroll by hand, the keyboard, a swipe), and a fading carousel shows its slide in place with the others inert, which no CSS on the two-year floor can do (::scroll-marker is missing in Safari and Firefox; user decision 2026-11-25, raised by what they measured), and one line more, 199, for the slides a fade sets inert as it starts, whose transitions would otherwise fade them out on load (measured in Chromium); then lowered to 189: the invoker commands' fallback is gone, every browser of the one-year floor having them (user decision 2026-11-28), and the bound follows what is left so the lines cannot grow back unseen; then raised to 190: a carousel's press counts from the slide it aimed at until its scroll's scrollend, not for a declared second, which a smooth scroll of two slides outlasted in Chromium (measured over 1.2 s) and a hand scroll inside it left stale (the carousel's raise, user decision 2026-11-25); then raised to 192: an end between two slides is a scroll another press cut short, not a rest, since mandatory snap rests the row on a slide's start, and WebKit reports it mid the scroll that replaced it, where it marked the slide passed and let a third press count from the scroll (measured; the carousel's raise); then raised to 195: a link chosen in an open offcanvas closes the sheet, which a swap of <main> keeps open over the new page, and no element closes a dialog from a link (invoker commands sit on buttons, and a wb/link is an <a>; user decision 2026-11-29, unit A3, at most three lines); then raised to 200: the script is in sections, a component's own each, so a release ships those a host draws, and the listeners the toast and the carousel shared with the rest are their own, each declaration on a line this file's tests can read (user decision 2026-12-03, unit J1, by what the split measured, at most eight)"))
+    (is (<= (count code) 208) (str "ui.js is " (count code) " lines of code (" (dec (count lines)) " in all); the user's bound is 208, readable, never minified — raised from 150 to 153 for S2: an open navbar panel cannot leave the top layer by CSS when the window widens past its breakpoint (user decision 2026-11-17); then raised to 154: in WebKit a deferred ui.js can run before kit.css applies, so a scrollspy under a sticky navbar read no scroll-padding; every init re-runs on load, as they already do on each swap (user decision 2026-11-17); then raised to 162: a navbar collapses to its toggle when its items do not fit on its one row, which only a measurement can tell (a ResizeObserver; no CSS on the two-year floor exposes a content's natural width), and the fallback places its panel against the bar, bounded by its measured top (user decision 2026-11-17); then raised to 168: a navbar re-fits when its content changes (a late font, an out-of-band count, a link shortened while collapsed) without a ResizeObserver loop error, clears place()'s inline bound once inline, and keeps the focus on its toggle when a collapse hides the focused link (user decision 2026-11-17); then raised to 169: a navbar is fitted as ui.js starts, so a page loaded at a width where its items do not fit paints no overflowing frame (user decision 2026-11-17); then raised to 173: where anchor positioning is missing, place() opens a dropdown up, beside its button at its inline start or end, or lined with its inline end, flipped to fit, as the stylesheet's areas do (user decision 2026-11-20); then raised to 175: a button that replaces its dialog with another closes its own, and the other gives the focus back to what opened the first, which WebKit does not do across the two (measured); no element does it alone (user decision 2026-11-24); then raised to 179: the replaced dialog gives up its opener, since its close event lands after the next has opened and WebKit lets a button beneath that modal take the focus (measured; user decision 2026-11-25); then raised to 198: a carousel's indicators go to their slide and follow the one shown however it moved (a scroll by hand, the keyboard, a swipe), and a fading carousel shows its slide in place with the others inert, which no CSS on the two-year floor can do (::scroll-marker is missing in Safari and Firefox; user decision 2026-11-25, raised by what they measured), and one line more, 199, for the slides a fade sets inert as it starts, whose transitions would otherwise fade them out on load (measured in Chromium); then lowered to 189: the invoker commands' fallback is gone, every browser of the one-year floor having them (user decision 2026-11-28), and the bound follows what is left so the lines cannot grow back unseen; then raised to 190: a carousel's press counts from the slide it aimed at until its scroll's scrollend, not for a declared second, which a smooth scroll of two slides outlasted in Chromium (measured over 1.2 s) and a hand scroll inside it left stale (the carousel's raise, user decision 2026-11-25); then raised to 192: an end between two slides is a scroll another press cut short, not a rest, since mandatory snap rests the row on a slide's start, and WebKit reports it mid the scroll that replaced it, where it marked the slide passed and let a third press count from the scroll (measured; the carousel's raise); then raised to 195: a link chosen in an open offcanvas closes the sheet, which a swap of <main> keeps open over the new page, and no element closes a dialog from a link (invoker commands sit on buttons, and a wb/link is an <a>; user decision 2026-11-29, unit A3, at most three lines); then raised to 200: the script is in sections, a component's own each, so a release ships those a host draws, and the listeners the toast and the carousel shared with the rest are their own, each declaration on a line this file's tests can read (user decision 2026-12-03, unit J1, by what the split measured, at most eight); then raised to 208: each section is a function of its own, two lines each, so what it declares is its alone by the language and no reading of the script's words has to hold it (user decision 2026-12-04)"))
     (is (= [] (filter #(< 120 (count %)) (str/split source #"\n"))) "lines crammed past 120 characters")))
 
 (def ^:private components ["tooltip" "toast" "carousel" "scrollspy"])
@@ -125,9 +125,10 @@
   "The section each line of the script lies in, by the markers of the raw source: \"core\"
   before the first, and a marker's own line belongs to the section it opens. Read here and
   not through the build's cutter, so the two cannot agree by sharing a mistake."
-  []
-  (rest (reductions (fn [section line] (or (second (re-matches #"  // \[([a-z]+)\]" line)) section))
-                    "core" (str/split-lines source))))
+  ([] (section-of-each-line source))
+  ([text]
+   (rest (reductions (fn [section line] (or (second (re-matches #"  // \[([a-z]+)\]" line)) section))
+                     "core" (str/split-lines text)))))
 
 (deftest the-sections-markers-are-well-formed
   ;; A release ships the first part and the sections a host draws: a marker misspelt, set
@@ -159,90 +160,107 @@
                 (#{\" \'} c)            (do (.append out c) (recur (inc i) c))
                 :else                   (do (.append out c) (recur (inc i) nil))))))))
 
-(deftest a-section-uses-nothing-another-section-declares
-  ;; A release drops whole sections. A name one declares and another part uses is then an
-  ;; undefined name, met only when that line runs: a click that does nothing, or a script
-  ;; that stops as it loads. This reads the script's words, as the bans above do: it holds
-  ;; the plain ways one part comes to need another — a name declared, a name assigned — and
-  ;; refuses the spellings it cannot read, so a section stays written the way it reads. It
-  ;; does not see what parts share through an object (a property set on an element, on
-  ;; `inits`, on `window`), nor a name reached by a computed key. The judge of those is the
-  ;; browser: script_checks_test holds the gallery's checks run against the core alone and
-  ;; against the script with each section left out in turn.
+(defn- depths
+  "For each line of `blanked` — a script without comments, its strings blanked — the depth
+  of braces before it, the least it reaches within it, and the depth after it."
+  [blanked]
+  (rest (reductions (fn [[_ _ before] line]
+                      (let [steps (reductions + before (keep {\{ 1 \} -1} line))]
+                        [before (apply min steps) (last steps)]))
+                    [0 0 0] (str/split blanked #"\n" -1))))
+
+(defn- wrapper-faults
+  "What keeps a section of the script `text` from being one function of its own, called
+  where it stands, as `[section line what]`; none when every section is. Read from the
+  script's lines without their comments: the section's first line of code opens the function
+  and nothing else, its last closes and calls it and nothing else, the function's body is
+  never left in between — judged brace by brace, not line by line — and the line of code
+  before it ends its own statement with a semicolon, so the parenthesis that opens the function
+  calls nothing: a line ending in `}` may close a function expression, which it would call."
+  [text]
+  (let [lexed    (str/split (:code (code text)) #"\n" -1)
+        sections (section-of-each-line text)
+        rows     (map vector (range 1 (inc (count sections))) sections lexed (depths (strings-blanked (str/join "\n" lexed))))
+        coded    (remove (fn [[_ _ line _]] (str/blank? line)) rows)]
+    (for [section (distinct (remove #{"core"} sections))
+          :let [mine (filter #(= section (second %)) coded)
+                [n-first _ first-line [before _ _]] (first mine)
+                [n-last _ last-line [_ _ after]]    (last mine)
+                [_ _ line-before _]                 (last (take-while #(< (first %) n-first) coded))]
+          fault (concat
+                 (when (not= "  (function () {" first-line) [[section n-first "its first line of code is not `  (function () {` and nothing else"]])
+                 (when (not= "  })();" last-line) [[section n-last "its last line of code is not `  })();` and nothing else"]])
+                 (when (not= [1 1] [before after]) [[section n-first "its function does not stand at the script's top level"]])
+                 (when-not (re-find #";$" (str line-before)) [[section n-first "the line of code before it does not end its statement, so this function would be its argument"]])
+                 (for [[n _ _ [_ least _]] (rest (butlast mine)) :when (< least 2)]
+                   [section n "the function's body ends here, before the section does: what follows stands beside it"]))]
+      fault)))
+
+(deftest each-section-is-one-function-of-its-own
+  ;; A release drops whole sections. Each is a function called where it stands, so what it
+  ;; declares is its alone by the language: no other part of the script can name it, and a
+  ;; name used that is nowhere declared fails the same in every release, the whole script's
+  ;; among them, where every browser check runs. What a section can still share is state it
+  ;; writes outside itself — a name of the first part, a property of an element, of `inits`
+  ;; or of `window`; that is the browser's to judge: script_checks_test holds the gallery's
+  ;; checks run against the core alone and against the script with each section left out.
+  (let [{lexed :code open :open refused :refused} (code source)
+        _     (is (= (count (str/split source #"\n" -1)) (count (str/split lexed #"\n" -1)))
+                  "witness: the lexer kept every line, so each is read in its own section")
+        coded (remove str/blank? (str/split lexed #"\n"))
+        per   (frequencies (for [[section line] (map vector (section-of-each-line) (str/split lexed #"\n" -1)) :when (not (str/blank? line))] section))]
+    (is (and (nil? open) (nil? refused)) "witness: the lexer read the script to its end, so no brace counted here is a string's or a comment's")
+    (is (= ["(function () {" "  \"use strict\";"] (take 2 coded))
+        "the script is strict from its first statement: a name assigned and nowhere declared throws, and makes no global for another part to read")
+    (is (= [0 0 0] (last (depths (strings-blanked lexed)))) "witness: the braces of the script balance, so the depths read are the script's")
+    (is (= [] (remove #(< 2 (get per % 0)) components)) (str "witness: each section holds more than its function's two lines: " per))
+    (is (= [] (wrapper-faults source)) "a section of ui.js that is not one function of its own, called where it stands"))
+  (let [good  (str/join "\n" ["(function () {" "  \"use strict\";" "  a();" "  // [toast]" "  (function () {" "  var t = { k: 1 };" "  })();"
+                              "  // [tooltip]" "  // its comment" "  (function () {" "  function p() { return \"}\"; }" "  })();" "  // [core]" "  end();" "})();" ""])
+        bad   (fn [what from to] [what (str/replace-first good from to)])]
+    (is (= [] (wrapper-faults good)) "witness: a script whose sections are each one function has no fault, a brace in a string not counted")
+    (doseq [[what text expected]
+            [(conj (bad "a statement beside the function, on its last line" "  })();\n  // [tooltip]" "  })(); var leak = 1;\n  // [tooltip]") [["toast" 7]])
+             (conj (bad "a statement on its first line" "  (function () {\n  var t" "  (function () { var x;\n  var t") [["toast" 5]])
+             (conj (bad "the function closed and another opened on one line inside it" "  var t = { k: 1 };" "  })(); var leak = 1; (function () {") [["toast" 6]])
+             (conj (bad "the function never called" "  })();\n  // [tooltip]" "  });\n  // [tooltip]") [["toast" 7]])
+             (conj (bad "an arrow in its place" "  (function () {\n  var t" "  (() => {\n  var t") [["toast" 5]])
+             (conj (bad "a named function" "  (function () {\n  var t" "  (function toast() {\n  var t") [["toast" 5]])
+             (conj (bad "code before the function" "  (function () {\n  var t" "  var early = 1;\n  (function () {\n  var t") [["toast" 5] ["toast" 6]])
+             (conj (bad "code after the function" "  })();\n  // [tooltip]" "  })();\n  late();\n  // [tooltip]") [["toast" 8] ["toast" 7]])
+             (conj (bad "no function at all" "  (function () {\n  var t = { k: 1 };\n  })();" "  var t = { k: 1 };") [["toast" 5] ["toast" 5]])
+             (conj (bad "the statement before it left open" "  a();" "  a()") [["toast" 5]])
+             (conj (bad "a function expression before it, which it would call" "  a();" "  var f = function () { return a; }") [["toast" 5]])
+             (conj (bad "the sections inside a block of the first part" "  a();" "  if (a) {") [["toast" 5] ["toast" 5] ["tooltip" 10]])]]
+      (is (not= good text) (str "witness: the fixture was changed: " what))
+      (is (= (frequencies expected) (frequencies (map (comp vec (partial take 2)) (wrapper-faults text))))
+          (str "reported, by section and line: " what)))))
+
+(deftest a-name-a-section-declares-is-written-nowhere-else
+  ;; An early warning and no more: each section is a function of its own (the test above),
+  ;; so a name it declares cannot be reached from outside, and one written there all the same
+  ;; is undefined in every release. Read as words, with what such a reading misses.
   (let [lexed    (:code (code source))
-        blanked  (strings-blanked lexed)
-        lines    (str/split blanked #"\n" -1)
-        sections (section-of-each-line)
-        depths   (butlast (reductions (fn [d line] (+ d (count (re-seq #"\{" line)) (- (count (re-seq #"\}" line))))) 0 lines))
-        rows     (map vector (range 1 (inc (count sections))) sections depths lines)
-        top      (filter (fn [[_ _ depth _]] (= 1 depth)) rows)
-        one-var  #"\s*var ([\w$]+)( = [^,;]*)?;"
-        in-section (remove (fn [[_ section _ _]] (= "core" section)) rows)
-        core-names (set (for [[_ section _ line] top :when (= "core" section)
-                              nm (if-let [[_ nm] (re-find #"^\s*function\s+([\w$]+)" line)]
-                                   [nm]
-                                   (when-let [[_ body] (re-matches #"\s*var (.*);" line)]
-                                     (map second (re-seq #"(?:^|,\s*)([\w$]+)(?=\s*(?:=[^=>]|,|$))" body))))]
-                          nm))
-        declared (reduce (fn [m [_ section _ line]]
-                           (if-let [nm (and (not= "core" section)
-                                            (second (or (re-find #"^\s*function\s+([\w$]+)" line) (re-matches one-var line))))]
+        lines    (str/split (strings-blanked lexed) #"\n" -1)
+        rows     (map vector (range 1 (inc (count lines))) (section-of-each-line) (depths (strings-blanked lexed)) lines)
+        declared (reduce (fn [m [_ section [before _ _] line]]
+                           (if-let [[_ nm] (and (not= "core" section) (= 2 before) (re-find #"^\s*(?:function\s+|var\s+)([\w$]+)" line))]
                              (update m section (fnil conj #{}) nm)
                              m))
-                         {} top)
+                         {} rows)
         ;; A name after one dot is a property; after three, a spread of the name itself.
         word     #(re-pattern (str "(?<![\\w$])(?<!(?<!\\.)\\.)" (java.util.regex.Pattern/quote %) "(?![\\w$])"))]
-    (is (= (count (str/split lexed #"\n" -1)) (count lines) (inc (count sections)))
-        "witness: blanking the strings moved no line, so each line is read in its own section")
-    (is (and (str/includes? lexed "\"show-modal\"") (not (str/includes? blanked "show-modal")))
+    (is (and (str/includes? lexed "\"show-modal\"") (not (str/includes? (str/join "\n" lines) "show-modal")))
         "witness: a string's words are blanked, the carousel's `show` in the first part's \"show-modal\" among them")
-    (is (= [] (for [[n section _ line] top :when (re-find #"\b(let|const|class)\b" line)] [n section (str/trim line)]))
-        "a declaration this test cannot read, on a line of the script's top level: write it as a function or a var")
-    (is (= [] (for [[[n section depth line] [_ _ after _]] (map vector rows (concat (rest rows) [[nil nil 0 nil]]))
-                    :when (and (not= "core" section) (= 1 depth) (< 1 after)
-                               (not (and (= 2 after) (re-find #"(function\s*[\w$]*\s*\([^()]*\)|=>)\s*\{\s*$" line))))]
-                [n section (str/trim line)]))
-        "a section's top-level line that ends inside a block or a literal, but for the one function body it opens last: a var in a block there is the script's, and unseen")
-    (is (= [] (for [[n section _ line] in-section
-                    :when (or (re-find #"(?:^|;)\s*(?:\[[^\]]*\]|\(?\{[^}]*\}\)?)\s*=(?![=>])" line)
-                              (re-find #"\bfor\s*\(\s*[\w$]+\s+(of|in)\b" line)
-                              (re-find #"^\s*(?:(?:[-+*/%&|^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=(?![=>])|\+\+|--)" line))]
-                [n section (str/trim line)]))
-        "a section assigns by a pattern, in a loop's head with no var, or with its target on the line before: this test cannot tell what name it writes")
-    (is (= [] (for [[n section _ line] top
-                    :when (and (not= "core" section) (re-find #"^\s*var\b" line) (not (re-matches one-var line)))]
-                [n section (str/trim line)]))
-        "a section's var declares one name on its line, so none is declared unseen")
-    (is (= [] (for [[n section depth line] in-section
-                    :when (and (= 1 depth) (not (re-matches #"\s*" line))
-                               (not (re-find #"^  (var [\w$]+ = |function [\w$]+\(|on\(|inits\.push\(|\[|\})" line)))]
-                [n section (str/trim line)]))
-        "a statement at a section's top level that is none this test reads: a `for`, an `if` or a block there may declare a name unseen")
-    (is (= [] (for [[n section depth line] in-section
-                    :let [declares (count (re-seq #"\bvar\b|\bfunction\s+[\w$]" line))]
-                    :when (and (= 1 depth) (not= declares (if (re-find #"^  (var|function) " line) 1 0)))]
-                [n section (str/trim line)]))
-        "a section's top-level line declares at most one name, as its first word: a second on the line, or one inside it, would go unseen")
-    (is (= #{"nativeAnchor" "nativeClosedBy" "inits" "lastModal" "pressedOutside" "on" "closedBy" "invokers" "opened" "outside"
-             "open" "place" "placeOpen" "fits" "placed" "fit" "init"}
-           core-names)
-        "witness: the names the part every release ships declares, read from the script")
-    (is (= [] (for [[n section _ line] in-section
-                    [_ target] (concat (re-seq #"(?<![\w$.])([\w$]+)\s*(?:[-+*/%&|^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=(?![=>])" line)
-                                       (re-seq #"(?<![\w$.])([\w$]+)\s*(?:\+\+|--)" line)
-                                       (re-seq #"(?:\+\+|--)\s*([\w$]+)(?![\w$.(\[])" line))
-                    :when (core-names target)]
-                [target (str "assigned in " section " at line " n)]))
-        "a section assigns a name the first part declares: what that part then reads is undefined, or stale, in a release without the section")
     (is (= {"tooltip" #{"tipOf" "showTip" "hideTip"} "toast" #{"dismiss"}
             "carousel" #{"stillMotion" "go" "show" "rotate"} "scrollspy" #{"spies" "spy"}}
            declared)
-        "witness: the names each section declares, read from the script")
+        "witness: the names each section declares at the top of its function, read from the script")
     (is (= [] (for [[owner names] (sort declared) nm (sort names)
                     [n section _ line] rows
                     :when (and (not= section owner) (re-find (word nm) line))]
-                [nm (str "declared in " owner) (str "used in " section " at line " n)]))
-        "a name one section declares and another part of the script uses: undefined in a release without that section")))
+                [nm (str "declared in " owner) (str "written in " section " at line " n)]))
+        "a name one section declares, written in another part of the script: undefined there, in every release")))
 
 (deftest the-fallback-placement-undoes-the-stylesheets-anchor-area
   ;; A browser with anchor-name but no anchor-scope runs the script's placement, and would

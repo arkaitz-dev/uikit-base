@@ -5,7 +5,7 @@
 {:checked "2026-12-04"
  :files {"kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
-         "ui.js" "ff0bbaedc1f33c678bfdbbb0c89ed988a4693d87014f9941356f8659e424f454"
+         "ui.js" "bcac3cab7596973919695b58822abb30689c5dc6e6aef60d31bad00f2915799d"
          "gallery-check.mjs" "bc59f3b25fe88de06a813e175864e199aff1077dd83369464ecc23e12c7f8b7b"
          "wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}
  :runs [

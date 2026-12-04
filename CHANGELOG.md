@@ -12,7 +12,7 @@ The kit's script cut to what a host draws, for a release.
 - `ui.js` is in sections: `tooltip`, `toast`, `carousel` and `scrollspy` each hold what serves
   that component alone, and the rest is what every page needs. `shake/cut!` now writes
   `ui.js` too: the core and the sections whose component the host can draw, without the
-  lines that are only a comment. Measured with Brotli: 5.8 KB as written, 3.4 KB whole
+  lines that are only a comment. Measured with Brotli: 5.9 KB as written, 3.4 KB whole
   without comments, 1.9 KB for a host that draws none of the four. A host adopts it by
   moving to this version: its `build.clj` does not change. Development and tests serve the
   script whole, as before.
@@ -23,9 +23,11 @@ The kit's script cut to what a host draws, for a release.
   `:script {:sections … :before … :after …}`. New: `shake/script-sections`,
   `shake/cut-script`, and `(shake/script-classes sections)`.
 - The listeners the toast and the carousel shared with the dropdown, the navbar and the
-  modals are their own now, in their sections; nothing a page does changed. The script's
-  bound is 200 lines of code (from 195), by the user's decision, for those listeners.
-- `ui_js_test` holds that no part of the script uses a name another section declares;
+  modals are their own now, in their sections; nothing a page does changed. Each section is
+  a function of its own, called where it stands, so what it declares is its alone by the
+  language. The script's bound is 208 lines of code (from 195), by the user's decisions, for
+  those listeners and those functions.
+- `ui_js_test` holds that each section is one function of its own and the script strict;
   the gallery's browser checks were run against the whole script, against it without
   comments, against its core alone and against it with each section left out in turn.
 - **Fixed, in the browser checks:** the check of two quick presses on a rotating carousel read

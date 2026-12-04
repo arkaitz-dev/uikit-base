@@ -136,12 +136,15 @@
   });
 
   // What follows is in sections, each a component's own: a release ships those the host draws.
-  // A section uses what this part above declares, and nothing of another section.
+  // Each is a function of its own, called where it stands, so what it declares is its alone: it
+  // uses what the part above declares and nothing of another section. Its body keeps the
+  // script's own indentation, so a line reads the same in or out of a section.
   // [tooltip]
   // Tooltips: shown while the trigger or the tooltip is hovered or focused (WCAG 1.4.13).
   // 150 ms is a declared policy: a pointer crosses the few pixels to the tooltip in a frame or
   // two, so a tooltip hides only once neither has been hovered or focused for that long.
   // One hide timer per tip, cleared when it is entered again, so a stale one never hides it.
+  (function () {
   var tipOf = (node) => node?.closest?.(".ui-tooltip-wrap")?.querySelector(".ui-tooltip");
   function showTip(event) {
     var tip = tipOf(event.target);
@@ -159,9 +162,11 @@
   }
   ["mouseover", "focusin"].forEach(function (type) { on(type, showTip); });
   ["mouseout", "focusout"].forEach(function (type) { on(type, hideTip); });
+  })();
 
   // [toast]
   // Toasts: one with a timeout goes once shown that long, the time stopped while hovered or focused.
+  (function () {
   inits.push(function () {
     document.querySelectorAll(".ui-toast[data-timeout-ms]").forEach(function (toast) {
       var left = Number(toast.dataset.timeoutMs);
@@ -181,11 +186,13 @@
     if (focused && near?.matches(".ui-toast")) near.querySelector(".ui-toast__close")?.focus();
   }
   on("click", dismiss);
+  })();
 
   // [carousel]
   // Carousels: a button scrolls a slide, or an indicator to its own; a fade shows it in place;
   // an interval advances them, never under reduced motion. Mid-scroll the position is between
   // slides, so a press counts from the slide last aimed at.
+  (function () {
   var stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
   function go(carousel, step, to) {
     var view = carousel.querySelector(".ui-carousel__viewport"), n = view ? view.children.length : 0;
@@ -258,10 +265,12 @@
     else if (button.matches(".ui-carousel__indicator")) go(carousel, 0, Number(button.dataset.uiSlide));
     else go(carousel, button.classList.contains("ui-carousel__next") ? 1 : -1);
   });
+  })();
 
   // [scrollspy]
   // Scrollspies: the link whose section is in view is aria-current=location. A band the root's
   // scroll padding keeps clear — under a sticky bar — is no view: read as each spy is built.
+  (function () {
   var spies = [];
   function spy(nav) {
     var links = Array.from(nav.querySelectorAll("a[href^='#']")), root = getComputedStyle(document.documentElement);
@@ -279,6 +288,7 @@
     spies.forEach(function (observer) { observer.disconnect(); });
     spies = Array.from(document.querySelectorAll(".ui-scrollspy"), spy);
   });
+  })();
 
   // [core]
   function init() { inits.forEach(function (f) { f(); }); }

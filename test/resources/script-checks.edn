@@ -3,7 +3,7 @@
 ;; the script the probe served, how many checks ran and which did not pass. script_checks_test
 ;; holds that each cut is the one the build writes, that only the checks of the sections left out
 ;; fail, and that the files below are the bytes it was run against.
-{:files {"ui.js" "ff0bbaedc1f33c678bfdbbb0c89ed988a4693d87014f9941356f8659e424f454"
+{:files {"ui.js" "bcac3cab7596973919695b58822abb30689c5dc6e6aef60d31bad00f2915799d"
          "kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "shake.clj" "20331c33f4c5635d77259b2068727b237be5954a852c3f417f35e30a404fdd89"
@@ -13,11 +13,11 @@
          "gallery.clj" "9dada2a2951bce97df71611ae17c6ec887b845069594ae4ecf5fd6d8cacfbcc2"}
  :runs [
   {:sections ["carousel" "scrollspy" "toast" "tooltip"] :engine "webkit" :version "26.0"
-   :served "5bcbfcdecb89d2e710a39b9b9a8ba036d2e87d811d400e364498f2f4e26c950b"
+   :served "df99eee6cc0bd68d8150f9ae075a2f4e43dd51a6713f6fd34ee26544849502eb"
    :modes {"native" {:checks 110 :failed []}
            "older-floor" {:checks 110 :failed []}}}
   {:sections ["carousel" "scrollspy" "toast" "tooltip"] :engine "chromium" :version "145.0.7632.6"
-   :served "5bcbfcdecb89d2e710a39b9b9a8ba036d2e87d811d400e364498f2f4e26c950b"
+   :served "df99eee6cc0bd68d8150f9ae075a2f4e43dd51a6713f6fd34ee26544849502eb"
    :modes {"native" {:checks 110 :failed []}
            "older-floor" {:checks 110 :failed []}
            "anchor-without-scope" {:checks 110 :failed []}}}
@@ -76,7 +76,7 @@
                      "scrollspy: the section in view is aria-current=location"
                      "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes"]}}}
   {:sections ["scrollspy" "toast" "tooltip"] :engine "webkit" :version "26.0"
-   :served "0e600cb8e71611ea54c9122aa789ddb287dbabf9b1be438f2aa626e2ebd984c4"
+   :served "70736fb69dca31c4a881e149b4a05ff8bbe70ca25670cb315595d7f092cb3e06"
    :modes {"native" {:checks 110 :failed ["carousel: no scrollbar of its own once its buttons drive it, one without them"
                      "carousel: rotating until the focus enters it, then two quick Next presses move two slides"
                      "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused"
@@ -86,7 +86,7 @@
                      "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused"
                      "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls"]}}}
   {:sections ["scrollspy" "toast" "tooltip"] :engine "chromium" :version "145.0.7632.6"
-   :served "0e600cb8e71611ea54c9122aa789ddb287dbabf9b1be438f2aa626e2ebd984c4"
+   :served "70736fb69dca31c4a881e149b4a05ff8bbe70ca25670cb315595d7f092cb3e06"
    :modes {"native" {:checks 110 :failed ["carousel: no scrollbar of its own once its buttons drive it, one without them"
                      "carousel: rotating until the focus enters it, then two quick Next presses move two slides"
                      "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused"
@@ -100,7 +100,7 @@
                      "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused"
                      "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls"]}}}
   {:sections ["carousel" "toast" "tooltip"] :engine "webkit" :version "26.0"
-   :served "362cba71a373f4f04dec0f30b0ec726346844ef73ba2ee78703ad64a3c9415e1"
+   :served "0d2c442a45f119f059a006cda4fd7e8b62ea4bfb1fa4566aacadb15d94f2a575"
    :modes {"native" {:checks 110 :failed ["gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked"
                      "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it"
                      "scrollspy: the section in view is aria-current=location"]}
@@ -108,7 +108,7 @@
                      "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it"
                      "scrollspy: the section in view is aria-current=location"]}}}
   {:sections ["carousel" "toast" "tooltip"] :engine "chromium" :version "145.0.7632.6"
-   :served "362cba71a373f4f04dec0f30b0ec726346844ef73ba2ee78703ad64a3c9415e1"
+   :served "0d2c442a45f119f059a006cda4fd7e8b62ea4bfb1fa4566aacadb15d94f2a575"
    :modes {"native" {:checks 110 :failed ["gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked"
                      "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it"
                      "scrollspy: the section in view is aria-current=location"]}
@@ -119,22 +119,22 @@
                      "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it"
                      "scrollspy: the section in view is aria-current=location"]}}}
   {:sections ["carousel" "scrollspy" "tooltip"] :engine "webkit" :version "26.0"
-   :served "462f08286ad8ce8355c6269f7b0e4a31948e7a4d3ce3141352697e64286f33c5"
+   :served "6cf9496ba2aa13b82b1e8f6d948c36a2e3d2bdf0cf746b86e092b49c9f5a151d"
    :modes {"native" {:checks 110 :failed ["toasts: the timed one goes after its time, the x removes the other"]}
            "older-floor" {:checks 110 :failed ["toasts: the timed one goes after its time, the x removes the other"]}}}
   {:sections ["carousel" "scrollspy" "tooltip"] :engine "chromium" :version "145.0.7632.6"
-   :served "462f08286ad8ce8355c6269f7b0e4a31948e7a4d3ce3141352697e64286f33c5"
+   :served "6cf9496ba2aa13b82b1e8f6d948c36a2e3d2bdf0cf746b86e092b49c9f5a151d"
    :modes {"native" {:checks 110 :failed ["toasts: the timed one goes after its time, the x removes the other"]}
            "older-floor" {:checks 110 :failed ["toasts: the timed one goes after its time, the x removes the other"]}
            "anchor-without-scope" {:checks 110 :failed ["toasts: the timed one goes after its time, the x removes the other"]}}}
   {:sections ["carousel" "scrollspy" "toast"] :engine "webkit" :version "26.0"
-   :served "be28e8f71ae37210c1484258ba71e935c0b0dc4e797b293f1a9fe8c885e3226b"
+   :served "83d9f50ca2de9be6a71311e7f84d68046d0387b511cb8610e404891b44987fc8"
    :modes {"native" {:checks 110 :failed ["tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc"
                      "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes"]}
            "older-floor" {:checks 110 :failed ["tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc"
                      "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes"]}}}
   {:sections ["carousel" "scrollspy" "toast"] :engine "chromium" :version "145.0.7632.6"
-   :served "be28e8f71ae37210c1484258ba71e935c0b0dc4e797b293f1a9fe8c885e3226b"
+   :served "83d9f50ca2de9be6a71311e7f84d68046d0387b511cb8610e404891b44987fc8"
    :modes {"native" {:checks 110 :failed ["tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc"
                      "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes"]}
            "older-floor" {:checks 110 :failed ["tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc"
