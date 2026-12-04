@@ -492,6 +492,15 @@ for (const [mode, init] of Object.entries(modes)) {
     await c.locator('.ui-carousel__viewport').focus(); await p.waitForTimeout(1300);
     const stopped = !(await rotating());
     const at = () => c.locator('.ui-carousel__viewport').evaluate(v => [Math.round(Math.abs(v.scrollLeft) / v.clientWidth), v.children.length]);
+    // A tick just before the focus may have started the long scroll back from the last slide to
+    // the first, which outlasts the wait above; read mid-way, the row is at a slide the script
+    // is not counting from (measured: read at the second, the script aiming at the first, two
+    // presses rightly ended at the third). So the row is read once it rests on a slide's start:
+    // twice at the same place, 150 ms apart, within 6 s.
+    const rested = await c.locator('.ui-carousel__viewport').evaluate(v => new Promise(done => { let last = -1, reads = 0;
+      const timer = setInterval(() => { const a = Math.abs(v.scrollLeft), onSlide = Math.abs(a - Math.round(a / v.clientWidth) * v.clientWidth) <= 1;
+        if (onSlide && a === last) { clearInterval(timer); done(true); } else if (++reads > 40) { clearInterval(timer); done(false); }
+        last = a; }, 150); }));
     const [from, n] = await at();
     // The second press must come before the first one's scroll ends, or counting from the scroll
     // would pass too: each click takes the count of the viewport's scrollends as it lands.
@@ -500,8 +509,8 @@ for (const [mode, init] of Object.entries(modes)) {
       v.addEventListener('scrollend', () => el.__ends++); el.querySelector('.ui-carousel__next').addEventListener('click', () => el.__atClick.push(el.__ends), { capture: true }); });
     await c.locator('.ui-carousel__next').click(); await c.locator('.ui-carousel__next').click(); await p.waitForTimeout(1300);
     const ends = await c.evaluate(el => ({ atClick: el.__atClick, total: el.__ends }));
-    return { shown, before, stopped, motion, ends, from, n, to: (await at())[0] };
-  }, s => s.shown && s.before && s.stopped && !s.motion && s.ends.atClick.length === 2 && s.ends.atClick[1] === s.ends.atClick[0] && s.ends.total >= 1 && s.to === (s.from + 2) % s.n);
+    return { shown, before, stopped, rested, motion, ends, from, n, to: (await at())[0] };
+  }, s => s.shown && s.before && s.stopped && s.rested && !s.motion && s.ends.atClick.length === 2 && s.ends.atClick[1] === s.ends.atClick[0] && s.ends.total >= 1 && s.to === (s.from + 2) % s.n);
   await check('spinner and placeholder: a bar takes its width over the last bar\'s shorter one and its size\'s height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped', async () => {
     const failed = [];
     // LayoutUnit is 1/64 px in both engines: a width or a height is exact to that.

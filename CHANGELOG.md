@@ -5,6 +5,35 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
+## 0.10.0 — 2026-12-03
+
+The kit's script cut to what a host draws, for a release.
+
+- `ui.js` is in sections: `tooltip`, `toast`, `carousel` and `scrollspy` each hold what serves
+  that component alone, and the rest is what every page needs. `shake/cut!` now writes
+  `ui.js` too: the core and the sections whose component the host can draw, without the
+  lines that are only a comment. Measured with Brotli: 5.8 KB as written, 3.4 KB whole
+  without comments, 1.9 KB for a host that draws none of the four. A host adopts it by
+  moving to this version: its `build.clj` does not change. Development and tests serve the
+  script whole, as before.
+- A section is kept when the host's sources or its `:safelist` keep its component's class or
+  a class that section names;
+  `kept-classes` answers them under `:sections`, and keeps the classes the script names in
+  the kept sections only, where 0.9.0 kept every class the script names. `cut!` answers
+  `:script {:sections … :before … :after …}`. New: `shake/script-sections`,
+  `shake/cut-script`, and `(shake/script-classes sections)`.
+- The listeners the toast and the carousel shared with the dropdown, the navbar and the
+  modals are their own now, in their sections; nothing a page does changed. The script's
+  bound is 200 lines of code (from 195), by the user's decision, for those listeners.
+- `ui_js_test` holds that no part of the script uses a name another section declares;
+  the gallery's browser checks were run against the whole script, against it without
+  comments, against its core alone and against it with each section left out in turn.
+- **Fixed, in the browser checks:** the check of two quick presses on a rotating carousel read
+  the slide it started from 1.3 s after stopping the rotation, which a tick's long scroll back
+  from the last slide to the first outlasts; read mid-way, it expected the wrong slide (2 of 9
+  runs in Chromium against the script without comments; the script was right). It now reads the
+  row once it rests.
+
 ## 0.9.0 — 2026-12-03
 
 The kit cut to what a host uses, for a release.

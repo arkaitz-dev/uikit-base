@@ -1,9 +1,10 @@
 (ns dev.arkaitz.uikit-base.shake
-  "The kit's stylesheets cut to what a host uses (since 0.9.0): a build step, run by the
-  host's `build.clj` before web-base's `optimise!`, never at run time. `cut!` reads the
-  host's sources as text, works out which of the kit's classes the host can write, and
-  writes `kit.css` and `ui-utilities.css` without the rules no kept class can match into
-  the build's output, where `optimise!` reads them in place of the jar's.
+  "The kit's stylesheets cut to what a host uses (since 0.9.0), and its script (since
+  0.10.0): a build step, run by the host's `build.clj` before web-base's `optimise!`,
+  never at run time. `cut!` reads the host's sources as text, works out which of the kit's
+  classes the host can write, and writes into the build's output, where `optimise!` reads
+  them in place of the jar's, `kit.css` and `ui-utilities.css` without the rules no kept
+  class can match, and `ui.js` without the sections of the components the host cannot draw.
 
   It is the kit's own tool and reads the kit's own sheets: a strict CSS it is held to by a
   test, and refuses anything else rather than guess what a parser would make of it."
@@ -91,11 +92,60 @@
                  {:classes  (set (remove #(str/ends-with? % "-") tokens))
                   :prefixes starts}])))))
 
+(def script-sections
+  "The sections of the kit's script a release leaves out when the host draws no such
+  component, each with the class that component's markup always carries. The script marks
+  where each opens, a comment line `// [name]`; `// [core]` returns to the part every
+  release ships, which is also what stands before the first marker."
+  {"tooltip" "ui-tooltip" "toast" "ui-toast" "carousel" "ui-carousel" "scrollspy" "ui-scrollspy"})
+
+(defn- script-source []
+  (slurp (or (io/resource (str public-root "/ui.js"))
+             (throw (ex-info "uikit-base shake: ui.js is not on the classpath" {})))
+         :encoding "UTF-8"))
+
+(defn cut-script
+  "`script`, the kit's `ui.js`, as a release ships it: the part every release ships and the
+  sections named in `kept` (names of `script-sections`), without the lines that are only a
+  comment or blank. A section left out takes its listeners with it and nothing else: a test
+  of the kit holds that no part of the script uses a name another section declares.
+  Refuses a section it does not know, in `kept` or in a marker, one opened twice or never,
+  a comment that opens with a bracket and is no marker written exactly so, and a script that
+  does not end in core."
+  [script kept]
+  (let [known  (set (keys script-sections))
+        kept   (set kept)
+        refuse (fn [why data] (throw (ex-info (str "uikit-base shake: ui.js " why) data)))
+        lines  (str/split script #"\n" -1)]
+    (when-let [unknown (seq (remove known kept))]
+      (refuse (str "has no section " (str/join ", " (sort unknown)) " to keep") {:unknown (set unknown)}))
+    (loop [[line & more] lines n 1 section "core" opened [] out []]
+      (if (nil? line)
+        (cond (not= "core" section) (refuse (str "ends inside its section " section ", where what runs every init must be core's") {:section section})
+              (not= known (set opened)) (refuse (str "never opens its section " (str/join ", " (sort (remove (set opened) known)))) {:opened opened})
+              :else (str (str/join "\n" out) "\n"))
+        (let [[_ marker] (re-matches #"  // \[([a-z]+)\]" line)]
+          (cond
+            (and marker (not= "core" marker) (not (known marker)))
+            (refuse (str "line " n " opens a section the build does not know, " marker) {:line n :section marker})
+            (and marker (some #{marker} opened))
+            (refuse (str "line " n " opens its section " marker " a second time") {:line n :section marker})
+            marker
+            (recur more (inc n) marker (if (= "core" marker) opened (conj opened marker)) out)
+            (re-find #"//\s*\[[^\]]*\]" line)
+            (refuse (str "line " n " holds what reads as a section marker and is not written as one: `  // [name]`, alone on its"
+                         " line, two spaces before it and nothing after; a comment may not open with a bracket") {:line n})
+            (or (re-matches #"\s*(//.*)?" line) (not (or (= "core" section) (contains? kept section))))
+            (recur more (inc n) section opened out)
+            :else
+            (recur more (inc n) section opened (conj out line))))))))
+
 (defn script-classes
   "The classes the kit's own script names: it adds some at run time, on elements a
-  component drew, so every one is kept whatever the host writes."
-  []
-  (set (re-seq class-token (slurp (io/resource (str public-root "/ui.js")) :encoding "UTF-8"))))
+  component drew, so a host keeps those of the script it ships. With `sections`, those of
+  the script cut to them; without, of the whole script."
+  ([] (script-classes (set (keys script-sections))))
+  ([sections] (set (re-seq class-token (cut-script (script-source) (set sections))))))
 
 ;; --- What a host keeps --------------------------------------------------------------------
 
@@ -151,6 +201,22 @@
   (let [m (re-matcher #"(?:(?<![A-Za-z0-9_-])|(?<=\\[A-Za-z])|(?<=\\u[0-9A-Fa-f]{4}))ui-(?![A-Za-z0-9_-])" text)]
     (inc (count (re-seq #"\n" (subs text 0 (if (.find m) (.start m) 0)))))))
 
+(declare keeper)
+
+(defn- with-script-sections
+  "`kept`, what the host's sources and safelist keep, with the sections of the kit's script
+  it therefore ships and the classes those name. A section is shipped when the host keeps
+  its component's class or any class the section itself names: it errs towards shipping.
+  Chosen before any class of the script is added: the script's first part names a tooltip's
+  class, which must not keep the tooltips'."
+  [kept]
+  (let [keep?    (keeper kept)
+        core     (script-classes #{})
+        sections (set (for [[section class] script-sections
+                            :when (some keep? (conj (remove core (script-classes #{section})) class))]
+                        section))]
+    (-> kept (update :classes into (script-classes sections)) (assoc :sections sections))))
+
 (defn kept-classes
   "What a host keeps of the kit's sheets, as `{:classes #{…} :prefixes #{…}}`, worked out
   from the files under `:sources`, read as text and never loaded. It errs towards keeping,
@@ -164,7 +230,10 @@
     `\"ui-btn\"` keeps `ui-btn--lg` too, so a class put together at run time from a whole
     name is kept. The bare `ui-` is refused, naming the file and the line: a class built
     from it could be any, and keeping every one is no cut;
-  - the classes the kit's script names, and `:safelist`, a set of classes.
+  - `:safelist`, a set of classes;
+  - the classes the kit's script names, in the sections the host keeps: a section of
+    `script-sections` is kept when all of the above keeps its component's class or a class
+    that section names, and `:sections` answers which.
 
   What it cannot see goes in `:safelist`: a class whose name is put together from pieces
   that are not `ui-` names, and what a component writes when the file that calls it never
@@ -178,20 +247,21 @@
       (throw (ex-info (str "uikit-base shake: :sources " (pr-str (mapv str sources)) " hold no file — the cut reads the host's"
                            " sources, and nothing read would be nothing kept")
                       {:sources (mapv str sources)})))
-    (apply merge-with into
-           {:classes (into (script-classes) safelist) :prefixes #{}}
-           (for [^File file files
-                 :let [text   (read-text file)
-                       tokens (set (map second (re-seq written-token text)))
-                       kit?   (names-the-kit? text)
-                       used   (for [[sym entry] entries :when (and kit? (names? text (name sym)))] entry)]]
-             (do (when (contains? tokens "ui-")
-                   (throw (ex-info (str "uikit-base shake: " file " line " (bare-prefix-line text) " writes the bare prefix \"ui-\""
-                                        " — a class built from it could be any, and keeping every one is no cut; write the"
-                                        " class whole, or word the comment otherwise")
-                                   {:source (str file)})))
-                 {:classes  (set (mapcat :classes used))
-                  :prefixes (into tokens (mapcat :prefixes used))})))))
+    (with-script-sections
+     (apply merge-with into
+            {:classes (set safelist) :prefixes #{}}
+            (for [^File file files
+                  :let [text   (read-text file)
+                        tokens (set (map second (re-seq written-token text)))
+                        kit?   (names-the-kit? text)
+                        used   (for [[sym entry] entries :when (and kit? (names? text (name sym)))] entry)]]
+              (do (when (contains? tokens "ui-")
+                    (throw (ex-info (str "uikit-base shake: " file " line " (bare-prefix-line text) " writes the bare prefix \"ui-\""
+                                         " — a class built from it could be any, and keeping every one is no cut; write the"
+                                         " class whole, or word the comment otherwise")
+                                    {:source (str file)})))
+                  {:classes  (set (mapcat :classes used))
+                   :prefixes (into tokens (mapcat :prefixes used))}))))))
 
 (defn keeper
   "The predicate `cut-css` takes, from what `kept-classes` answers: a class is kept when it
@@ -358,23 +428,27 @@
 ;; --- The step -----------------------------------------------------------------------------
 
 (defn cut!
-  "Writes the kit's sheets, cut to what the host under `:sources` keeps, into `:out` — the
-  build's class directory, which web-base's `optimise!` reads before the kit's jar — and
-  answers what it did: `{:kept {…} :sheets {name {:before n :after m}}}`, sizes in
-  characters of the minified sheet. `:safelist` is a set of classes kept whatever the
-  sources say. Run it before `optimise!`, on a clean `:out`."
+  "Writes the kit's sheets and its script, cut to what the host under `:sources` keeps, into
+  `:out` — the build's class directory, which web-base's `optimise!` reads before the kit's
+  jar — and answers what it did: `{:kept {…} :sheets {name {:before n :after m}} :script
+  {:sections #{…} :before n :after m}}`, sizes in characters of the minified sheet, and of
+  the script without its comments, whole and cut. `:safelist` is a set of classes kept
+  whatever the sources say. Run it before `optimise!`, on a clean `:out`."
   [{:keys [sources out safelist]}]
   (let [kept  (kept-classes {:sources sources :safelist safelist})
         keep? (keeper kept)
-        ;; Every sheet cut before any is written: a sheet refused leaves nothing behind.
+        ;; Every sheet and the script cut before any is written: one refused leaves nothing behind.
         cuts  (vec (for [sheet sheets
                          :let [css (slurp (or (io/resource (str public-root "/" sheet))
                                               (throw (ex-info (str "uikit-base shake: " sheet " is not on the classpath") {:sheet sheet})))
                                           :encoding "UTF-8")]]
-                     [sheet (count (optimise/minify-css css)) (cut-css css keep?)]))]
-    (doseq [[sheet _ cut] cuts
-            :let [file (io/file out public-root sheet)]]
+                     [sheet (count (optimise/minify-css css)) (cut-css css keep?)]))
+        source (script-source)
+        script (cut-script source (:sections kept))]
+    (doseq [[written _ text] (conj cuts ["ui.js" nil script])
+            :let [file (io/file out public-root written)]]
       (io/make-parents file)
-      (spit file cut :encoding "UTF-8"))
+      (spit file text :encoding "UTF-8"))
     {:kept   kept
+     :script {:sections (:sections kept) :before (count (cut-script source (set (keys script-sections)))) :after (count script)}
      :sheets (into (sorted-map) (for [[sheet before ^String cut] cuts] [sheet {:before before :after (count cut)}]))}))

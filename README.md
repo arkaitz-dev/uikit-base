@@ -12,7 +12,7 @@ in the kit. Anything you want different, you write in your own stylesheet, and i
 overrides the kit without a fight.
 
 ```clojure
-dev.arkaitz/uikit-base {:mvn/version "0.9.0"}
+dev.arkaitz/uikit-base {:mvn/version "0.10.0"}
 ```
 
 It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, and 0.28.0 or later from 0.8.0.
@@ -80,11 +80,13 @@ It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, and 0.
    ```
 
    It reads every file under `:sources` as text — never loading it — and writes `kit.css`
-   and `ui-utilities.css` without the rules no class you can write would match, where
-   `optimise!` finds them before the jar's and minifies, fingerprints and compresses them.
-   Measured with Brotli on one of the set's hosts, a shop: `kit.css` is 17.4 KB as written
-   and 8.2 KB minified, and 5.8 KB cut; the utilities, 4.8 KB minified, come to under 100
-   bytes.
+   and `ui-utilities.css` without the rules no class you can write would match, and since
+   0.10.0 `ui.js` without its comments and without the sections of the components you do
+   not draw (see "The script"), where `optimise!` finds them before the jar's,
+   minifies the sheets, and fingerprints and compresses all three. Measured with Brotli on one of the set's
+   hosts, a shop: `kit.css` is 17.4 KB as written and 8.2 KB minified, and 5.8 KB cut; the
+   utilities, 4.8 KB minified, come to under 100 bytes; `ui.js`, 5.8 KB as written, is
+   1.9 KB for a host that draws no tooltip, toast, carousel or scrollspy.
 
    What it keeps errs towards keeping, since a rule cut and then needed is a page drawn
    wrong:
@@ -97,7 +99,10 @@ It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, and 0.
      stands: `"ui-stack"`, `:div.ui-d-none`, a class in a template or a script of yours.
      `(str "ui-col-" n)` keeps every `ui-col-` class. The bare `"ui-"` is refused, naming
      the file and the line: a class built from it could be any;
-   - the classes the kit's script names, always;
+   - the classes the kit's script names, in the part of it every release ships and in the
+     sections you keep: a section is kept when any of the above keeps its component's
+     class (`ui-tooltip`, `ui-toast`, `ui-carousel`, `ui-scrollspy`) or any class that
+     section itself names, so it errs towards shipping the script;
    - `:safelist #{"ui-m-3" …}`, for what no file spells: a class whose name is put together
      from pieces that are not `ui-` names, or a component reached without ever naming the
      kit's namespace in the file that calls it.
@@ -494,15 +499,26 @@ It writes no markup and no text: the server rendered both, escaped. It writes no
 style as a string, by attribute or by `style =`; it positions only through single CSSOM
 properties (`style.setProperty`), which `style-src 'self'` allows. It evaluates no string,
 sets no timer from a string and fetches nothing. The plugin loads it deferred, under the
-page's nonce, so a CSP of `script-src 'nonce-…'` needs nothing more. It is at most 195 lines
-of code, comments and blank lines excluded, never minified. The bound was 150 in 0.6.0; each
+page's nonce, so a CSP of `script-src 'nonce-…'` needs nothing more. It is at most 200 lines
+of code, comments and blank lines excluded, and its source is never minified. The bound was 150 in 0.6.0; each
 time it moved, by the user's decision, the reason is recorded in `ui_js_test`'s message: the
 navbar's fit, which only a measurement can tell; the dropdown's placement up and beside its
 button where anchor positioning is missing; a dialog replaced by another; a carousel's
 indicators and fade, which `::scroll-marker`, missing in Safari and Firefox, cannot do; an
-offcanvas closed by its link. It came down by ten when the one-year floor made invoker
-commands the platform's, so the lines cannot grow back unseen. `ui_js_test` holds the bound
-and every ban above.
+offcanvas closed by its link; its sections. It came down by ten when the one-year floor made
+invoker commands the platform's, so the lines cannot grow back unseen. `ui_js_test` holds the
+bound and every ban above.
+
+The script is in sections (since 0.10.0). A comment line `// [tooltip]`, `// [toast]`,
+`// [carousel]` or `// [scrollspy]` opens the part that serves that component alone, and
+`// [core]` returns to the part every page needs: dialogs, placement, the navbar, and what
+runs every init. In development and in tests the file is served whole, as written. A
+release built with `shake/cut!` ships the core and the sections of the components the host
+can draw, without the lines that are only a comment. No section uses a name another
+declares — `ui_js_test` reads the script and holds it — so leaving one out leaves no
+undefined name behind, and WebKit and Chromium run the gallery's checks against the whole of it
+without comments, against its core alone, and against it with each section left out in turn:
+only the checks of what was left out may fail (`script_checks_test`).
 
 ## Browsers
 

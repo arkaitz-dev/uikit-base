@@ -7,8 +7,7 @@
   // Read once, as the script loads, so a page that deletes a feature first runs the fallback.
   var nativeAnchor = CSS.supports("anchor-name: --a") && CSS.supports("anchor-scope: all");
   var nativeClosedBy = "closedBy" in HTMLDialogElement.prototype;
-  var stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  var inits = [], spies = [], lastModal, pressedOutside = false;
+  var inits = [], lastModal, pressedOutside = false;
   function on(type, listener, capture) { document.addEventListener(type, listener, capture); }
   function closedBy(node) { return node instanceof HTMLDialogElement && node.open && node.getAttribute("closedby"); }
 
@@ -105,6 +104,40 @@
     fit(b);
   }));
 
+  // Esc hides every open tooltip; one in the top modal keeps the Esc, so that modal stays, and
+  // one outside it (still in its hide delay) does not, so the modal closes. Where closedby is
+  // missing, Esc is refused too while the focus is in a closedby=none modal and no popover in
+  // it is open, which Esc must still close.
+  on("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    // The innermost modal holding the focus; when the focus has fallen to body (a click on a
+    // modal's text), the modal that held it last, which is the one on top: neither document
+    // order nor :modal says which of two open modals is.
+    // A modal that opened without the focus ever entering it leaves no mark: then the first open one.
+    var modal = [...document.querySelectorAll(":modal:focus-within")].pop() || lastModal;
+    modal = modal?.matches(":modal") ? modal : document.querySelector(":modal");
+    var tips = [...document.querySelectorAll(".ui-tooltip:popover-open")].map((tip) => (tip.hidePopover(), tip));
+    var held = !nativeClosedBy && !document.querySelector(":popover-open") && modal?.matches("[closedby=none]");
+    if (tips.some((tip) => !modal || modal.contains(tip)) || held) event.preventDefault();
+  }, true);
+  on("focusin", (event) => { lastModal = event.target.closest(":modal") || lastModal; });
+
+  // A dropdown's item closes it, any link in an open navbar panel the panel with what it nests
+  // (htmx may keep them), and any other link in an open offcanvas the sheet, which a swap of <main>
+  // keeps open over the new page, without the focus's way back: its close event lands after the
+  // link's own scroll, and focusing the opener would scroll the page back to it (measured, a
+  // section's link).
+  on("click", function (event) {
+    var item = event.target.closest(".ui-dropdown__menu a, .ui-dropdown__menu button, .ui-navbar :popover-open a,"
+      + " .ui-offcanvas[open] a");
+    var sheet = item && !item.closest(".ui-dropdown__menu") && item.closest(".ui-offcanvas[open]");
+    if (sheet) { invokers.delete(sheet); sheet.close(); }
+    else if (item) (item.closest(".ui-navbar__panel:popover-open") || item.closest("[popover]")).hidePopover();
+  });
+
+  // What follows is in sections, each a component's own: a release ships those the host draws.
+  // A section uses what this part above declares, and nothing of another section.
+  // [tooltip]
   // Tooltips: shown while the trigger or the tooltip is hovered or focused (WCAG 1.4.13).
   // 150 ms is a declared policy: a pointer crosses the few pixels to the tooltip in a frame or
   // two, so a tooltip hides only once neither has been hovered or focused for that long.
@@ -126,23 +159,8 @@
   }
   ["mouseover", "focusin"].forEach(function (type) { on(type, showTip); });
   ["mouseout", "focusout"].forEach(function (type) { on(type, hideTip); });
-  // Esc hides every open tooltip; one in the top modal keeps the Esc, so that modal stays, and
-  // one outside it (still in its hide delay) does not, so the modal closes. Where closedby is
-  // missing, Esc is refused too while the focus is in a closedby=none modal and no popover in
-  // it is open, which Esc must still close.
-  on("keydown", function (event) {
-    if (event.key !== "Escape") return;
-    // The innermost modal holding the focus; when the focus has fallen to body (a click on a
-    // modal's text), the modal that held it last, which is the one on top: neither document
-    // order nor :modal says which of two open modals is.
-    // A modal that opened without the focus ever entering it leaves no mark: then the first open one.
-    var modal = [...document.querySelectorAll(":modal:focus-within")].pop() || lastModal;
-    modal = modal?.matches(":modal") ? modal : document.querySelector(":modal");
-    var tips = [...document.querySelectorAll(".ui-tooltip:popover-open")].map((tip) => (tip.hidePopover(), tip));
-    var held = !nativeClosedBy && !document.querySelector(":popover-open") && modal?.matches("[closedby=none]");
-    if (tips.some((tip) => !modal || modal.contains(tip)) || held) event.preventDefault();
-  }, true);
 
+  // [toast]
   // Toasts: one with a timeout goes once shown that long, the time stopped while hovered or focused.
   inits.push(function () {
     document.querySelectorAll(".ui-toast[data-timeout-ms]").forEach(function (toast) {
@@ -154,16 +172,21 @@
     });
   });
   // A closed toast whose button had the focus hands it to the next toast's, or the one before.
-  function dismiss(close) {
+  function dismiss(event) {
+    var close = event.target.closest(".ui-toast__close");
+    if (!close) return;
     var toast = close.closest(".ui-toast"), focused = document.activeElement === close;
     var next = toast.nextElementSibling, near = next?.matches(".ui-toast") ? next : toast.previousElementSibling;
     toast.remove();
     if (focused && near?.matches(".ui-toast")) near.querySelector(".ui-toast__close")?.focus();
   }
+  on("click", dismiss);
 
+  // [carousel]
   // Carousels: a button scrolls a slide, or an indicator to its own; a fade shows it in place;
   // an interval advances them, never under reduced motion. Mid-scroll the position is between
   // slides, so a press counts from the slide last aimed at.
+  var stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
   function go(carousel, step, to) {
     var view = carousel.querySelector(".ui-carousel__viewport"), n = view ? view.children.length : 0;
     if (!n || !view.clientWidth) return;
@@ -224,33 +247,22 @@
     });
   });
   on("focusin", function (event) {
-    lastModal = event.target.closest(":modal") || lastModal;
     var carousel = event.target.closest(".ui-carousel");
     if (carousel && !event.target.closest(".ui-carousel__rotate")) rotate(carousel, false);
   });
-
-  // A dropdown's item closes it, any link in an open navbar panel the panel with what it nests
-  // (htmx may keep them), and any other link in an open offcanvas the sheet, which a swap of <main>
-  // keeps open over the new page, without the focus's way back: its close event lands after the
-  // link's own scroll, and focusing the opener would scroll the page back to it (measured, a
-  // section's link); a toast's close removes it; a carousel turns.
   on("click", function (event) {
-    var item = event.target.closest(".ui-dropdown__menu a, .ui-dropdown__menu button, .ui-navbar :popover-open a,"
-      + " .ui-offcanvas[open] a");
-    var close = event.target.closest(".ui-toast__close"), carousel = event.target.closest(".ui-carousel");
+    var carousel = event.target.closest(".ui-carousel");
     var button = carousel && event.target.closest(".ui-carousel__controls button, .ui-carousel__indicator");
-    var sheet = item && !item.closest(".ui-dropdown__menu") && item.closest(".ui-offcanvas[open]");
-    if (sheet) { invokers.delete(sheet); sheet.close(); }
-    else if (item) (item.closest(".ui-navbar__panel:popover-open") || item.closest("[popover]")).hidePopover();
-    if (close) dismiss(close);
     if (!button) return;
     if (button.classList.contains("ui-carousel__rotate")) rotate(carousel, !carousel.hasAttribute("data-ui-rotating"));
     else if (button.matches(".ui-carousel__indicator")) go(carousel, 0, Number(button.dataset.uiSlide));
     else go(carousel, button.classList.contains("ui-carousel__next") ? 1 : -1);
   });
 
+  // [scrollspy]
   // Scrollspies: the link whose section is in view is aria-current=location. A band the root's
   // scroll padding keeps clear — under a sticky bar — is no view: read as each spy is built.
+  var spies = [];
   function spy(nav) {
     var links = Array.from(nav.querySelectorAll("a[href^='#']")), root = getComputedStyle(document.documentElement);
     var seen = new Set(), observer = new IntersectionObserver(function (entries) {
@@ -268,6 +280,7 @@
     spies = Array.from(document.querySelectorAll(".ui-scrollspy"), spy);
   });
 
+  // [core]
   function init() { inits.forEach(function (f) { f(); }); }
   on("htmx:after:swap", init);
   // Again on load, when the stylesheets have applied (WebKit may run a deferred script before

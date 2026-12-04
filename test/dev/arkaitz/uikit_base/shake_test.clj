@@ -201,6 +201,11 @@
   [files classes]
   (set (filter (shake/keeper (kept files)) classes)))
 
+(def ^:private core-script-classes
+  "The classes the part of ui.js every release ships names, written here by reading it."
+  #{"ui-dropdown--align-end" "ui-dropdown--end" "ui-dropdown--start" "ui-dropdown--up" "ui-dropdown__menu" "ui-navbar"
+    "ui-navbar--collapsed" "ui-navbar__brand" "ui-navbar__panel" "ui-offcanvas" "ui-popover" "ui-tooltip"})
+
 (def ^:private probes
   "A class only that component writes, for each of a few components."
   {"ui-badge--corner" "badge" "ui-card-group" "card-group" "ui-btn-group" "button-group" "ui-crumbs" "crumbs" "ui-pager" "pager"})
@@ -272,9 +277,42 @@
     (is (= #{"ui-zlinked" "ui-zfile"} (set (filter (shake/keeper (shake/kept-classes {:sources [dir]})) ["ui-zlinked" "ui-zfile" "ui-zother"])))
         "a linked source directory is followed, and a linked file read"))
   (let [answer (kept {"a.clj" "(ns a)"} :safelist #{"ui-zsafe"})]
-    (is (= (conj (shake/script-classes) "ui-zsafe") (:classes answer)) "a host that writes nothing keeps the script's classes and its :safelist, as whole names")
+    (is (= (conj core-script-classes "ui-zsafe") (:classes answer))
+        "a host that writes nothing keeps its :safelist and the classes the script's first part names, as whole names")
+    (is (= #{} (:sections answer)) "and no section of the script")
     (is (= #{} (:prefixes answer)) "and no start of a class")
     (is (contains? (:classes answer) "ui-navbar--collapsed") "witness: among the script's, the class it adds to a navbar")))
+
+(deftest kept-classes-keeps-the-sections-of-the-script-whose-component-the-host-can-draw
+  (let [kit      "(ns a (:require [dev.arkaitz.uikit-base :as ui])) "
+        carousel #{"ui-carousel" "ui-carousel--fade" "ui-carousel__controls" "ui-carousel__indicator" "ui-carousel__indicators"
+                   "ui-carousel__next" "ui-carousel__rotate" "ui-carousel__slide" "ui-carousel__viewport"}
+        nothing  (kept {"a.clj" "(ns a)"})
+        calls    (kept {"a.clj" (str kit "(ui/carousel {} [])")})
+        safe     (kept {"a.clj" "(ns a)"} :safelist #{"ui-carousel"})]
+    (is (= #{"tooltip" "toast" "carousel" "scrollspy"} (set (keys shake/script-sections))) "witness: the sections the script is cut by")
+    (is (= #{"carousel"} (:sections calls)) "a host that calls the carousel keeps its section, and no other")
+    (is (= [] (sort (remove (:classes calls) carousel))) "with every class that section names")
+    (is (= [#{} #{}] [(:sections nothing) (set (filter #(str/starts-with? % "ui-carousel") (:classes nothing)))])
+        "a host that names no carousel keeps neither the section nor a class of it")
+    (doseq [[section class] {"tooltip" "ui-tooltip" "toast" "ui-toast" "carousel" "ui-carousel" "scrollspy" "ui-scrollspy"}]
+      (is (= #{section} (:sections (kept {"a.clj" "(ns a)"} :safelist #{class}))) (str class ", the class every " section " carries, kept by name alone keeps its section")))
+    (doseq [[section class] {"tooltip" "ui-tooltip-wrap" "toast" "ui-toast__close" "carousel" "ui-carousel__viewport"}]
+      (is (= #{section} (:sections (kept {"a.clj" "(ns a)"} :safelist #{class})))
+          (str class ", a class the " section "'s script names, kept by name alone keeps its section: a host that reaches the"
+               " component unseen and safelists what it draws must not ship it without its script")))
+    (is (= #{} (:sections (kept {"a.clj" "(ns a)"} :safelist #{"ui-navbar" "ui-dropdown__menu" "ui-popover"})))
+        "a class the first part names keeps no section")
+    (is (= #{} (:sections (kept {"a.clj" (str kit "(ui/toasts)")})))
+        "the region toasts appear in is no toast: a host that draws the region and never a toast ships no script for one")
+    (is (contains? (:classes safe) "ui-carousel__viewport")
+        "and the classes the section names, which nothing else brought here: the safelist names one class, no component is called")
+    (is (contains? core-script-classes "ui-tooltip") "witness: the script's first part names a tooltip's class, for the Esc that hides them")
+    (is (= [true #{} false] [(contains? (:classes nothing) "ui-tooltip") (:sections nothing) (contains? (:classes nothing) "ui-tooltip-wrap")])
+        "which does not keep the tooltips' section: sections are chosen before the script's own classes are added")
+    (is (= #{"tooltip"} (:sections (kept {"a.clj" (str kit "(ui/tooltip {} 1 2)")}))) "a host that calls tooltip keeps its section")
+    (is (= #{"toast"} (:sections (kept {"a.clj" "(ns a) [:div.ui-toast]"}))) "a class written by hand keeps its section")
+    (is (= #{"toast" "scrollspy"} (:sections (kept {"a.clj" (str kit "(ui/toast r {} 1) (ui/scrollspy {} [])")}))) "each component its own")))
 
 (deftest kept-classes-refuses-what-would-keep-nothing-or-everything
   (let [refused (fn [f] (try (f) ::returned (catch ExceptionInfo e [(ex-message e) (ex-data e)])))
@@ -294,6 +332,103 @@
           "a directory that is none is refused, naming it"))
     (is (= {:sources []} (second (refused #(shake/kept-classes {:sources []})))) "no :sources at all is refused")))
 
+;; --- the script ----------------------------------------------------------------------------
+
+(def ^:private script-fixture
+  (str/join "\n" ["(function () {" "  // head" "  var u = \"// x\";" "  a(); // t" "" "  // [toast]" "  function t() {}"
+                  "  // [carousel]" "  function c() {}" "  // of the carousel" "  // [tooltip]" "  function p() {}"
+                  "  // [scrollspy]" "" "  function s() {}" "  // [core]" "  end();" "})();" ""]))
+
+(defn- fixture-cut [& sections]
+  (str/join "\n" (concat ["(function () {" "  var u = \"// x\";" "  a(); // t"] sections ["  end();" "})();" ""])))
+
+(deftest cut-script-ships-the-first-part-and-the-sections-kept--without-comment-lines
+  (is (= (fixture-cut) (shake/cut-script script-fixture #{}))
+      "no section kept: the first part and the last, a `//` in a string and a comment after code left as they are")
+  (is (= (fixture-cut "  function t() {}" "  function s() {}") (shake/cut-script script-fixture #{"toast" "scrollspy"}))
+      "the sections kept, in the script's order, and no other")
+  (is (= (fixture-cut "  function t() {}" "  function c() {}" "  function p() {}" "  function s() {}")
+         (shake/cut-script script-fixture (set (keys shake/script-sections))))
+      "every section kept is the whole script without its comment lines and its blank ones")
+  (is (= (fixture-cut "  function t() {}" "  function s() {}") (shake/cut-script script-fixture ["toast" "scrollspy"]))
+      "the sections to keep may be any collection of names"))
+
+(def ^:private section-code-lines
+  "The lines of code of each section of ui.js, counted by reading it (2026-12-03)."
+  {"tooltip" 16 "toast" 18 "carousel" 62 "scrollspy" 17})
+
+(def ^:private section-names
+  "What each section of ui.js declares. ui_js_test reads the same from the script and holds
+  its own copy to it; this one is held to the sections the build knows, below."
+  {"tooltip" ["tipOf" "showTip" "hideTip"] "toast" ["dismiss"] "carousel" ["stillMotion" "go" "show" "rotate"] "scrollspy" ["spies" "spy"]})
+
+(defn- uses?
+  "Whether `script` declares, calls or reads `nm` as a name of its own: a property of that
+  name, or a longer word, is another thing."
+  [script nm]
+  (boolean (re-find (re-pattern (str "(?<![\\w$.\"-])" nm "(?![\\w$-])")) script)))
+
+(defn- in-order?
+  "Whether `part` is `whole` with some of its items left out, the rest in their order."
+  [part whole]
+  (loop [part (seq part) whole (seq whole)]
+    (cond (nil? part) true
+          (nil? whole) false
+          (= (first part) (first whole)) (recur (next part) (next whole))
+          :else (recur part (next whole)))))
+
+(deftest cut-script-of-the-kits-own-script
+  (let [source (sheet "ui.js")
+        all    (set (keys shake/script-sections))
+        code   (vec (remove #(re-matches #"\s*(//.*)?" %) (str/split-lines source)))
+        whole  (shake/cut-script source all)]
+    (is (= 200 (count code)) "witness: the script's lines of code, read here by this test's own rule")
+    (is (= all (set (keys section-names)) (set (keys section-code-lines))) "witness: every section the build knows is counted and named here")
+    (is (and (in-order? [1 3] [1 2 3]) (not (in-order? [3 1] [1 2 3])) (not (in-order? [1 4] [1 2 3]))) "witness: in-order? tells a line moved or foreign")
+    (is (= code (str/split-lines whole)) "every section kept: exactly the script's lines of code, in order")
+    (is (and (str/ends-with? whole "})();\n") (str/starts-with? whole "(function () {\n")) "from its first line to its last, ending in a newline")
+    (doseq [[section names] section-names]
+      (is (every? #(uses? whole %) names) (str "witness: the whole script uses what " section " declares: " names)))
+    (doseq [dropped (sort all)
+            :let [cut (shake/cut-script source (disj all dropped)) lines (str/split-lines cut)]]
+      (is (= (- 200 (section-code-lines dropped)) (count lines)) (str "without " dropped ", its lines of code are gone and no other"))
+      (is (in-order? lines code) (str "without " dropped ", what is left is the script's own lines in their order"))
+      (is (= [] (filter #(uses? cut %) (section-names dropped))) (str "without " dropped ", nothing left uses a name it declared"))
+      (is (every? #(uses? cut %) (mapcat section-names (disj all dropped))) (str "without " dropped ", every other section is whole"))
+      (is (str/includes? cut "\n  init();\n") (str "without " dropped ", the inits still run")))
+    (let [core (shake/cut-script source #{})]
+      (is (= 87 (count (str/split-lines core))) "no section kept: the 87 lines every release ships")
+      (is (= [] (filter #(uses? core %) (mapcat val section-names))) "which use no name a section declares")
+      (is (= core-script-classes (set (re-seq #"(?<![A-Za-z0-9_-])ui-[A-Za-z0-9_-]*" core))) "and name these classes, read from the script"))))
+
+(deftest cut-script-refuses-a-script-or-a-section-it-cannot-place
+  (let [refused (fn [script kept] (try (shake/cut-script script kept) ::returned (catch ExceptionInfo e [(ex-message e) (ex-data e)])))
+        without #(str/replace script-fixture % "")]
+    (is (= ["uikit-base shake: ui.js has no section core, toasts to keep" {:unknown #{"toasts" "core"}}] (refused script-fixture #{"toasts" "core" "toast"}))
+        "a section asked for that the script does not have, core among them: it is no section to keep or leave")
+    (is (= ["uikit-base shake: ui.js line 6 opens a section the build does not know, toasts" {:line 6 :section "toasts"}]
+           (refused (str/replace script-fixture "// [toast]" "// [toasts]") #{}))
+        "a marker naming no section")
+    (is (= ["uikit-base shake: ui.js line 8 opens its section toast a second time" {:line 8 :section "toast"}]
+           (refused (str/replace script-fixture "// [carousel]" "// [toast]") #{}))
+        "a section opened twice")
+    (is (= ["uikit-base shake: ui.js never opens its section tooltip" {:opened ["toast" "carousel" "scrollspy"]}] (refused (without "  // [tooltip]\n") #{}))
+        "a section never opened")
+    (is (= ["uikit-base shake: ui.js ends inside its section scrollspy, where what runs every init must be core's" {:section "scrollspy"}]
+           (refused (without "  // [core]\n") #{}))
+        "a script that does not end in core")
+    (doseq [[label script line] [["after code" (str/replace script-fixture "  a(); // t" "  a(); // [toast]") 4]
+                                 ["with spaces inside, which would leave what follows in the section before" (str/replace script-fixture "  // [core]" "  // [ core ]") 16]
+                                 ["at another indentation" (str/replace script-fixture "  // [toast]" "// [toast]") 6]
+                                 ["written tight" (str/replace script-fixture "  // [toast]" "  //[toast]") 6]
+                                 ["with words after it, which would leave what follows in the section before"
+                                  (str/replace script-fixture "  // [core]" "  // [core] again\n  // [core]") 16]]]
+      (is (= [(str "uikit-base shake: ui.js line " line " holds what reads as a section marker and is not written as one: `  // [name]`,"
+                   " alone on its line, two spaces before it and nothing after; a comment may not open with a bracket")
+              {:line line}]
+             (refused script #{}))
+          (str "a marker " label)))))
+
 ;; --- the step -------------------------------------------------------------------------------
 
 (deftest cut-writes-both-sheets-cut-to-what-the-host-keeps
@@ -303,7 +438,18 @@
     (let [result (shake/cut! {:sources [src] :out out :safelist #{"ui-m-3"}})
           kit    (slurp (io/file public "kit.css") :encoding "UTF-8")
           utils  (slurp (io/file public "ui-utilities.css") :encoding "UTF-8")]
-      (is (= #{"kit.css" "ui-utilities.css"} (set (.list public))) "both sheets are written under the kit's public root, and nothing else")
+      (is (= #{"kit.css" "ui-utilities.css" "ui.js"} (set (.list public))) "both sheets and the script are written under the kit's public root, and nothing else")
+      (let [script (slurp (io/file public "ui.js") :encoding "UTF-8")]
+        (is (str/includes? (sheet "ui.js") "function go(") "witness: the whole script holds the carousel's")
+        (is (not (str/includes? script "function go(")) "which is gone from the script of a host that draws none")
+        (is (str/includes? script "\n  init();\n") "the part every release ships is there")
+        (is (= [] (filter #(re-matches #"\s*(//.*)?" %) (str/split-lines script))) "and no line is a comment or blank")
+        (is (= {:sections #{}
+                :before (count (str (str/join "\n" (remove #(re-matches #"\s*(//.*)?" %) (str/split-lines (sheet "ui.js")))) "\n"))
+                :after  (count script)}
+               (:script result))
+            "it answers the sections kept and the script's size, whole without its comments and as written")
+        (is (< (:after (:script result)) (:before (:script result)) (count (sheet "ui.js"))) "smaller than the whole without comments, which is smaller than the source"))
       (is (str/includes? kit ".ui-card-group{") "a rule of a component the host calls stays")
       (is (str/includes? kit ".ui-stack") "and one of a class the host writes by hand")
       (is (str/includes? (optimise/minify-css (sheet "kit.css")) ".ui-accordion{") "witness: the whole sheet styles a component the host does not call")
@@ -324,6 +470,38 @@
                               (shake/cut! {:sources [src] :out out3})))
           "witness: the second sheet is refused")
       (is (not (.exists out3)) "a sheet refused leaves the first unwritten too"))
+    (let [out4 (io/file base "out4")]
+      (put! src "app/slides.clj" "(ns app.slides (:require [dev.arkaitz.uikit-base :as ui]))\n(defn slides [] (ui/carousel {} []))")
+      (is (= #{"carousel"} (:sections (:script (shake/cut! {:sources [src] :out out4})))) "a host that calls the carousel keeps its section")
+      (is (str/includes? (slurp (io/file out4 "dev/arkaitz/uikit_base/public/ui.js") :encoding "UTF-8") "function go(") "and its script holds it"))
+    (let [out5 (io/file base "out5")]
+      (put! src "app/notes.clj" "(ns app.notes (:require [dev.arkaitz.uikit-base :as ui]))\n(defn note [r] (ui/toast r {} 1))")
+      (let [result (shake/cut! {:sources [src] :out out5})
+            script (slurp (io/file out5 "dev/arkaitz/uikit_base/public/ui.js") :encoding "UTF-8")]
+        (is (= #{"carousel" "toast"} (:sections (:script result))) "a host that draws two keeps both sections")
+        (is (= [true true false false]
+               (mapv #(str/includes? script %) ["function go(" "function dismiss(" "function spy(" "function showTip("]))
+            "and its script holds those two, and neither of the others")
+        (is (= (count script) (:after (:script result))) "its size as written")))
+    ;; Whichever of its cuts of the script is refused, nothing is written — but the last,
+    ;; made once everything is on disk, for the size cut! answers.
+    (let [real  shake/cut-script
+          calls (atom 0)
+          run   (fn [out refused-call]
+                  (reset! calls 0)
+                  (try (with-redefs [shake/cut-script (fn [& args] (if (= refused-call (swap! calls inc)) (throw (ex-info "script refused" {})) (apply real args)))]
+                         (shake/cut! {:sources [src] :out out}))
+                       ::returned
+                       (catch ExceptionInfo e (ex-message e))))
+          total (do (run (io/file base "out7") 0) @calls)]
+      (is (< 2 total) (str "witness: cut! cuts the script " total " times, choosing its sections and writing it"))
+      (doseq [k (range 1 total) :let [out (io/file base (str "out6-" k))]]
+        (is (= "script refused" (run out k)) (str "witness: the script's cut number " k " of " total " is refused"))
+        (is (not (.exists out)) (str "a script refused at its cut number " k " leaves the sheets unwritten too")))
+      (let [out (io/file base "out6-last")]
+        (is (= "script refused" (run out total)) "witness: the last cut is refused too")
+        (is (= #{"kit.css" "ui-utilities.css" "ui.js"} (set (.list (io/file out "dev/arkaitz/uikit_base/public"))))
+            "witness: only the last cut comes after the files are written, so every cut that decides what is written came before")))
     (let [out2 (io/file base "out2")]
       (put! src "bare.clj" "(ns bare) (str \"ui-\" x)")
       (is (thrown-with-msg? ExceptionInfo #"writes the bare prefix" (shake/cut! {:sources [src] :out out2})) "a host it refuses stops the step")

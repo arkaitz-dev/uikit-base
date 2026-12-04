@@ -4,7 +4,12 @@
 
   `POST /__cut`, its body the classes to keep, one to a line, answers both sheets cut to
   exactly those classes and the ones the kit's script names — whole names, no prefixes, so
-  the browser decides what is kept and the cut is judged on its own."
+  the browser decides what is kept and the cut is judged on its own.
+
+  With sections named after the port — `clojure -M:shake-probe 3017 toast tooltip`, or
+  `core` for none — `/ui/ui.js` is the kit's script cut to them, as a release of a host
+  that draws those components ships it, so test/browser/gallery-check.mjs can be run
+  against a partial script."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [dev.arkaitz.uikit-base.gallery :as gallery]
@@ -27,13 +32,23 @@
                                                                         keep?)))))
                    "}")}))
 
-(defn handler []
-  (let [gallery (gallery/handler)]
-    (fn [request]
-      (if (and (= :post (:request-method request)) (= "/__cut" (:uri request)))
-        (cut-answer request)
-        (gallery request)))))
+(defn- script-answer [sections]
+  {:status  200
+   :headers {"Content-Type" "text/javascript; charset=utf-8" "Cache-Control" "no-store"}
+   :body    (shake/cut-script (slurp (io/resource "dev/arkaitz/uikit_base/public/ui.js") :encoding "UTF-8") sections)})
 
-(defn -main [& [port]]
-  (let [{:keys [port]} (server/start (handler) {:port (if port (Long/parseLong port) 3017)})]
-    (println (str "uikit-base shake probe on http://localhost:" port "/"))))
+(defn handler
+  "The gallery and the cut; with `sections`, a set, the script cut to them too."
+  ([] (handler nil))
+  ([sections]
+   (let [gallery (gallery/handler)]
+     (fn [request]
+       (cond (and (= :post (:request-method request)) (= "/__cut" (:uri request))) (cut-answer request)
+             (and sections (= :get (:request-method request)) (= "/ui/ui.js" (:uri request))) (script-answer sections)
+             :else (gallery request))))))
+
+(defn -main [& [port & sections]]
+  (let [sections       (when (seq sections) (set (remove #{"core"} sections)))
+        {:keys [port]} (server/start (handler sections) {:port (if port (Long/parseLong port) 3017)})]
+    (println (str "uikit-base shake probe on http://localhost:" port "/"
+                  (when sections (str ", its script cut to core" (apply str (map #(str " + " %) (sort sections)))))))))
