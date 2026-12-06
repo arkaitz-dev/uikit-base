@@ -2,12 +2,16 @@
 ;; tree: the kit's behaviour no JVM test can see. browser_checks_test holds that every check
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
-{:checked "2026-12-04"
+{:checked "2026-12-06"
  :files {"kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "bcac3cab7596973919695b58822abb30689c5dc6e6aef60d31bad00f2915799d"
-         "gallery-check.mjs" "bc59f3b25fe88de06a813e175864e199aff1077dd83369464ecc23e12c7f8b7b"
-         "wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}
+         "gallery-check.mjs" "9a615e4f8074e9c0530d93c168fae279987f435dfdf709d769112ee5ccc6bf35"
+         "ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5"
+         "gallery.clj" "da892a2b530219066a25e5cbc245e17173739729533de077645824eeccd81a72"
+         "wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"
+         "htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f"
+         "nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739"}
  :runs [
   {:engine "webkit" :version "26.0"
    :modes {
@@ -65,6 +69,7 @@
      "scrollspy: the section in view is aria-current=location" true
      "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
      "no CSP violation, no script error" true
+     "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
      "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
@@ -175,6 +180,7 @@
      "scrollspy: the section in view is aria-current=location" true
      "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
      "no CSP violation, no script error" true
+     "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
      "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
@@ -230,7 +236,9 @@
      "navbar: wide, the current item's rail lies on the bar's bottom edge, and the caret of its dropdown stands apart from its label" true
      "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
      "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
-     "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}}}
+     "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}}
+   :linked {"native" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/ui/ui.js" "bcac3cab7596973919695b58822abb30689c5dc6e6aef60d31bad00f2915799d" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}}
+            "older-floor" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/ui/ui.js" "bcac3cab7596973919695b58822abb30689c5dc6e6aef60d31bad00f2915799d" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}}}}
   {:engine "chromium" :version "145.0.7632.6"
    :modes {
     "native" {"badges: each outlined in its family's border, every kind still one line box high" true
@@ -287,6 +295,7 @@
      "scrollspy: the section in view is aria-current=location" true
      "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
      "no CSP violation, no script error" true
+     "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
      "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
@@ -397,6 +406,7 @@
      "scrollspy: the section in view is aria-current=location" true
      "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
      "no CSP violation, no script error" true
+     "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
      "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
@@ -507,6 +517,7 @@
      "scrollspy: the section in view is aria-current=location" true
      "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
      "no CSP violation, no script error" true
+     "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
      "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
      "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
      "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
@@ -562,7 +573,10 @@
      "navbar: wide, the current item's rail lies on the bar's bottom edge, and the caret of its dropdown stands apart from its label" true
      "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
      "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
-     "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}}}]
+     "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}}
+   :linked {"native" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/ui/ui.js" "bcac3cab7596973919695b58822abb30689c5dc6e6aef60d31bad00f2915799d" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}}
+            "older-floor" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/ui/ui.js" "bcac3cab7596973919695b58822abb30689c5dc6e6aef60d31bad00f2915799d" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}}
+            "anchor-without-scope" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/ui/ui.js" "bcac3cab7596973919695b58822abb30689c5dc6e6aef60d31bad00f2915799d" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}}}}]
  :not-verified ["a dialog's closedby shim in a Chromium without it (131-133): Chromium's own closedby cannot be switched off; the shim's Esc decision is read from defaultPrevented, and WebKit 26.0, which lacks closedby (checked), runs the shim for real"
                 "Firefox: no engine of it on this machine"
                 "a real Safari 18.x: its gaps are forced in WebKit 26.0 and Chromium, never run"

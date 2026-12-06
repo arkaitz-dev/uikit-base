@@ -1,0 +1,29 @@
+;; What test/browser/gallery-check.mjs saw against the gallery served as a release serves it
+;; (`clojure -M:bundle-probe`): every stylesheet joined in one bundle and every script in another,
+;; each linked with its integrity (web-base 0.31.0). Engine by engine and mode by mode: how many checks
+;; ran, which did not pass, and what the page linked and was served in that run. bundle_checks_test
+;; holds that the run was against the bundles a build writes today, that every check passed, and
+;; that the files below are the bytes it was run against.
+{:files {"kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682"
+         "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
+         "ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5"
+         "ui.js" "bcac3cab7596973919695b58822abb30689c5dc6e6aef60d31bad00f2915799d"
+         "gallery-check.mjs" "9a615e4f8074e9c0530d93c168fae279987f435dfdf709d769112ee5ccc6bf35"
+         "gallery.clj" "da892a2b530219066a25e5cbc245e17173739729533de077645824eeccd81a72"
+         "bundle_probe.clj" "eda96bc090cca6ee0dabc97120dd76878ceec7cf66caf64065ab00866c3380ab"
+         "wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"
+         "htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f"
+         "nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739"}
+ :runs [
+  {:engine "webkit" :version "26.0"
+   :modes {"native" {:checks 111 :failed []}
+           "older-floor" {:checks 111 :failed []}}
+   :linked {"native" {:css [["/wb/base-49b50d07.css" "sha256-SbUNB3Q8RbQ8fqNnBzIVqnPEg7foQyemosDLPvKQYHs="]] :js [["/wb/base-95341489.js" "sha256-lTQUibTIrgguA0NTOy/jE/MOSqqnmneCUHLDL/7gSjg="]] :served {"/wb/base-49b50d07.css" "49b50d07743c45b43c7ea367073215aa73c483b7e84327a6a2c0cb3ef290607b" "/wb/base-95341489.js" "95341489b4c8ae082e0343533b2fe313f30e4aaaa79a77825072c32ffee04a38"}}
+            "older-floor" {:css [["/wb/base-49b50d07.css" "sha256-SbUNB3Q8RbQ8fqNnBzIVqnPEg7foQyemosDLPvKQYHs="]] :js [["/wb/base-95341489.js" "sha256-lTQUibTIrgguA0NTOy/jE/MOSqqnmneCUHLDL/7gSjg="]] :served {"/wb/base-49b50d07.css" "49b50d07743c45b43c7ea367073215aa73c483b7e84327a6a2c0cb3ef290607b" "/wb/base-95341489.js" "95341489b4c8ae082e0343533b2fe313f30e4aaaa79a77825072c32ffee04a38"}}}}
+  {:engine "chromium" :version "145.0.7632.6"
+   :modes {"native" {:checks 111 :failed []}
+           "older-floor" {:checks 111 :failed []}
+           "anchor-without-scope" {:checks 111 :failed []}}
+   :linked {"native" {:css [["/wb/base-49b50d07.css" "sha256-SbUNB3Q8RbQ8fqNnBzIVqnPEg7foQyemosDLPvKQYHs="]] :js [["/wb/base-95341489.js" "sha256-lTQUibTIrgguA0NTOy/jE/MOSqqnmneCUHLDL/7gSjg="]] :served {"/wb/base-49b50d07.css" "49b50d07743c45b43c7ea367073215aa73c483b7e84327a6a2c0cb3ef290607b" "/wb/base-95341489.js" "95341489b4c8ae082e0343533b2fe313f30e4aaaa79a77825072c32ffee04a38"}}
+            "older-floor" {:css [["/wb/base-49b50d07.css" "sha256-SbUNB3Q8RbQ8fqNnBzIVqnPEg7foQyemosDLPvKQYHs="]] :js [["/wb/base-95341489.js" "sha256-lTQUibTIrgguA0NTOy/jE/MOSqqnmneCUHLDL/7gSjg="]] :served {"/wb/base-49b50d07.css" "49b50d07743c45b43c7ea367073215aa73c483b7e84327a6a2c0cb3ef290607b" "/wb/base-95341489.js" "95341489b4c8ae082e0343533b2fe313f30e4aaaa79a77825072c32ffee04a38"}}
+            "anchor-without-scope" {:css [["/wb/base-49b50d07.css" "sha256-SbUNB3Q8RbQ8fqNnBzIVqnPEg7foQyemosDLPvKQYHs="]] :js [["/wb/base-95341489.js" "sha256-lTQUibTIrgguA0NTOy/jE/MOSqqnmneCUHLDL/7gSjg="]] :served {"/wb/base-49b50d07.css" "49b50d07743c45b43c7ea367073215aa73c483b7e84327a6a2c0cb3ef290607b" "/wb/base-95341489.js" "95341489b4c8ae082e0343533b2fe313f30e4aaaa79a77825072c32ffee04a38"}}}}]}

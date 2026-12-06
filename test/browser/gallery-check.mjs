@@ -9,7 +9,9 @@
 // anchor properties, which a browser without them would ignore. Invoker commands are on the
 // floor (since 2026-11-28), so no mode takes them away. A dialog's `closedby` cannot be
 // switched off from script, so the shim's decision is read from the Escape keydown's
-// `defaultPrevented`. Prints `{engine version modes {mode {check {pass … seen …}}}}` as JSON.
+// `defaultPrevented`. Prints `{engine url version modes {mode {check {pass … seen …}}} linked {mode
+// {css js served}}}` as JSON: `linked`, the stylesheets and scripts the gallery's page linked in that
+// mode, each with its integrity, and the SHA-256 of what the server answered for each.
 const { webkit, chromium } = await import(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const { inflateSync } = await import('node:zlib');
 
@@ -55,7 +57,7 @@ const launch = () => type.launch(process.env.CHROMIUM && engine === 'chromium' ?
 // page), so it measures none; web-base's own check holds its side of it in WebKit.
 const scrolling = engine === 'chromium'
   ? await type.launch({ ignoreDefaultArgs: ['--hide-scrollbars'], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) }) : null;
-const result = { engine, modes: {} };
+const result = { engine, url, modes: {} };
 
 // Each mode in a browser of its own: headless WebKit, given every page of one mode and then of
 // the next in one process, stops loading pages part way through the second (measured: 60 of 60
@@ -488,8 +490,14 @@ for (const [mode, init] of Object.entries(modes)) {
     const rotating = () => c.evaluate(el => el.hasAttribute('data-ui-rotating'));
     const before = await rotating();
     // The focus in its viewport stops the rotation for good, so no tick of its own races
-    // the presses below (measured: one did, between reading `from` and the first press).
-    await c.locator('.ui-carousel__viewport').focus(); await p.waitForTimeout(1300);
+    // the presses below (measured: one did, between reading `from` and the first press). It is
+    // given without scrolling: Chromium 145's focus() scrolls the row into view and, landing
+    // mid-way through the rotation's smooth scroll, leaves a mandatory-snap row at rest between
+    // two slides (measured 6 of 6; a click, Tab and Shift+Tab 0 of 6), which `rested` below then
+    // reports. That state is not this check's subject, and is not settled either: a host's script
+    // or an assistive technology focusing the viewport the same way was not measured. The row is
+    // already in view.
+    await c.locator('.ui-carousel__viewport').evaluate(v => v.focus({ preventScroll: true })); await p.waitForTimeout(1300);
     const stopped = !(await rotating());
     const at = () => c.locator('.ui-carousel__viewport').evaluate(v => [Math.round(Math.abs(v.scrollLeft) / v.clientWidth), v.children.length]);
     // A tick just before the focus may have started the long scroll back from the last slide to
@@ -503,14 +511,18 @@ for (const [mode, init] of Object.entries(modes)) {
         last = a; }, 150); }));
     const [from, n] = await at();
     // The second press must come before the first one's scroll ends, or counting from the scroll
-    // would pass too: each click takes the count of the viewport's scrollends as it lands.
+    // would pass too: each click takes the count of the viewport's scrollends as it lands, and
+    // where the row is, so the second is seen to land within half a slide of `from` — where the
+    // rounded position still says `from` and counting from it would end one slide short.
     const motion = await p.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
     await c.evaluate(el => { const v = el.querySelector('.ui-carousel__viewport'); el.__ends = 0; el.__atClick = [];
-      v.addEventListener('scrollend', () => el.__ends++); el.querySelector('.ui-carousel__next').addEventListener('click', () => el.__atClick.push(el.__ends), { capture: true }); });
+      el.__posAt = [];
+      v.addEventListener('scrollend', () => el.__ends++); el.querySelector('.ui-carousel__next').addEventListener('click', () => { el.__atClick.push(el.__ends); el.__posAt.push(Math.abs(v.scrollLeft) / v.clientWidth); }, { capture: true }); });
     await c.locator('.ui-carousel__next').click(); await c.locator('.ui-carousel__next').click(); await p.waitForTimeout(1300);
-    const ends = await c.evaluate(el => ({ atClick: el.__atClick, total: el.__ends }));
+    const ends = await c.evaluate(el => ({ atClick: el.__atClick, posAt: el.__posAt, total: el.__ends }));
     return { shown, before, stopped, rested, motion, ends, from, n, to: (await at())[0] };
-  }, s => s.shown && s.before && s.stopped && s.rested && !s.motion && s.ends.atClick.length === 2 && s.ends.atClick[1] === s.ends.atClick[0] && s.ends.total >= 1 && s.to === (s.from + 2) % s.n);
+  }, s => s.shown && s.before && s.stopped && s.rested && !s.motion && s.ends.atClick.length === 2 && s.ends.atClick[1] === s.ends.atClick[0]
+        && s.ends.posAt.length === 2 && Math.abs(s.ends.posAt[1] - s.from) < 0.5 && s.ends.total >= 1 && s.to === (s.from + 2) % s.n);
   await check('spinner and placeholder: a bar takes its width over the last bar\'s shorter one and its size\'s height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped', async () => {
     const failed = [];
     // LayoutUnit is 1/64 px in both engines: a width or a height is exact to that.
@@ -2148,6 +2160,39 @@ for (const [mode, init] of Object.entries(modes)) {
     const errs = []; q.on('pageerror', e => errs.push(String(e)));
     await q.goto(new URL(path, url).href); return [q, errs];
   };
+  // The pause WCAG 2.2.2 asks for. By the keyboard: a click would leave the pointer on the
+  // carousel, whose hover holds the advance by itself and would empty the stopped window below.
+  // The focus is given apart from the press, since focus anywhere else in a carousel stops it:
+  // the button must be the exception, or pressing it would stop and then restart the rotation.
+  await check('carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it', async () => {
+    const [q, errs] = await pageAt(1024, '/');
+    const c = q.locator('section.ui-carousel[aria-label=Featured]'), button = c.locator('.ui-carousel__rotate');
+    await c.scrollIntoViewIfNeeded(); await q.mouse.move(5, 5);
+    const state = () => c.evaluate(el => ({ rotating: el.hasAttribute('data-ui-rotating'), live: el.querySelector('.ui-carousel__viewport').getAttribute('aria-live'),
+      label: el.querySelector('.ui-carousel__rotate').innerText.trim(), index: [...el.querySelectorAll('.ui-carousel__indicator')].findIndex(b => b.hasAttribute('aria-current')),
+      active: document.activeElement === el.querySelector('.ui-carousel__rotate'), lang: document.documentElement.lang }));
+    const witness = { shown: await c.locator('.ui-carousel__controls').isVisible(), hover: await c.evaluate(el => el.matches(':hover')),
+      motion: await q.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), ...(await state()) };
+    await button.evaluate(b => b.focus({ preventScroll: true }));
+    const afterFocus = await state();
+    await q.keyboard.press('Enter');
+    const pressed = await state();
+    // Any window as long as the interval holds one of its ticks; 600 ms is margin for the timer.
+    await q.waitForTimeout(5600);
+    const stopped = { ...(await state()), indexBefore: pressed.index };
+    await q.keyboard.press('Enter');
+    const resumed = await state();
+    const advanced = await c.evaluate((el, from) => new Promise(done => { const t0 = performance.now();
+      const timer = setInterval(() => { const i = [...el.querySelectorAll('.ui-carousel__indicator')].findIndex(b => b.hasAttribute('aria-current'));
+        if (i !== from) { clearInterval(timer); done(true); } else if (performance.now() - t0 > 5600) { clearInterval(timer); done(false); } }, 100); }), resumed.index);
+    await q.close();
+    return { witness, afterFocus, stopped, restarted: { ...resumed, advanced }, errs };
+  }, s => { // The kit's own words, in the page's language: the browser's locale picks it.
+    const [stop, start] = { en: ['Stop automatic slide show', 'Start automatic slide show'], es: ['Detener el pase automático', 'Iniciar el pase automático'] }[s.witness.lang] || [];
+    return !!stop && s.witness.shown && !s.witness.hover && !s.witness.motion && s.witness.rotating && s.witness.live === 'off' && s.witness.label === stop
+        && s.afterFocus.active && s.afterFocus.rotating && s.afterFocus.live === 'off'
+        && !s.stopped.rotating && s.stopped.live === 'polite' && s.stopped.label === start && s.stopped.index === s.stopped.indexBefore
+        && s.restarted.rotating && s.restarted.live === 'off' && s.restarted.label === stop && s.restarted.advanced && s.errs.length === 0; });
   await check('radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit\'s gap', async () => {
     const [q, errs] = await pageAt(320, '/'); const s = radioVerdict(await radioRows(q), false); await q.close();
     if (errs.length) s.failed.push('errors'); return s;
@@ -3584,6 +3629,21 @@ for (const [mode, init] of Object.entries(modes)) {
       && s.focused.focused && !s.focused.hovered && s.focused.ground === g && s.focused.rail === '0'
       && s.focused.ring[0] === 'solid' && s.focused.ring[1] === s.probe['--ui-focus-ring']
       && s.errs.length === 0; });
+  // What the gallery's page linked and was served, read in this run: the record is then of the
+  // files the checks ran against — never of another server's, which would pass them all alike.
+  {
+    const [q] = await pageAt(1024, '/');
+    (result.linked ??= {})[mode] = await q.evaluate(async () => {
+      const sha = async (path) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(path)).arrayBuffer()))]
+        .map(b => b.toString(16).padStart(2, '0')).join('');
+      const css = [...document.querySelectorAll('link[rel=stylesheet]')].map(l => [new URL(l.href).pathname, l.getAttribute('integrity')]);
+      const js = [...document.querySelectorAll('script[src]')].map(e => [new URL(e.src).pathname, e.getAttribute('integrity')]);
+      const served = {};
+      for (const [path] of [...css, ...js]) served[path] = await sha(path);
+      return { css, js, served };
+    });
+    await q.close();
+  }
   result.modes[mode] = r;
   await ctx.close();
   if (spare) await spare.close();

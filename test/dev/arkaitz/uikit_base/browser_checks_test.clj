@@ -13,19 +13,21 @@
 
 (def ^:private record (edn/read-string (slurp (io/resource "browser-checks.edn"))))
 
-(def ^:private wb-css
-  "web-base's stylesheet as the gallery serves it: from the jar the classpath names."
-  "dev/arkaitz/web_base/public/wb.css")
-
 (def ^:private files
+  "Every file the gallery's page links, by its name, the check and the gallery itself; web-base's
+  three as the gallery serves them, from the jar the classpath names."
   {"kit.css"           "resources/dev/arkaitz/uikit_base/public/kit.css"
    "ui-utilities.css"  "resources/dev/arkaitz/uikit_base/public/ui-utilities.css"
+   "ui-colors.css"     "resources/dev/arkaitz/uikit_base/public/ui-colors.css"
    "ui.js"             "resources/dev/arkaitz/uikit_base/public/ui.js"
    "gallery-check.mjs" "test/browser/gallery-check.mjs"
-   "wb.css"            wb-css})
+   "gallery.clj"       "test/dev/arkaitz/uikit_base/gallery.clj"
+   "wb.css"            "dev/arkaitz/web_base/public/wb.css"
+   "htmx.min.js"       "dev/arkaitz/web_base/public/htmx.min.js"
+   "nav.js"            "dev/arkaitz/web_base/public/nav.js"})
 
 (defn- sha256 [path]
-  (let [src (if (= path wb-css) (io/resource path) (io/file path))
+  (let [src (if (str/starts-with? path "dev/arkaitz/web_base/") (io/resource path) (io/file path))
         d   (.digest (MessageDigest/getInstance "SHA-256") (.readAllBytes (io/input-stream src)))]
     (apply str (map #(format "%02x" (bit-and % 0xff)) d))))
 
@@ -61,3 +63,21 @@
     (doseq [{:keys [engine modes]} (:runs record) [mode checks] modes]
       (is (= [] (sort (remove (set (keys checks)) declared))) (str "checks the script declares and " engine " " mode " did not record"))
       (is (= [] (sort (remove declared (keys checks)))) (str "checks " engine " " mode " recorded that the script no longer declares")))))
+
+(def ^:private separate
+  "What the gallery links without a manifest, in its order: the files themselves, no integrity."
+  {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]]
+   :js  [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]]})
+
+(deftest every-run-was-of-the-gallerys-own-files--as-its-page-linked-and-was-served-them
+  ;; Read by gallery-check.mjs in the run itself: a run against another server — the bundle
+  ;; probe, a cut script — passes the same checks, and only this says which page was checked.
+  (doseq [{:keys [engine modes linked]} (:runs record)]
+    (is (= (set (keys modes)) (set (keys linked))) (str "witness: " engine " recorded what its page linked in each mode"))
+    (doseq [[mode {:keys [css js served]}] linked
+            :let [where (str engine " " mode)]]
+      (is (= separate {:css css :js js}) (str where ": the page linked each file, without a manifest"))
+      (is (= (set (map first (concat css js))) (set (keys served))) (str "witness: " where " read what was served for each"))
+      (doseq [[path sha] served
+              :let [f (last (str/split path #"/"))]]
+        (is (= (get-in record [:files f]) sha) (str where ": " path " was served as the bytes the record names for " f))))))

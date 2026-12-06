@@ -490,8 +490,10 @@
                                        {:current (path-of (get-in request [:headers "hx-current-url"])) :oob? true})))))
 
 (defn handler
-  "The gallery's handler: the kit as a plugin, Spanish and English, the template's CSP."
-  []
+  "The gallery's handler: the kit as a plugin, Spanish and English, the template's CSP; with
+  `manifest`, served as a release serves it — two bundles in place of the files."
+  ([] (handler nil))
+  ([manifest]
   (loading-whole-across-asides
   (wb/handler {:routes  [["/" {:get page}]
                          ["/second" {:get second-page}]
@@ -529,7 +531,8 @@
                :session {:key (byte-array 16 (byte 7))}
                :plugins [(web/plugin)]
                :i18n    {:dict dict :default-locale :en :locales [:en :es]}
-               :security {:csp csp}})))
+               :security {:csp csp}
+               :asset-manifest manifest}))))
 
 (defn -main [& [port]]
   (let [{:keys [port]} (server/start (handler) {:port (if port (Long/parseLong port) 3010)})]

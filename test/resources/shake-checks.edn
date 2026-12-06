@@ -8,7 +8,7 @@
          "shake.clj" "20331c33f4c5635d77259b2068727b237be5954a852c3f417f35e30a404fdd89"
          "shake-check.mjs" "4b3f269a8efb0332fc8d85943a4988c88230d6d9b5b0f87f318dc406908f09cd"
          "shake_probe.clj" "edc1fe5fc9ece88634f367d8025b94fde50241d4f5e952b11ff556e5d3efe087"
-         "gallery.clj" "9dada2a2951bce97df71611ae17c6ec887b845069594ae4ecf5fd6d8cacfbcc2"}
+         "gallery.clj" "da892a2b530219066a25e5cbc245e17173739729533de077645824eeccd81a72"}
  :runs [
   {:engine "webkit" :version "26.0"
    :pages {"/ 390 light" {:equal true :elements 965 :differing 0 :classes 187 :served 2 :smaller true}
