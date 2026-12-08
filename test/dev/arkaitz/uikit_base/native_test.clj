@@ -32,7 +32,9 @@
 (deftest glob-translation-crosses-directories-only-for-a-double-star
   (is (re-matches (glob->regex "a/**") "a/b/c.css") "** crosses directories")
   (is (not (re-matches (glob->regex "a/*") "a/b/c.css")) "* stays within one")
-  (is (re-matches (glob->regex "a/*") "a/c.css") "and matches a file of that one"))
+  (is (re-matches (glob->regex "a/*") "a/c.css") "and matches a file of that one")
+  (is (not (re-matches (glob->regex "a/*.css") "a/cxcss")) "the rest of a glob is literal: a dot is a dot")
+  (is (re-matches (glob->regex "a/**/*.css") "a/b/c/d.css") "both stars in one glob, each by its own rule"))
 
 (deftest every-file-the-kit-ships-is-registered-for-a-native-image--and-nothing-else
   (let [gs    (globs)
