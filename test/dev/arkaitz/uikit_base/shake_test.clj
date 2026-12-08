@@ -354,8 +354,8 @@
       "the sections to keep may be any collection of names"))
 
 (def ^:private section-code-lines
-  "The lines of code of each section of ui.js, counted by reading it (2026-12-03)."
-  {"tooltip" 18 "toast" 20 "carousel" 64 "scrollspy" 19})
+  "The lines of code of each section of ui.js, counted by reading it (2026-12-08)."
+  {"tooltip" 18 "toast" 20 "carousel" 67 "scrollspy" 19})
 
 (def ^:private section-names
   "What each section of ui.js declares. ui_js_test reads the same from the script and holds
@@ -382,7 +382,7 @@
         all    (set (keys shake/script-sections))
         code   (vec (remove #(re-matches #"\s*(//.*)?" %) (str/split-lines source)))
         whole  (shake/cut-script source all)]
-    (is (= 208 (count code)) "witness: the script's lines of code, read here by this test's own rule")
+    (is (= 211 (count code)) "witness: the script's lines of code, read here by this test's own rule")
     (is (= all (set (keys section-names)) (set (keys section-code-lines))) "witness: every section the build knows is counted and named here")
     (is (and (in-order? [1 3] [1 2 3]) (not (in-order? [3 1] [1 2 3])) (not (in-order? [1 4] [1 2 3]))) "witness: in-order? tells a line moved or foreign")
     (is (= code (str/split-lines whole)) "every section kept: exactly the script's lines of code, in order")
@@ -391,7 +391,7 @@
       (is (every? #(uses? whole %) names) (str "witness: the whole script uses what " section " declares: " names)))
     (doseq [dropped (sort all)
             :let [cut (shake/cut-script source (disj all dropped)) lines (str/split-lines cut)]]
-      (is (= (- 208 (section-code-lines dropped)) (count lines)) (str "without " dropped ", its lines of code are gone and no other"))
+      (is (= (- (count code) (section-code-lines dropped)) (count lines)) (str "without " dropped ", its lines of code are gone and no other"))
       (is (in-order? lines code) (str "without " dropped ", what is left is the script's own lines in their order"))
       (is (= [] (filter #(uses? cut %) (section-names dropped))) (str "without " dropped ", nothing left uses a name it declared"))
       (is (every? #(uses? cut %) (mapcat section-names (disj all dropped))) (str "without " dropped ", every other section is whole"))

@@ -237,10 +237,16 @@
       // A row scrolled by a press, by hand, the keyboard or a swipe marks the slide it settles on,
       // once it has: mid-scroll the slide pressed stays marked, and a hand that moves it on wins.
       // Mandatory snap rests a row on a slide's start, so an end between two is a scroll another
-      // press cut short, which WebKit reports mid the scroll that replaced it (measured).
+      // press cut short, which WebKit reports mid the scroll that replaced it (measured), or one a
+      // focus() that scrolls stopped dead, which both engines leave at rest there (measured): a row
+      // still there a frame on goes on to the slide pressed. One re-aimed in flight, WebKit reports
+      // ended mid-scroll in the same frame, so each re-aim begets another (measured).
       view.addEventListener("scrollend", function () {
-        var edge = view.getBoundingClientRect().left + view.clientLeft;
-        if (![].some.call(view.children, (s) => Math.abs(s.getBoundingClientRect().left - edge) <= 1)) return;
+        var edge = view.getBoundingClientRect().left + view.clientLeft, at = view.scrollLeft;
+        if (![].some.call(view.children, (s) => Math.abs(s.getBoundingClientRect().left - edge) <= 1))
+          return carousel.uiPressing && requestAnimationFrame(() => requestAnimationFrame(() => view.scrollLeft === at
+            && view.scrollTo({ behavior: stillMotion.matches ? "auto" : "smooth",
+              left: Math.sign(at) * (carousel.uiAt || 0) * view.clientWidth })));
         carousel.uiPressing = false;
         if (carousel.hasAttribute("data-ui-fade")) return;
         show(carousel, Math.round(Math.abs(view.scrollLeft) / view.clientWidth));

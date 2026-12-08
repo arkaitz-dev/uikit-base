@@ -5,6 +5,18 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
+## 0.10.1 — 2026-12-06
+
+- **Fixed:** a rotating carousel whose scroll a `focus()` stopped dead — its viewport focused by
+  a host's script or an assistive technology in the task after the scroll began — stayed
+  at rest between two slides, with its indicator on the slide aimed at and the press never
+  ended, in both engines (measured: 12 of 12 in Chromium 145, 4 of 4 in WebKit 26.4, left to
+  right and right to left). The row, still a frame on, now goes on to the slide it aimed at,
+  and its indicator marks it; a scroll still in flight is left to end on its own, since WebKit
+  reports one re-aimed mid-flight as ended in the same frame. Only a host that draws a carousel ships that part of the script. The script's
+  bound is 211 lines of code (from 208), by the user's decision.
+- A browser check holds it in every engine and mode, both directions.
+
 ## 0.10.0 — 2026-12-03
 
 The kit's script cut to what a host draws, for a release.

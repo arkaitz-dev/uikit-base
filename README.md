@@ -12,7 +12,7 @@ in the kit. Anything you want different, you write in your own stylesheet, and i
 overrides the kit without a fight.
 
 ```clojure
-dev.arkaitz/uikit-base {:mvn/version "0.10.0"}
+dev.arkaitz/uikit-base {:mvn/version "0.10.1"}
 ```
 
 It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, and 0.28.0 or later from 0.8.0.
@@ -499,13 +499,14 @@ It writes no markup and no text: the server rendered both, escaped. It writes no
 style as a string, by attribute or by `style =`; it positions only through single CSSOM
 properties (`style.setProperty`), which `style-src 'self'` allows. It evaluates no string,
 sets no timer from a string and fetches nothing. The plugin loads it deferred, under the
-page's nonce, so a CSP of `script-src 'nonce-…'` needs nothing more. It is at most 208 lines
+page's nonce, so a CSP of `script-src 'nonce-…'` needs nothing more. It is at most 211 lines
 of code, comments and blank lines excluded, and its source is never minified. The bound was 150 in 0.6.0; each
 time it moved, by the user's decision, the reason is recorded in `ui_js_test`'s message: the
 navbar's fit, which only a measurement can tell; the dropdown's placement up and beside its
 button where anchor positioning is missing; a dialog replaced by another; a carousel's
 indicators and fade, which `::scroll-marker`, missing in Safari and Firefox, cannot do; an
-offcanvas closed by its link; its sections. It came down by ten when the one-year floor made
+offcanvas closed by its link; its sections; a carousel scroll a `focus()` stopped between two
+slides, sent on to the slide it aimed at. It came down by ten when the one-year floor made
 invoker commands the platform's, so the lines cannot grow back unseen. `ui_js_test` holds the
 bound and every ban above.
 

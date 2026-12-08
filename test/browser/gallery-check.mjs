@@ -491,12 +491,11 @@ for (const [mode, init] of Object.entries(modes)) {
     const before = await rotating();
     // The focus in its viewport stops the rotation for good, so no tick of its own races
     // the presses below (measured: one did, between reading `from` and the first press). It is
-    // given without scrolling: Chromium 145's focus() scrolls the row into view and, landing
-    // mid-way through the rotation's smooth scroll, leaves a mandatory-snap row at rest between
-    // two slides (measured 6 of 6; a click, Tab and Shift+Tab 0 of 6), which `rested` below then
-    // reports. That state is not this check's subject, and is not settled either: a host's script
-    // or an assistive technology focusing the viewport the same way was not measured. The row is
-    // already in view.
+    // given without scrolling: a focus() that scrolls, landing mid-way through the rotation's
+    // smooth scroll, stops it dead between two slides in both engines (measured in Chromium 145
+    // 6 of 6, a click, Tab and Shift+Tab 0 of 6; in WebKit 26.4 too), and the script then sends
+    // the row on to the slide aimed at, a second scroll this check would have to wait out. That
+    // is the next check's subject. The row is already in view.
     await c.locator('.ui-carousel__viewport').evaluate(v => v.focus({ preventScroll: true })); await p.waitForTimeout(1300);
     const stopped = !(await rotating());
     const at = () => c.locator('.ui-carousel__viewport').evaluate(v => [Math.round(Math.abs(v.scrollLeft) / v.clientWidth), v.children.length]);
@@ -523,6 +522,66 @@ for (const [mode, init] of Object.entries(modes)) {
     return { shown, before, stopped, rested, motion, ends, from, n, to: (await at())[0] };
   }, s => s.shown && s.before && s.stopped && s.rested && !s.motion && s.ends.atClick.length === 2 && s.ends.atClick[1] === s.ends.atClick[0]
         && s.ends.posAt.length === 2 && Math.abs(s.ends.posAt[1] - s.from) < 0.5 && s.ends.total >= 1 && s.to === (s.from + 2) % s.n);
+  await check('carousel: a focus that scrolls, landing mid the rotation\'s scroll, leaves the row at rest on the slide aimed at', async () => {
+    // A focus() that scrolls, given in the task after a scroll event of the rotation's smooth
+    // scroll, stops that scroll dead between two slides in both engines, mandatory snap or not
+    // (measured unfixed: 12 of 12 in Chromium 145, 4 of 4 in WebKit 26.4, ltr and rtl; given
+    // within the scroll event itself, or in the next frame, the engine finishes on a slide). A
+    // host's script or an assistive technology can focus the viewport so. The press stays
+    // pending, so the row must go on to the slide the rotation aimed at, and its indicator mark it.
+    const failed = [], seen = {};
+    for (const dir of ['ltr', 'rtl']) {
+      const q = await fresh(true, { reducedMotion: 'no-preference' }); await q.goto(url);
+      const c = q.locator('section.ui-carousel[aria-label=Featured]');
+      await c.evaluate((el, dir) => { el.dir = dir; }, dir); await c.scrollIntoViewIfNeeded(); await q.mouse.move(5, 5);
+      const s = seen[dir] = await c.evaluate(el => new Promise(done => {
+        const v = el.querySelector('.ui-carousel__viewport'), w = v.clientWidth, on = () => el.hasAttribute('data-ui-rotating');
+        const marks = () => [...el.querySelectorAll('.ui-carousel__indicator')].flatMap((b, i) => b.getAttribute('aria-current') ? [i] : []);
+        // The slide whose start is nearest the viewport's, by the same 1px reading as the script's.
+        const nearest = () => { const edge = v.getBoundingClientRect().left + v.clientLeft;
+          return [...v.children].map((sl, k) => ({ k, off: Math.abs(sl.getBoundingClientRect().left - edge) })).sort((a, b) => a.off - b.off)[0]; };
+        const out = { motion: matchMedia('(prefers-reduced-motion: reduce)').matches, rotating0: on(), dirSeen: getComputedStyle(v).direction, w, offEnds: 0, focus: null };
+        v.addEventListener('scrollend', () => { const n = nearest(); if (n.off > 1 && !out.offEnds++) out.stoppedNear = n.k; });
+        // At rest wherever it is: three equal reads 150 ms apart, within 6 s.
+        const settle = () => { let last = null, same = 0, reads = 0;
+          const t = setInterval(() => { const a = v.scrollLeft; same = a === last ? same + 1 : 0; last = a;
+            if (same === 2 || ++reads > 40) { clearInterval(t);
+              done({ ...out, timedOut: same !== 2, sl: v.scrollLeft, ...nearest(), marks: marks(), pressing: el.uiPressing, rotating: on(), active: document.activeElement === v }); } }, 150); };
+        v.addEventListener('scroll', () => {
+          // Not a scroll aimed at the first slide: there the sign of a right-to-left row's
+          // position, which the script's re-aim needs, cannot be seen (0 is 0 either way). In
+          // WebKit a row given `dir` after load stands at its last slide, so the first tick aims at 0.
+          if (out.focus || el.uiAt === 0 || nearest().off < 0.1 * w) return;
+          out.focus = { sl: v.scrollLeft, off: nearest().off, pressing: el.uiPressing, aimed: el.uiAt, rotating: on() };
+          setTimeout(() => { out.focus.offAtFocus = nearest().off; v.focus(); settle(); }, 0);
+        });
+        // A scroll aimed past the first slide begins by the second tick at the latest.
+        setTimeout(() => { if (!out.focus) done({ ...out, noScroll: true }); }, 2 * Number(el.dataset.intervalMs) + 3000);
+      }));
+      await q.close();
+      const f = s.focus;
+      if (s.motion) { failed.push(`${dir}: arrange: reduced motion in force, no rotation to focus into`); continue; }
+      if (s.noScroll) { failed.push(`${dir}: arrange: no rotation scroll aimed past the first slide within two intervals (rotating ${s.rotating0})`); continue; }
+      if (!(s.dirSeen === dir && f.pressing === true && f.rotating && Number.isInteger(f.aimed) && f.offAtFocus > 1)) {
+        failed.push(`${dir}: arrange: the focus did not land mid the rotation's scroll (dir ${s.dirSeen}, ${f.offAtFocus} px off a slide of ${s.w}, pressing ${f.pressing}, aimed ${f.aimed}, rotating ${f.rotating})`); continue; }
+      if (!s.active || s.rotating) { failed.push(`${dir}: arrange: the focus was not taken, or the rotation not stopped (active ${s.active}, rotating ${s.rotating})`); continue; }
+      if (s.timedOut) { failed.push(`${dir}: never came to rest in 6 s (offEnds ${s.offEnds}, at ${s.sl})`); continue; }
+      // The scroll the focus stopped ended between slides, or the fix was never asked for: an
+      // engine that finishes the scroll on its own leaves this check unable to see the fix.
+      if (s.offEnds < 1) { failed.push(`${dir}: arrange: the focus never stopped the scroll between slides, so the re-aim was not exercised`); continue; }
+      // Stopped nearer the slide it left than the one aimed at, or settling on the nearest slide
+      // would pass for going on to the aimed one. WebKit most often stops the scroll a frame or two
+      // after the focus, past the middle (measured: 23 of 30 runs, at 470 to 484 px of 736), where
+      // the two are one slide; Chromium stops it where the focus lands, and tells them apart there.
+      s.toldApart = s.stoppedNear !== f.aimed;
+      if (!s.toldApart && engine === 'chromium') { failed.push(`${dir}: arrange: the scroll stopped nearest slide ${s.stoppedNear}, the one aimed at, so going on to it is not told apart from settling`); continue; }
+      if (s.off > 1) { failed.push(`${dir}: at rest between slides: ${s.sl} of ${s.w}, ${s.off} px off a slide's start (aimed ${f.aimed}, offEnds ${s.offEnds})`); continue; }
+      if (s.k !== f.aimed) failed.push(`${dir}: rests on slide ${s.k}, the rotation aimed at ${f.aimed}`);
+      if (s.marks.length !== 1 || s.marks[0] !== s.k) failed.push(`${dir}: the indicators mark ${s.marks}, the row rests on ${s.k}`);
+      if (s.pressing !== false) failed.push(`${dir}: the press is still pending at rest`);
+    }
+    return { failed, seen };
+  }, s => s.failed.length === 0);
   await check('spinner and placeholder: a bar takes its width over the last bar\'s shorter one and its size\'s height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped', async () => {
     const failed = [];
     // LayoutUnit is 1/64 px in both engines: a width or a height is exact to that.
@@ -1815,12 +1874,16 @@ for (const [mode, init] of Object.entries(modes)) {
       const marks = () => [...car.querySelectorAll('.ui-carousel__indicator')].map(b => b.getAttribute('aria-current') ? 1 : 0).join('');
       const t0 = performance.now(), t = () => Math.round(performance.now() - t0), phases = [[], [], []], presses = [];
       let phase = 0;
+      // Every scroll the script asks of the row, a press's own or a re-aim.
+      const scrolls = []; v.scrollTo = function (o) { scrolls.push(Math.round(o.left)); return Element.prototype.scrollTo.apply(this, arguments); };
       const press = () => { presses.push({ ms: t(), sl: Math.round(v.scrollLeft), ends: window.__ends }); car.querySelector('.ui-carousel__next').click(); phase++; phases[phase].push(marks()); };
       const onScroll = () => { const a = Math.abs(v.scrollLeft);
         if (phase === 0 && a > w || phase === 1 && a < 0.9 * w) press(); else phases[phase].push(marks()); };
+      // The scrolls are read two frames on, when a re-aim that rest left pending has been asked.
       const finish = (timedOut) => { v.removeEventListener('scroll', onScroll); v.removeEventListener('scrollend', onEnd); clearTimeout(timer);
-        done({ timedOut, presses, phases: phases.map(p => [...new Set(p)]), endsFrom: ends0, ends: window.__ends, sl: v.scrollLeft, w,
-          at: Math.round(Math.abs(v.scrollLeft) / w), marks: marks() }); };
+        const r = { timedOut, presses, phases: phases.map(p => [...new Set(p)]), endsFrom: ends0, ends: window.__ends, sl: v.scrollLeft, w,
+          at: Math.round(Math.abs(v.scrollLeft) / w), marks: marks() };
+        requestAnimationFrame(() => requestAnimationFrame(() => { delete v.scrollTo; done({ ...r, scrolls }); })); };
       // At rest on a slide's start after both presses; 4 s bounds it, as every step here.
       const onEnd = () => { phases[phase].push(marks()); const a = Math.abs(v.scrollLeft);
         if (phase === 2 && Math.abs(a - Math.round(a / w) * w) <= 1) finish(false); };
@@ -1838,7 +1901,13 @@ for (const [mode, init] of Object.entries(modes)) {
       else if (JSON.stringify(m.phases[1]) !== '["100"]') failed.push(`mid-scroll presses: the first Next marked ${JSON.stringify(m.phases[1])}, not the first slide: ${JSON.stringify(m)}`);
       else if (m.presses.length !== 2) failed.push(`mid-scroll presses: fixture, the row never came back under 0.9 widths: ${JSON.stringify(m)}`);
       else if (m.timedOut || m.at !== 1 || JSON.stringify(m.phases) !== JSON.stringify([['001'], ['100'], ['010']]))
-        failed.push(`mid-scroll presses: at ${m.at}, marks by phase ${JSON.stringify(m.phases)} for [["001"],["100"],["010"]]${m.timedOut ? ', no rest in 4 s' : ''}: ${JSON.stringify(m.presses)}`); }
+        failed.push(`mid-scroll presses: at ${m.at}, marks by phase ${JSON.stringify(m.phases)} for [["001"],["100"],["010"]]${m.timedOut ? ', no rest in 4 s' : ''}: ${JSON.stringify(m.presses)}`);
+      // The row never rests between slides here, every press's scroll going on or cut short by
+      // the next, so the script scrolls it once per press and re-aims none (measured: a re-aim
+      // in flight makes WebKit report another end in the same frame, three to six re-aims chained;
+      // Chromium reports none mid-flight, so there this names nothing a re-aim could break).
+      if (m.presses.length === 2 && !m.timedOut && JSON.stringify(m.scrolls) !== JSON.stringify([2 * m.w, 0, m.w]))
+        failed.push(`mid-scroll presses: the script scrolled the row to ${JSON.stringify(m.scrolls)}, not once per press to ${JSON.stringify([2 * m.w, 0, m.w])}: a re-aim while a scroll was in flight`); }
     await want('first again after the presses', 0, toFirst)();
     // A rest is a slide's start, to within a pixel (measured: a snapped row rests exactly on one,
     // down to a device scale of 0.25): with snapping taken away, an end 2px past the second
