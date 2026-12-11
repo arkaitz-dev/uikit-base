@@ -61,7 +61,7 @@
   regions stand is the stylesheet's alone, and passes without the script."
   {"tooltip"   [#"^tooltip: " 2]
    "toast"     [#"^toasts: the timed one" 1]
-   "carousel"  [#"^carousel( indicators| fade)?: " 6]
+   "carousel"  [#"^carousel( indicators| fade)?: " 7]
    "scrollspy" [#"^(scrollspy: |gallery contents (wide|narrow): )" 3]})
 
 (defn- section-of [check] (some (fn [[section [re _]]] (when (re-find re check) section)) needs))

@@ -582,6 +582,101 @@ for (const [mode, init] of Object.entries(modes)) {
     }
     return { failed, seen };
   }, s => s.failed.length === 0);
+  await check('carousel: a scroll no press started, stopped dead by a focus that scrolls, leaves the row at rest on the slide nearest where it stopped', async () => {
+    // The sibling of the check above with no press pending: a host's scrollTo, or a hand's
+    // momentum, is stopped dead between two slides by a focus() just as the rotation's is (measured
+    // unfixed: Chromium 145 ~95px off a slide of 736, WebKit 26 ~240px, every run, ltr and rtl).
+    // With nothing aimed at, the row goes to the nearest slide. The slide expected is fixed before
+    // anything moves: stopped before the middle, the slide it left; past it, the one it headed for.
+    // Each way along the row (first to second, last to the one before), so that no rounding toward
+    // one end can pass for the nearest; and after a press to the far end has come to rest, so that
+    // the slide a press once aimed at (`uiAt`, which nothing clears) cannot pass for it either.
+    // WebKit stops the scroll at the frame after the focus, and its second frame of a slide's scroll
+    // is already past the middle (measured: scroll events at 0.21 then 0.56 of a width, the stop at
+    // the second), so no stop before the middle can be arranged there; its stops past the middle
+    // still tell the nearest apart from each wrong answer below, which `apart` holds engine by engine.
+    const phases = engine === 'webkit' ? ['past'] : ['before', 'past'];
+    const failed = [], seen = {}, apart = { left: 0, uiAt: 0, floor: 0, ceil: 0 };
+    for (const dir of ['ltr', 'rtl']) for (const travel of ['up', 'down']) for (const phase of phases) {
+      const key = `${dir} ${travel} ${phase}`, q = await fresh(true, { reducedMotion: 'no-preference' }); await q.goto(url);
+      const c = q.locator('#g-carousel-dots');
+      await c.evaluate((el, dir) => { el.dir = dir; }, dir); await c.scrollIntoViewIfNeeded(); await q.mouse.move(5, 5);
+      const s = seen[key] = await c.evaluate((el, [travel, phase]) => new Promise(done => {
+        const v = el.querySelector('.ui-carousel__viewport'), w = v.clientWidth, n = v.children.length;
+        const marks = () => [...el.querySelectorAll('.ui-carousel__indicator')].flatMap((b, i) => b.getAttribute('aria-current') ? [i] : []);
+        const nearest = () => { const edge = v.getBoundingClientRect().left + v.clientLeft;
+          return [...v.children].map((sl, k) => ({ k, off: Math.abs(sl.getBoundingClientRect().left - edge) })).sort((a, b) => a.off - b.off)[0]; };
+        const sign = getComputedStyle(v).direction === 'rtl' ? -1 : 1;
+        const from = travel === 'up' ? 0 : n - 1, to = travel === 'up' ? 1 : n - 2;
+        const stale = travel === 'up' ? n - 1 : 0;
+        const out = { motion: matchMedia('(prefers-reduced-motion: reduce)').matches, snap: getComputedStyle(v).scrollSnapType,
+          rotating: el.hasAttribute('data-ui-rotating'), dirSeen: getComputedStyle(v).direction, w, n, from, to, stale,
+          want: phase === 'before' ? from : to, offEnds: 0, focus: null, moves: [], scrolls: [] };
+        // The script's own scrolls once the row has stopped: the rest must be one of them, not the engine's.
+        const own = v.scrollTo.bind(v);
+        v.scrollTo = (o) => { if (out.stop) out.scrolls.push([o && o.left, o && o.behavior]); return own(o); };
+        // At rest wherever it is: three equal reads 150 ms apart, within 6 s.
+        const settle = (then) => { let last = null, same = 0, reads = 0;
+          const t = setInterval(() => { const a = v.scrollLeft; same = a === last ? same + 1 : 0; last = a;
+            if (same === 2 || ++reads > 40) { clearInterval(t); then(same !== 2); } }, 150); };
+        // The arrange: at the slide it starts from at once, then a press of the far end's indicator,
+        // which leaves `uiAt` there, then back by a scroll of the script's own. Each of the two
+        // smooth scrolls is awaited to its end, which also lets a Chromium just launched draw the
+        // frames it can withhold from its first smooth scroll (measured: that scroll's first event
+        // already at 0.99 of a width; see `warm`).
+        const ended = () => new Promise(r => { v.addEventListener('scrollend', () => r(true), { once: true }); setTimeout(() => r(false), 10000); });
+        v.scrollTo({ left: sign * from * w, behavior: 'instant' });
+        settle(() => { const pressed = ended(); el.querySelectorAll('.ui-carousel__indicator')[stale].click();
+        pressed.then(okPress => { out.pressedTo = { ok: okPress, k: nearest().k, pressing: el.uiPressing };
+        const back = ended(); own({ left: sign * from * w, behavior: 'smooth' });
+        back.then(ok => { out.warmed = ok;
+        settle(startTimedOut => {
+          const at = nearest(); out.start = { sl: v.scrollLeft, k: at.k, off: at.off, timedOut: startTimedOut };
+          out.uiAt = el.uiAt || 0;
+          v.addEventListener('scrollend', () => { const nb = nearest();
+            if (nb.off > 1 && !out.offEnds++) out.stop = { frac: Math.abs(v.scrollLeft) / w, k: nb.k, pressing: el.uiPressing }; });
+          v.addEventListener('scroll', () => {
+            const moved = Math.abs(v.scrollLeft - out.start.sl) / w; out.moves.push(Math.round(moved * 100) / 100);
+            if (out.focus || (phase === 'before' ? !(moved > 0.1 && moved < 0.3) : !(moved > 0.6 && moved < 0.85))) return;
+            out.focus = { moved, pressing: el.uiPressing };
+            setTimeout(() => { out.focus.offAtFocus = nearest().off; v.focus();
+              settle(timedOut => done({ ...out, timedOut, sl: v.scrollLeft, ...nearest(), marks: marks(), pressing: el.uiPressing, active: document.activeElement === v })); }, 0);
+          });
+          requestAnimationFrame(() => own({ left: sign * to * w, behavior: 'smooth' }));
+          // A Chromium just launched can draw no frame for seconds after its first smooth scroll (see `warm`).
+          setTimeout(() => { if (!out.focus) done({ ...out, noScroll: true }); }, 6000);
+        }); }); }); });
+      }), [travel, phase]);
+      await q.close();
+      const f = s.focus, k = s.want, st = s.stop;
+      if (s.motion || s.rotating || s.snap === 'none' || s.dirSeen !== dir) {
+        failed.push(`${key}: arrange: not a still, snapping row in ${dir} (reduced motion ${s.motion}, rotating ${s.rotating}, snap ${s.snap}, dir ${s.dirSeen})`); continue; }
+      if (!(s.pressedTo.ok && s.pressedTo.k === s.stale && !s.pressedTo.pressing)) { failed.push(`${key}: arrange: the press of indicator ${s.stale} did not come to rest there: ${JSON.stringify(s.pressedTo)}`); continue; }
+      if (!s.warmed) { failed.push(`${key}: arrange: the row's smooth scroll back to the slide it starts from never ended in 10 s`); continue; }
+      if (s.uiAt !== s.stale) { failed.push(`${key}: arrange: the press left uiAt at ${s.uiAt}, not ${s.stale}, so a stale press is not told apart`); continue; }
+      if (s.start.timedOut || s.start.k !== s.from || s.start.off > 1) { failed.push(`${key}: arrange: the row did not start at rest on slide ${s.from}: ${JSON.stringify(s.start)}`); continue; }
+      if (s.noScroll) { failed.push(`${key}: arrange: the scroll never reached the window the focus waits for in 6 s (moved ${JSON.stringify(s.moves.slice(0, 12))})`); continue; }
+      if (f.pressing || !(f.offAtFocus > 1)) { failed.push(`${key}: arrange: the focus did not land mid a scroll no press started (pressing ${f.pressing}, ${f.offAtFocus} px off a slide)`); continue; }
+      if (!s.active) { failed.push(`${key}: arrange: the focus was not taken`); continue; }
+      if (s.timedOut) { failed.push(`${key}: never came to rest in 6 s (offEnds ${s.offEnds}, at ${s.sl}, script scrolls ${JSON.stringify(s.scrolls)})`); continue; }
+      // The focus stopped the scroll between slides, or the re-aim was never asked for.
+      if (!st) { failed.push(`${key}: arrange: the focus never stopped the scroll between slides, so the re-aim was not exercised`); continue; }
+      // Stopped on the side of the middle the phase names, with no press pending at the stop either.
+      if (st.k !== k || st.pressing) { failed.push(`${key}: arrange: the scroll stopped at ${st.frac.toFixed(2)} widths, nearest slide ${st.k}, where this cell expects ${k} (pressing ${st.pressing})`); continue; }
+      const floor = Math.floor(st.frac), ceil = Math.ceil(st.frac);
+      if (k !== s.from) apart.left++; if (k !== s.uiAt) apart.uiAt++; if (k !== floor) apart.floor++; if (k !== ceil) apart.ceil++;
+      if (s.off > 1) { failed.push(`${key}: at rest between slides: ${s.sl} of ${s.w}, ${s.off} px off a slide's start (stopped at ${st.frac.toFixed(2)} widths, script scrolls ${JSON.stringify(s.scrolls)})`); continue; }
+      if (s.k !== k) failed.push(`${key}: rests on slide ${s.k}, the nearest to the stop at ${st.frac.toFixed(2)} widths was ${k} (left ${s.from}, headed for ${s.to}, uiAt ${s.uiAt})`);
+      else if (!s.scrolls.length || s.scrolls.some(([l, b]) => l !== s.sl || b !== 'smooth'))
+        failed.push(`${key}: at rest on slide ${k}, but not by the script's smooth scroll to it, motion being welcome: script scrolls ${JSON.stringify(s.scrolls)} for ${s.sl}`);
+      if (s.marks.length !== 1 || s.marks[0] !== s.k) failed.push(`${key}: the indicators mark ${s.marks}, the row rests on ${s.k}`);
+      if (s.pressing) failed.push(`${key}: a press is pending at rest, where none was made`);
+    }
+    // Every wrong answer this check names must differ from the right one in some cell, or it could pass for it.
+    for (const [what, count] of Object.entries(apart)) if (!count) failed.push(`arrange: no cell told the nearest slide apart from ${what}`);
+    seen.apart = apart;
+    return { failed, seen };
+  }, s => s.failed.length === 0);
   await check('spinner and placeholder: a bar takes its width over the last bar\'s shorter one and its size\'s height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped', async () => {
     const failed = [];
     // LayoutUnit is 1/64 px in both engines: a width or a height is exact to that.

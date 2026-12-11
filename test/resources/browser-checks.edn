@@ -2,11 +2,11 @@
 ;; tree: the kit's behaviour no JVM test can see. browser_checks_test holds that every check
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
-{:checked "2026-12-08"
+{:checked "2026-12-11"
  :files {"kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
-         "ui.js" "4c086f62cc129897f16c0cd2b3b2b4332d5879d5c6d85bcfdb48f23663d8bd80"
-         "gallery-check.mjs" "627617a8331c5a97424a33586208797dd1fb0c31cbc71dd3e18cc8222e6dc143"
+         "ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"
+         "gallery-check.mjs" "fab05405c9a80e7aa8ff1dc16d5f9321617434b0448ded5c2174d042f0a378c8"
          "ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5"
          "gallery.clj" "da892a2b530219066a25e5cbc245e17173739729533de077645824eeccd81a72"
          "wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"
@@ -16,572 +16,577 @@
   {:engine "webkit" :version "26.0"
    :modes {
     "native" {"badges: each outlined in its family's border, every kind still one line box high" true
-     "dialog: opens by keyboard, Esc closes, focus returns to its button" true
-     "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
-     "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
-     "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
-     "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
-     "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
-     "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
-     "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
-     "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
-     "button-group: an open confirm leaves its neighbours their own height" true
-     "meter: its fill and its track are the palette's, the fill the track's whole height" true
-     "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
-     "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
-     "offcanvas: the end sheet at the inline end, full height" true
-     "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
-     "dropdown: below its button at the inline start, closed by Esc" true
-     "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
-     "carousel: no scrollbar of its own once its buttons drive it, one without them" true
-     "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
-     "carousel: a focus that scrolls, landing mid the rotation's scroll, leaves the row at rest on the slide aimed at" true
-     "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
-     "toasts: the timed one goes after its time, the x removes the other" true
-     "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
-     "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
-     "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
-     "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
-     "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
-     "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
-     "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
-     "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
-     "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
-     "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
-     "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
-     "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
-     "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
-     "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
-     "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
-     "list group in a row: a column below its width, a row from it, at each of its widths" true
-     "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
-     "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
-     "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
-     "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
-     "accordion flush: no outer edge or corners, its dividers kept" true
-     "card in a row: its image on top below its width, beside its content from it, a third wide and as tall as the card, its start corners the card's" true
-     "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
-     "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
-     "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
-     "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
-     "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
-     "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
-     "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
-     "scrollspy: the section in view is aria-current=location" true
-     "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
-     "no CSP violation, no script error" true
-     "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
-     "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
-     "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
-     "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
-     "input-group: two controls share its width, every edge between its five parts joined, square inside and round outside — mirrored under rtl — as tall as an input; at 320px they still fit the column" true
-     "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
-     "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
-     "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
-     "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
-     "file and colour: a file's button flush with its control's edges at its start — the end under rtl — at every size, its corners clipped, a line at its end, hovered on its own ground and disabled with the control; a colour a 3rem swatch as tall as a text control of its size, the colour filling it inside its padding, rounded, and faded when disabled" true
-     "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
-     "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
-     "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
-     "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
-     "dropdown: right to left, the inline start is the right and the end the left, its carets turned to match" true
-     "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes" true
-     "navbar: from its breakpoint up, its panel inline in the bar, its toggle gone, no popover open" true
-     "navbar: a link swaps <main> and the current mark moves with it, no reload" true
-     "navbar: narrow, the panel hidden until its toggle opens it, under the bar, both as wide as the page; Esc and a press outside close it" true
-     "navbar: narrow, its dropdown opens inside the open panel, and a link chosen closes the panel and swaps the page" true
-     "navbar: a link of its dropdown, inside the open panel, closes the panel too" true
-     "navbar: opened narrow, then the window widens past its breakpoint: closed, its links inline in the bar" true
-     "navbar: on a short screen with many links, the open panel ends at the screen's bottom and its last link is reached by scrolling it" true
-     "navbar: narrow, its links, its dropdown's button, its end and its brand start their text at one inset" true
-     "navbar: a host's plain link is painted as its links are, and a section mark looks like the page mark" true
-     "navbar: under :full it spans the window, under :aligned and :measure the column, and under :aligned its content stands over main's text" true
-     "navbar: under :aligned its ground and its line reach the window's edges and nowhere else, and under :measure they keep to the column" true
-     "navbar: under :aligned its brand, its links and its end start their text where main's does, and under :measure where its brand does — narrow, collapsed wide, under a host's own gap and measure, and (Chromium) beside a scrollbar — its panel inset alike on both sides" true
-     "navbar: under :aligned, items that outgrow the column by a little collapse it" true
-     "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
-     "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
-     "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
-     "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
-     "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
-     "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
-     "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
-     "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
-     "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
-     "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
-     "navbar: its items growing and shrinking around the width they need raise no error" true
-     "navbar: wide, an item grown past the row collapses it, and shrunk back while collapsed it is inline again" true
-     "navbar: opened narrow, then widened, its inline panel keeps none of the placement written for the popover" true
-     "navbar: when it collapses while a link of its row has the focus, the focus goes to its toggle" true
-     "navbar: collapsed past its breakpoint, its toggle opens the panel and it stays open, through a change of its content too" true
-     "navbar: its breakpoint follows the reader's default font size — below 48em its toggle shows by the query alone, never by fit (Chromium at a 20px default; WebKit has no setting and holds the 16px half only)" true
-     "navbar: a stylesheet that widens its items collapses it, with no error" true
-     "navbar: a node added to it and removed in one task raises no error" true
-     "navbar: a link's text edited in place collapses it when too long and lets it expand when short again" true
-     "navbar: a host's own inline style on its panel survives the bar fitting itself" true
-     "navbar: without a brand it still collapses when its items do not fit and expands when they do, with no error" true
-     "navbar: a collapse leaves alone a focus that was not in its row" true
-     "navbar: swaps of the page leave one content observer on its bar" true
-     "navbar: a page loaded at a width where its items do not fit paints no overflowing frame once ui.js runs" true
-     "navbar: wide, the current item's rail lies on the bar's bottom edge, and the caret of its dropdown stands apart from its label" true
-     "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
-     "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
-     "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}
+             "dialog: opens by keyboard, Esc closes, focus returns to its button" true
+             "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
+             "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
+             "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
+             "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
+             "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
+             "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
+             "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
+             "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
+             "button-group: an open confirm leaves its neighbours their own height" true
+             "meter: its fill and its track are the palette's, the fill the track's whole height" true
+             "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
+             "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
+             "offcanvas: the end sheet at the inline end, full height" true
+             "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
+             "dropdown: below its button at the inline start, closed by Esc" true
+             "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
+             "carousel: no scrollbar of its own once its buttons drive it, one without them" true
+             "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
+             "carousel: a focus that scrolls, landing mid the rotation's scroll, leaves the row at rest on the slide aimed at" true
+             "carousel: a scroll no press started, stopped dead by a focus that scrolls, leaves the row at rest on the slide nearest where it stopped" true
+             "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
+             "toasts: the timed one goes after its time, the x removes the other" true
+             "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
+             "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
+             "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
+             "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+             "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
+             "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
+             "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
+             "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
+             "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
+             "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
+             "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
+             "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
+             "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
+             "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
+             "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
+             "list group in a row: a column below its width, a row from it, at each of its widths" true
+             "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
+             "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
+             "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
+             "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
+             "accordion flush: no outer edge or corners, its dividers kept" true
+             "card in a row: its image on top below its width, beside its content from it, a third wide and as tall as the card, its start corners the card's" true
+             "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
+             "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
+             "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
+             "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
+             "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
+             "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
+             "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
+             "scrollspy: the section in view is aria-current=location" true
+             "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
+             "no CSP violation, no script error" true
+             "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
+             "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
+             "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
+             "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
+             "input-group: two controls share its width, every edge between its five parts joined, square inside and round outside — mirrored under rtl — as tall as an input; at 320px they still fit the column" true
+             "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
+             "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
+             "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
+             "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
+             "file and colour: a file's button flush with its control's edges at its start — the end under rtl — at every size, its corners clipped, a line at its end, hovered on its own ground and disabled with the control; a colour a 3rem swatch as tall as a text control of its size, the colour filling it inside its padding, rounded, and faded when disabled" true
+             "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
+             "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
+             "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
+             "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
+             "dropdown: right to left, the inline start is the right and the end the left, its carets turned to match" true
+             "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes" true
+             "navbar: from its breakpoint up, its panel inline in the bar, its toggle gone, no popover open" true
+             "navbar: a link swaps <main> and the current mark moves with it, no reload" true
+             "navbar: narrow, the panel hidden until its toggle opens it, under the bar, both as wide as the page; Esc and a press outside close it" true
+             "navbar: narrow, its dropdown opens inside the open panel, and a link chosen closes the panel and swaps the page" true
+             "navbar: a link of its dropdown, inside the open panel, closes the panel too" true
+             "navbar: opened narrow, then the window widens past its breakpoint: closed, its links inline in the bar" true
+             "navbar: on a short screen with many links, the open panel ends at the screen's bottom and its last link is reached by scrolling it" true
+             "navbar: narrow, its links, its dropdown's button, its end and its brand start their text at one inset" true
+             "navbar: a host's plain link is painted as its links are, and a section mark looks like the page mark" true
+             "navbar: under :full it spans the window, under :aligned and :measure the column, and under :aligned its content stands over main's text" true
+             "navbar: under :aligned its ground and its line reach the window's edges and nowhere else, and under :measure they keep to the column" true
+             "navbar: under :aligned its brand, its links and its end start their text where main's does, and under :measure where its brand does — narrow, collapsed wide, under a host's own gap and measure, and (Chromium) beside a scrollbar — its panel inset alike on both sides" true
+             "navbar: under :aligned, items that outgrow the column by a little collapse it" true
+             "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
+             "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
+             "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
+             "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
+             "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
+             "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
+             "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
+             "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
+             "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
+             "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
+             "navbar: its items growing and shrinking around the width they need raise no error" true
+             "navbar: wide, an item grown past the row collapses it, and shrunk back while collapsed it is inline again" true
+             "navbar: opened narrow, then widened, its inline panel keeps none of the placement written for the popover" true
+             "navbar: when it collapses while a link of its row has the focus, the focus goes to its toggle" true
+             "navbar: collapsed past its breakpoint, its toggle opens the panel and it stays open, through a change of its content too" true
+             "navbar: its breakpoint follows the reader's default font size — below 48em its toggle shows by the query alone, never by fit (Chromium at a 20px default; WebKit has no setting and holds the 16px half only)" true
+             "navbar: a stylesheet that widens its items collapses it, with no error" true
+             "navbar: a node added to it and removed in one task raises no error" true
+             "navbar: a link's text edited in place collapses it when too long and lets it expand when short again" true
+             "navbar: a host's own inline style on its panel survives the bar fitting itself" true
+             "navbar: without a brand it still collapses when its items do not fit and expands when they do, with no error" true
+             "navbar: a collapse leaves alone a focus that was not in its row" true
+             "navbar: swaps of the page leave one content observer on its bar" true
+             "navbar: a page loaded at a width where its items do not fit paints no overflowing frame once ui.js runs" true
+             "navbar: wide, the current item's rail lies on the bar's bottom edge, and the caret of its dropdown stands apart from its label" true
+             "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
+             "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
+             "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}
     "older-floor" {"badges: each outlined in its family's border, every kind still one line box high" true
-     "dialog: opens by keyboard, Esc closes, focus returns to its button" true
-     "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
-     "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
-     "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
-     "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
-     "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
-     "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
-     "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
-     "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
-     "button-group: an open confirm leaves its neighbours their own height" true
-     "meter: its fill and its track are the palette's, the fill the track's whole height" true
-     "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
-     "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
-     "offcanvas: the end sheet at the inline end, full height" true
-     "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
-     "dropdown: below its button at the inline start, closed by Esc" true
-     "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
-     "carousel: no scrollbar of its own once its buttons drive it, one without them" true
-     "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
-     "carousel: a focus that scrolls, landing mid the rotation's scroll, leaves the row at rest on the slide aimed at" true
-     "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
-     "toasts: the timed one goes after its time, the x removes the other" true
-     "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
-     "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
-     "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
-     "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
-     "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
-     "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
-     "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
-     "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
-     "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
-     "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
-     "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
-     "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
-     "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
-     "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
-     "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
-     "list group in a row: a column below its width, a row from it, at each of its widths" true
-     "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
-     "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
-     "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
-     "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
-     "accordion flush: no outer edge or corners, its dividers kept" true
-     "card in a row: its image on top below its width, beside its content from it, a third wide and as tall as the card, its start corners the card's" true
-     "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
-     "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
-     "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
-     "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
-     "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
-     "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
-     "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
-     "scrollspy: the section in view is aria-current=location" true
-     "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
-     "no CSP violation, no script error" true
-     "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
-     "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
-     "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
-     "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
-     "input-group: two controls share its width, every edge between its five parts joined, square inside and round outside — mirrored under rtl — as tall as an input; at 320px they still fit the column" true
-     "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
-     "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
-     "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
-     "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
-     "file and colour: a file's button flush with its control's edges at its start — the end under rtl — at every size, its corners clipped, a line at its end, hovered on its own ground and disabled with the control; a colour a 3rem swatch as tall as a text control of its size, the colour filling it inside its padding, rounded, and faded when disabled" true
-     "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
-     "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
-     "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
-     "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
-     "dropdown: right to left, the inline start is the right and the end the left, its carets turned to match" true
-     "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes" true
-     "navbar: from its breakpoint up, its panel inline in the bar, its toggle gone, no popover open" true
-     "navbar: a link swaps <main> and the current mark moves with it, no reload" true
-     "navbar: narrow, the panel hidden until its toggle opens it, under the bar, both as wide as the page; Esc and a press outside close it" true
-     "navbar: narrow, its dropdown opens inside the open panel, and a link chosen closes the panel and swaps the page" true
-     "navbar: a link of its dropdown, inside the open panel, closes the panel too" true
-     "navbar: opened narrow, then the window widens past its breakpoint: closed, its links inline in the bar" true
-     "navbar: on a short screen with many links, the open panel ends at the screen's bottom and its last link is reached by scrolling it" true
-     "navbar: narrow, its links, its dropdown's button, its end and its brand start their text at one inset" true
-     "navbar: a host's plain link is painted as its links are, and a section mark looks like the page mark" true
-     "navbar: under :full it spans the window, under :aligned and :measure the column, and under :aligned its content stands over main's text" true
-     "navbar: under :aligned its ground and its line reach the window's edges and nowhere else, and under :measure they keep to the column" true
-     "navbar: under :aligned its brand, its links and its end start their text where main's does, and under :measure where its brand does — narrow, collapsed wide, under a host's own gap and measure, and (Chromium) beside a scrollbar — its panel inset alike on both sides" true
-     "navbar: under :aligned, items that outgrow the column by a little collapse it" true
-     "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
-     "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
-     "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
-     "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
-     "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
-     "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
-     "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
-     "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
-     "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
-     "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
-     "navbar: its items growing and shrinking around the width they need raise no error" true
-     "navbar: wide, an item grown past the row collapses it, and shrunk back while collapsed it is inline again" true
-     "navbar: opened narrow, then widened, its inline panel keeps none of the placement written for the popover" true
-     "navbar: when it collapses while a link of its row has the focus, the focus goes to its toggle" true
-     "navbar: collapsed past its breakpoint, its toggle opens the panel and it stays open, through a change of its content too" true
-     "navbar: its breakpoint follows the reader's default font size — below 48em its toggle shows by the query alone, never by fit (Chromium at a 20px default; WebKit has no setting and holds the 16px half only)" true
-     "navbar: a stylesheet that widens its items collapses it, with no error" true
-     "navbar: a node added to it and removed in one task raises no error" true
-     "navbar: a link's text edited in place collapses it when too long and lets it expand when short again" true
-     "navbar: a host's own inline style on its panel survives the bar fitting itself" true
-     "navbar: without a brand it still collapses when its items do not fit and expands when they do, with no error" true
-     "navbar: a collapse leaves alone a focus that was not in its row" true
-     "navbar: swaps of the page leave one content observer on its bar" true
-     "navbar: a page loaded at a width where its items do not fit paints no overflowing frame once ui.js runs" true
-     "navbar: wide, the current item's rail lies on the bar's bottom edge, and the caret of its dropdown stands apart from its label" true
-     "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
-     "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
-     "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}}
-   :linked {"native" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/ui/ui.js" "4c086f62cc129897f16c0cd2b3b2b4332d5879d5c6d85bcfdb48f23663d8bd80" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}}
-            "older-floor" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/ui/ui.js" "4c086f62cc129897f16c0cd2b3b2b4332d5879d5c6d85bcfdb48f23663d8bd80" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}}}}
+                  "dialog: opens by keyboard, Esc closes, focus returns to its button" true
+                  "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
+                  "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
+                  "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
+                  "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
+                  "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
+                  "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
+                  "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
+                  "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
+                  "button-group: an open confirm leaves its neighbours their own height" true
+                  "meter: its fill and its track are the palette's, the fill the track's whole height" true
+                  "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
+                  "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
+                  "offcanvas: the end sheet at the inline end, full height" true
+                  "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
+                  "dropdown: below its button at the inline start, closed by Esc" true
+                  "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
+                  "carousel: no scrollbar of its own once its buttons drive it, one without them" true
+                  "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
+                  "carousel: a focus that scrolls, landing mid the rotation's scroll, leaves the row at rest on the slide aimed at" true
+                  "carousel: a scroll no press started, stopped dead by a focus that scrolls, leaves the row at rest on the slide nearest where it stopped" true
+                  "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
+                  "toasts: the timed one goes after its time, the x removes the other" true
+                  "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
+                  "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
+                  "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
+                  "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+                  "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
+                  "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
+                  "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
+                  "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
+                  "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
+                  "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
+                  "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
+                  "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
+                  "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
+                  "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
+                  "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
+                  "list group in a row: a column below its width, a row from it, at each of its widths" true
+                  "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
+                  "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
+                  "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
+                  "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
+                  "accordion flush: no outer edge or corners, its dividers kept" true
+                  "card in a row: its image on top below its width, beside its content from it, a third wide and as tall as the card, its start corners the card's" true
+                  "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
+                  "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
+                  "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
+                  "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
+                  "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
+                  "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
+                  "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
+                  "scrollspy: the section in view is aria-current=location" true
+                  "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
+                  "no CSP violation, no script error" true
+                  "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
+                  "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
+                  "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
+                  "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
+                  "input-group: two controls share its width, every edge between its five parts joined, square inside and round outside — mirrored under rtl — as tall as an input; at 320px they still fit the column" true
+                  "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
+                  "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
+                  "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
+                  "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
+                  "file and colour: a file's button flush with its control's edges at its start — the end under rtl — at every size, its corners clipped, a line at its end, hovered on its own ground and disabled with the control; a colour a 3rem swatch as tall as a text control of its size, the colour filling it inside its padding, rounded, and faded when disabled" true
+                  "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
+                  "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
+                  "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
+                  "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
+                  "dropdown: right to left, the inline start is the right and the end the left, its carets turned to match" true
+                  "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes" true
+                  "navbar: from its breakpoint up, its panel inline in the bar, its toggle gone, no popover open" true
+                  "navbar: a link swaps <main> and the current mark moves with it, no reload" true
+                  "navbar: narrow, the panel hidden until its toggle opens it, under the bar, both as wide as the page; Esc and a press outside close it" true
+                  "navbar: narrow, its dropdown opens inside the open panel, and a link chosen closes the panel and swaps the page" true
+                  "navbar: a link of its dropdown, inside the open panel, closes the panel too" true
+                  "navbar: opened narrow, then the window widens past its breakpoint: closed, its links inline in the bar" true
+                  "navbar: on a short screen with many links, the open panel ends at the screen's bottom and its last link is reached by scrolling it" true
+                  "navbar: narrow, its links, its dropdown's button, its end and its brand start their text at one inset" true
+                  "navbar: a host's plain link is painted as its links are, and a section mark looks like the page mark" true
+                  "navbar: under :full it spans the window, under :aligned and :measure the column, and under :aligned its content stands over main's text" true
+                  "navbar: under :aligned its ground and its line reach the window's edges and nowhere else, and under :measure they keep to the column" true
+                  "navbar: under :aligned its brand, its links and its end start their text where main's does, and under :measure where its brand does — narrow, collapsed wide, under a host's own gap and measure, and (Chromium) beside a scrollbar — its panel inset alike on both sides" true
+                  "navbar: under :aligned, items that outgrow the column by a little collapse it" true
+                  "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
+                  "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
+                  "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
+                  "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
+                  "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
+                  "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
+                  "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
+                  "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
+                  "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
+                  "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
+                  "navbar: its items growing and shrinking around the width they need raise no error" true
+                  "navbar: wide, an item grown past the row collapses it, and shrunk back while collapsed it is inline again" true
+                  "navbar: opened narrow, then widened, its inline panel keeps none of the placement written for the popover" true
+                  "navbar: when it collapses while a link of its row has the focus, the focus goes to its toggle" true
+                  "navbar: collapsed past its breakpoint, its toggle opens the panel and it stays open, through a change of its content too" true
+                  "navbar: its breakpoint follows the reader's default font size — below 48em its toggle shows by the query alone, never by fit (Chromium at a 20px default; WebKit has no setting and holds the 16px half only)" true
+                  "navbar: a stylesheet that widens its items collapses it, with no error" true
+                  "navbar: a node added to it and removed in one task raises no error" true
+                  "navbar: a link's text edited in place collapses it when too long and lets it expand when short again" true
+                  "navbar: a host's own inline style on its panel survives the bar fitting itself" true
+                  "navbar: without a brand it still collapses when its items do not fit and expands when they do, with no error" true
+                  "navbar: a collapse leaves alone a focus that was not in its row" true
+                  "navbar: swaps of the page leave one content observer on its bar" true
+                  "navbar: a page loaded at a width where its items do not fit paints no overflowing frame once ui.js runs" true
+                  "navbar: wide, the current item's rail lies on the bar's bottom edge, and the caret of its dropdown stands apart from its label" true
+                  "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
+                  "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
+                  "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}}
+   :linked {"native" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}
+            "older-floor" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}}}
   {:engine "chromium" :version "145.0.7632.6"
    :modes {
     "native" {"badges: each outlined in its family's border, every kind still one line box high" true
-     "dialog: opens by keyboard, Esc closes, focus returns to its button" true
-     "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
-     "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
-     "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
-     "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
-     "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
-     "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
-     "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
-     "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
-     "button-group: an open confirm leaves its neighbours their own height" true
-     "meter: its fill and its track are the palette's, the fill the track's whole height" true
-     "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
-     "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
-     "offcanvas: the end sheet at the inline end, full height" true
-     "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
-     "dropdown: below its button at the inline start, closed by Esc" true
-     "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
-     "carousel: no scrollbar of its own once its buttons drive it, one without them" true
-     "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
-     "carousel: a focus that scrolls, landing mid the rotation's scroll, leaves the row at rest on the slide aimed at" true
-     "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
-     "toasts: the timed one goes after its time, the x removes the other" true
-     "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
-     "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
-     "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
-     "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
-     "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
-     "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
-     "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
-     "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
-     "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
-     "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
-     "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
-     "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
-     "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
-     "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
-     "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
-     "list group in a row: a column below its width, a row from it, at each of its widths" true
-     "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
-     "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
-     "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
-     "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
-     "accordion flush: no outer edge or corners, its dividers kept" true
-     "card in a row: its image on top below its width, beside its content from it, a third wide and as tall as the card, its start corners the card's" true
-     "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
-     "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
-     "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
-     "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
-     "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
-     "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
-     "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
-     "scrollspy: the section in view is aria-current=location" true
-     "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
-     "no CSP violation, no script error" true
-     "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
-     "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
-     "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
-     "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
-     "input-group: two controls share its width, every edge between its five parts joined, square inside and round outside — mirrored under rtl — as tall as an input; at 320px they still fit the column" true
-     "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
-     "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
-     "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
-     "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
-     "file and colour: a file's button flush with its control's edges at its start — the end under rtl — at every size, its corners clipped, a line at its end, hovered on its own ground and disabled with the control; a colour a 3rem swatch as tall as a text control of its size, the colour filling it inside its padding, rounded, and faded when disabled" true
-     "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
-     "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
-     "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
-     "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
-     "dropdown: right to left, the inline start is the right and the end the left, its carets turned to match" true
-     "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes" true
-     "navbar: from its breakpoint up, its panel inline in the bar, its toggle gone, no popover open" true
-     "navbar: a link swaps <main> and the current mark moves with it, no reload" true
-     "navbar: narrow, the panel hidden until its toggle opens it, under the bar, both as wide as the page; Esc and a press outside close it" true
-     "navbar: narrow, its dropdown opens inside the open panel, and a link chosen closes the panel and swaps the page" true
-     "navbar: a link of its dropdown, inside the open panel, closes the panel too" true
-     "navbar: opened narrow, then the window widens past its breakpoint: closed, its links inline in the bar" true
-     "navbar: on a short screen with many links, the open panel ends at the screen's bottom and its last link is reached by scrolling it" true
-     "navbar: narrow, its links, its dropdown's button, its end and its brand start their text at one inset" true
-     "navbar: a host's plain link is painted as its links are, and a section mark looks like the page mark" true
-     "navbar: under :full it spans the window, under :aligned and :measure the column, and under :aligned its content stands over main's text" true
-     "navbar: under :aligned its ground and its line reach the window's edges and nowhere else, and under :measure they keep to the column" true
-     "navbar: under :aligned its brand, its links and its end start their text where main's does, and under :measure where its brand does — narrow, collapsed wide, under a host's own gap and measure, and (Chromium) beside a scrollbar — its panel inset alike on both sides" true
-     "navbar: under :aligned, items that outgrow the column by a little collapse it" true
-     "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
-     "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
-     "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
-     "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
-     "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
-     "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
-     "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
-     "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
-     "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
-     "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
-     "navbar: its items growing and shrinking around the width they need raise no error" true
-     "navbar: wide, an item grown past the row collapses it, and shrunk back while collapsed it is inline again" true
-     "navbar: opened narrow, then widened, its inline panel keeps none of the placement written for the popover" true
-     "navbar: when it collapses while a link of its row has the focus, the focus goes to its toggle" true
-     "navbar: collapsed past its breakpoint, its toggle opens the panel and it stays open, through a change of its content too" true
-     "navbar: its breakpoint follows the reader's default font size — below 48em its toggle shows by the query alone, never by fit (Chromium at a 20px default; WebKit has no setting and holds the 16px half only)" true
-     "navbar: a stylesheet that widens its items collapses it, with no error" true
-     "navbar: a node added to it and removed in one task raises no error" true
-     "navbar: a link's text edited in place collapses it when too long and lets it expand when short again" true
-     "navbar: a host's own inline style on its panel survives the bar fitting itself" true
-     "navbar: without a brand it still collapses when its items do not fit and expands when they do, with no error" true
-     "navbar: a collapse leaves alone a focus that was not in its row" true
-     "navbar: swaps of the page leave one content observer on its bar" true
-     "navbar: a page loaded at a width where its items do not fit paints no overflowing frame once ui.js runs" true
-     "navbar: wide, the current item's rail lies on the bar's bottom edge, and the caret of its dropdown stands apart from its label" true
-     "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
-     "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
-     "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}
+             "dialog: opens by keyboard, Esc closes, focus returns to its button" true
+             "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
+             "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
+             "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
+             "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
+             "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
+             "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
+             "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
+             "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
+             "button-group: an open confirm leaves its neighbours their own height" true
+             "meter: its fill and its track are the palette's, the fill the track's whole height" true
+             "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
+             "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
+             "offcanvas: the end sheet at the inline end, full height" true
+             "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
+             "dropdown: below its button at the inline start, closed by Esc" true
+             "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
+             "carousel: no scrollbar of its own once its buttons drive it, one without them" true
+             "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
+             "carousel: a focus that scrolls, landing mid the rotation's scroll, leaves the row at rest on the slide aimed at" true
+             "carousel: a scroll no press started, stopped dead by a focus that scrolls, leaves the row at rest on the slide nearest where it stopped" true
+             "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
+             "toasts: the timed one goes after its time, the x removes the other" true
+             "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
+             "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
+             "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
+             "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+             "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
+             "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
+             "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
+             "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
+             "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
+             "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
+             "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
+             "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
+             "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
+             "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
+             "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
+             "list group in a row: a column below its width, a row from it, at each of its widths" true
+             "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
+             "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
+             "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
+             "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
+             "accordion flush: no outer edge or corners, its dividers kept" true
+             "card in a row: its image on top below its width, beside its content from it, a third wide and as tall as the card, its start corners the card's" true
+             "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
+             "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
+             "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
+             "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
+             "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
+             "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
+             "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
+             "scrollspy: the section in view is aria-current=location" true
+             "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
+             "no CSP violation, no script error" true
+             "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
+             "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
+             "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
+             "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
+             "input-group: two controls share its width, every edge between its five parts joined, square inside and round outside — mirrored under rtl — as tall as an input; at 320px they still fit the column" true
+             "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
+             "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
+             "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
+             "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
+             "file and colour: a file's button flush with its control's edges at its start — the end under rtl — at every size, its corners clipped, a line at its end, hovered on its own ground and disabled with the control; a colour a 3rem swatch as tall as a text control of its size, the colour filling it inside its padding, rounded, and faded when disabled" true
+             "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
+             "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
+             "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
+             "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
+             "dropdown: right to left, the inline start is the right and the end the left, its carets turned to match" true
+             "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes" true
+             "navbar: from its breakpoint up, its panel inline in the bar, its toggle gone, no popover open" true
+             "navbar: a link swaps <main> and the current mark moves with it, no reload" true
+             "navbar: narrow, the panel hidden until its toggle opens it, under the bar, both as wide as the page; Esc and a press outside close it" true
+             "navbar: narrow, its dropdown opens inside the open panel, and a link chosen closes the panel and swaps the page" true
+             "navbar: a link of its dropdown, inside the open panel, closes the panel too" true
+             "navbar: opened narrow, then the window widens past its breakpoint: closed, its links inline in the bar" true
+             "navbar: on a short screen with many links, the open panel ends at the screen's bottom and its last link is reached by scrolling it" true
+             "navbar: narrow, its links, its dropdown's button, its end and its brand start their text at one inset" true
+             "navbar: a host's plain link is painted as its links are, and a section mark looks like the page mark" true
+             "navbar: under :full it spans the window, under :aligned and :measure the column, and under :aligned its content stands over main's text" true
+             "navbar: under :aligned its ground and its line reach the window's edges and nowhere else, and under :measure they keep to the column" true
+             "navbar: under :aligned its brand, its links and its end start their text where main's does, and under :measure where its brand does — narrow, collapsed wide, under a host's own gap and measure, and (Chromium) beside a scrollbar — its panel inset alike on both sides" true
+             "navbar: under :aligned, items that outgrow the column by a little collapse it" true
+             "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
+             "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
+             "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
+             "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
+             "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
+             "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
+             "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
+             "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
+             "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
+             "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
+             "navbar: its items growing and shrinking around the width they need raise no error" true
+             "navbar: wide, an item grown past the row collapses it, and shrunk back while collapsed it is inline again" true
+             "navbar: opened narrow, then widened, its inline panel keeps none of the placement written for the popover" true
+             "navbar: when it collapses while a link of its row has the focus, the focus goes to its toggle" true
+             "navbar: collapsed past its breakpoint, its toggle opens the panel and it stays open, through a change of its content too" true
+             "navbar: its breakpoint follows the reader's default font size — below 48em its toggle shows by the query alone, never by fit (Chromium at a 20px default; WebKit has no setting and holds the 16px half only)" true
+             "navbar: a stylesheet that widens its items collapses it, with no error" true
+             "navbar: a node added to it and removed in one task raises no error" true
+             "navbar: a link's text edited in place collapses it when too long and lets it expand when short again" true
+             "navbar: a host's own inline style on its panel survives the bar fitting itself" true
+             "navbar: without a brand it still collapses when its items do not fit and expands when they do, with no error" true
+             "navbar: a collapse leaves alone a focus that was not in its row" true
+             "navbar: swaps of the page leave one content observer on its bar" true
+             "navbar: a page loaded at a width where its items do not fit paints no overflowing frame once ui.js runs" true
+             "navbar: wide, the current item's rail lies on the bar's bottom edge, and the caret of its dropdown stands apart from its label" true
+             "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
+             "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
+             "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}
     "older-floor" {"badges: each outlined in its family's border, every kind still one line box high" true
-     "dialog: opens by keyboard, Esc closes, focus returns to its button" true
-     "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
-     "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
-     "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
-     "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
-     "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
-     "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
-     "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
-     "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
-     "button-group: an open confirm leaves its neighbours their own height" true
-     "meter: its fill and its track are the palette's, the fill the track's whole height" true
-     "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
-     "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
-     "offcanvas: the end sheet at the inline end, full height" true
-     "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
-     "dropdown: below its button at the inline start, closed by Esc" true
-     "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
-     "carousel: no scrollbar of its own once its buttons drive it, one without them" true
-     "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
-     "carousel: a focus that scrolls, landing mid the rotation's scroll, leaves the row at rest on the slide aimed at" true
-     "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
-     "toasts: the timed one goes after its time, the x removes the other" true
-     "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
-     "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
-     "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
-     "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
-     "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
-     "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
-     "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
-     "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
-     "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
-     "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
-     "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
-     "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
-     "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
-     "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
-     "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
-     "list group in a row: a column below its width, a row from it, at each of its widths" true
-     "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
-     "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
-     "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
-     "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
-     "accordion flush: no outer edge or corners, its dividers kept" true
-     "card in a row: its image on top below its width, beside its content from it, a third wide and as tall as the card, its start corners the card's" true
-     "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
-     "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
-     "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
-     "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
-     "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
-     "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
-     "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
-     "scrollspy: the section in view is aria-current=location" true
-     "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
-     "no CSP violation, no script error" true
-     "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
-     "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
-     "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
-     "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
-     "input-group: two controls share its width, every edge between its five parts joined, square inside and round outside — mirrored under rtl — as tall as an input; at 320px they still fit the column" true
-     "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
-     "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
-     "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
-     "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
-     "file and colour: a file's button flush with its control's edges at its start — the end under rtl — at every size, its corners clipped, a line at its end, hovered on its own ground and disabled with the control; a colour a 3rem swatch as tall as a text control of its size, the colour filling it inside its padding, rounded, and faded when disabled" true
-     "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
-     "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
-     "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
-     "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
-     "dropdown: right to left, the inline start is the right and the end the left, its carets turned to match" true
-     "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes" true
-     "navbar: from its breakpoint up, its panel inline in the bar, its toggle gone, no popover open" true
-     "navbar: a link swaps <main> and the current mark moves with it, no reload" true
-     "navbar: narrow, the panel hidden until its toggle opens it, under the bar, both as wide as the page; Esc and a press outside close it" true
-     "navbar: narrow, its dropdown opens inside the open panel, and a link chosen closes the panel and swaps the page" true
-     "navbar: a link of its dropdown, inside the open panel, closes the panel too" true
-     "navbar: opened narrow, then the window widens past its breakpoint: closed, its links inline in the bar" true
-     "navbar: on a short screen with many links, the open panel ends at the screen's bottom and its last link is reached by scrolling it" true
-     "navbar: narrow, its links, its dropdown's button, its end and its brand start their text at one inset" true
-     "navbar: a host's plain link is painted as its links are, and a section mark looks like the page mark" true
-     "navbar: under :full it spans the window, under :aligned and :measure the column, and under :aligned its content stands over main's text" true
-     "navbar: under :aligned its ground and its line reach the window's edges and nowhere else, and under :measure they keep to the column" true
-     "navbar: under :aligned its brand, its links and its end start their text where main's does, and under :measure where its brand does — narrow, collapsed wide, under a host's own gap and measure, and (Chromium) beside a scrollbar — its panel inset alike on both sides" true
-     "navbar: under :aligned, items that outgrow the column by a little collapse it" true
-     "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
-     "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
-     "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
-     "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
-     "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
-     "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
-     "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
-     "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
-     "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
-     "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
-     "navbar: its items growing and shrinking around the width they need raise no error" true
-     "navbar: wide, an item grown past the row collapses it, and shrunk back while collapsed it is inline again" true
-     "navbar: opened narrow, then widened, its inline panel keeps none of the placement written for the popover" true
-     "navbar: when it collapses while a link of its row has the focus, the focus goes to its toggle" true
-     "navbar: collapsed past its breakpoint, its toggle opens the panel and it stays open, through a change of its content too" true
-     "navbar: its breakpoint follows the reader's default font size — below 48em its toggle shows by the query alone, never by fit (Chromium at a 20px default; WebKit has no setting and holds the 16px half only)" true
-     "navbar: a stylesheet that widens its items collapses it, with no error" true
-     "navbar: a node added to it and removed in one task raises no error" true
-     "navbar: a link's text edited in place collapses it when too long and lets it expand when short again" true
-     "navbar: a host's own inline style on its panel survives the bar fitting itself" true
-     "navbar: without a brand it still collapses when its items do not fit and expands when they do, with no error" true
-     "navbar: a collapse leaves alone a focus that was not in its row" true
-     "navbar: swaps of the page leave one content observer on its bar" true
-     "navbar: a page loaded at a width where its items do not fit paints no overflowing frame once ui.js runs" true
-     "navbar: wide, the current item's rail lies on the bar's bottom edge, and the caret of its dropdown stands apart from its label" true
-     "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
-     "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
-     "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}
+                  "dialog: opens by keyboard, Esc closes, focus returns to its button" true
+                  "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
+                  "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
+                  "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
+                  "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
+                  "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
+                  "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
+                  "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
+                  "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
+                  "button-group: an open confirm leaves its neighbours their own height" true
+                  "meter: its fill and its track are the palette's, the fill the track's whole height" true
+                  "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
+                  "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
+                  "offcanvas: the end sheet at the inline end, full height" true
+                  "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
+                  "dropdown: below its button at the inline start, closed by Esc" true
+                  "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
+                  "carousel: no scrollbar of its own once its buttons drive it, one without them" true
+                  "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
+                  "carousel: a focus that scrolls, landing mid the rotation's scroll, leaves the row at rest on the slide aimed at" true
+                  "carousel: a scroll no press started, stopped dead by a focus that scrolls, leaves the row at rest on the slide nearest where it stopped" true
+                  "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
+                  "toasts: the timed one goes after its time, the x removes the other" true
+                  "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
+                  "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
+                  "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
+                  "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+                  "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
+                  "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
+                  "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
+                  "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
+                  "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
+                  "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
+                  "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
+                  "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
+                  "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
+                  "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
+                  "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
+                  "list group in a row: a column below its width, a row from it, at each of its widths" true
+                  "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
+                  "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
+                  "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
+                  "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
+                  "accordion flush: no outer edge or corners, its dividers kept" true
+                  "card in a row: its image on top below its width, beside its content from it, a third wide and as tall as the card, its start corners the card's" true
+                  "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
+                  "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
+                  "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
+                  "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
+                  "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
+                  "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
+                  "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
+                  "scrollspy: the section in view is aria-current=location" true
+                  "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
+                  "no CSP violation, no script error" true
+                  "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
+                  "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
+                  "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
+                  "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
+                  "input-group: two controls share its width, every edge between its five parts joined, square inside and round outside — mirrored under rtl — as tall as an input; at 320px they still fit the column" true
+                  "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
+                  "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
+                  "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
+                  "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
+                  "file and colour: a file's button flush with its control's edges at its start — the end under rtl — at every size, its corners clipped, a line at its end, hovered on its own ground and disabled with the control; a colour a 3rem swatch as tall as a text control of its size, the colour filling it inside its padding, rounded, and faded when disabled" true
+                  "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
+                  "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
+                  "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
+                  "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
+                  "dropdown: right to left, the inline start is the right and the end the left, its carets turned to match" true
+                  "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes" true
+                  "navbar: from its breakpoint up, its panel inline in the bar, its toggle gone, no popover open" true
+                  "navbar: a link swaps <main> and the current mark moves with it, no reload" true
+                  "navbar: narrow, the panel hidden until its toggle opens it, under the bar, both as wide as the page; Esc and a press outside close it" true
+                  "navbar: narrow, its dropdown opens inside the open panel, and a link chosen closes the panel and swaps the page" true
+                  "navbar: a link of its dropdown, inside the open panel, closes the panel too" true
+                  "navbar: opened narrow, then the window widens past its breakpoint: closed, its links inline in the bar" true
+                  "navbar: on a short screen with many links, the open panel ends at the screen's bottom and its last link is reached by scrolling it" true
+                  "navbar: narrow, its links, its dropdown's button, its end and its brand start their text at one inset" true
+                  "navbar: a host's plain link is painted as its links are, and a section mark looks like the page mark" true
+                  "navbar: under :full it spans the window, under :aligned and :measure the column, and under :aligned its content stands over main's text" true
+                  "navbar: under :aligned its ground and its line reach the window's edges and nowhere else, and under :measure they keep to the column" true
+                  "navbar: under :aligned its brand, its links and its end start their text where main's does, and under :measure where its brand does — narrow, collapsed wide, under a host's own gap and measure, and (Chromium) beside a scrollbar — its panel inset alike on both sides" true
+                  "navbar: under :aligned, items that outgrow the column by a little collapse it" true
+                  "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
+                  "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
+                  "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
+                  "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
+                  "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
+                  "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
+                  "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
+                  "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
+                  "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
+                  "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
+                  "navbar: its items growing and shrinking around the width they need raise no error" true
+                  "navbar: wide, an item grown past the row collapses it, and shrunk back while collapsed it is inline again" true
+                  "navbar: opened narrow, then widened, its inline panel keeps none of the placement written for the popover" true
+                  "navbar: when it collapses while a link of its row has the focus, the focus goes to its toggle" true
+                  "navbar: collapsed past its breakpoint, its toggle opens the panel and it stays open, through a change of its content too" true
+                  "navbar: its breakpoint follows the reader's default font size — below 48em its toggle shows by the query alone, never by fit (Chromium at a 20px default; WebKit has no setting and holds the 16px half only)" true
+                  "navbar: a stylesheet that widens its items collapses it, with no error" true
+                  "navbar: a node added to it and removed in one task raises no error" true
+                  "navbar: a link's text edited in place collapses it when too long and lets it expand when short again" true
+                  "navbar: a host's own inline style on its panel survives the bar fitting itself" true
+                  "navbar: without a brand it still collapses when its items do not fit and expands when they do, with no error" true
+                  "navbar: a collapse leaves alone a focus that was not in its row" true
+                  "navbar: swaps of the page leave one content observer on its bar" true
+                  "navbar: a page loaded at a width where its items do not fit paints no overflowing frame once ui.js runs" true
+                  "navbar: wide, the current item's rail lies on the bar's bottom edge, and the caret of its dropdown stands apart from its label" true
+                  "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
+                  "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
+                  "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}
     "anchor-without-scope" {"badges: each outlined in its family's border, every kind still one line box high" true
-     "dialog: opens by keyboard, Esc closes, focus returns to its button" true
-     "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
-     "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
-     "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
-     "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
-     "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
-     "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
-     "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
-     "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
-     "button-group: an open confirm leaves its neighbours their own height" true
-     "meter: its fill and its track are the palette's, the fill the track's whole height" true
-     "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
-     "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
-     "offcanvas: the end sheet at the inline end, full height" true
-     "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
-     "dropdown: below its button at the inline start, closed by Esc" true
-     "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
-     "carousel: no scrollbar of its own once its buttons drive it, one without them" true
-     "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
-     "carousel: a focus that scrolls, landing mid the rotation's scroll, leaves the row at rest on the slide aimed at" true
-     "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
-     "toasts: the timed one goes after its time, the x removes the other" true
-     "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
-     "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
-     "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
-     "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
-     "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
-     "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
-     "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
-     "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
-     "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
-     "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
-     "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
-     "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
-     "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
-     "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
-     "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
-     "list group in a row: a column below its width, a row from it, at each of its widths" true
-     "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
-     "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
-     "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
-     "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
-     "accordion flush: no outer edge or corners, its dividers kept" true
-     "card in a row: its image on top below its width, beside its content from it, a third wide and as tall as the card, its start corners the card's" true
-     "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
-     "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
-     "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
-     "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
-     "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
-     "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
-     "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
-     "scrollspy: the section in view is aria-current=location" true
-     "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
-     "no CSP violation, no script error" true
-     "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
-     "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
-     "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
-     "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
-     "input-group: two controls share its width, every edge between its five parts joined, square inside and round outside — mirrored under rtl — as tall as an input; at 320px they still fit the column" true
-     "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
-     "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
-     "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
-     "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
-     "file and colour: a file's button flush with its control's edges at its start — the end under rtl — at every size, its corners clipped, a line at its end, hovered on its own ground and disabled with the control; a colour a 3rem swatch as tall as a text control of its size, the colour filling it inside its padding, rounded, and faded when disabled" true
-     "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
-     "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
-     "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
-     "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
-     "dropdown: right to left, the inline start is the right and the end the left, its carets turned to match" true
-     "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes" true
-     "navbar: from its breakpoint up, its panel inline in the bar, its toggle gone, no popover open" true
-     "navbar: a link swaps <main> and the current mark moves with it, no reload" true
-     "navbar: narrow, the panel hidden until its toggle opens it, under the bar, both as wide as the page; Esc and a press outside close it" true
-     "navbar: narrow, its dropdown opens inside the open panel, and a link chosen closes the panel and swaps the page" true
-     "navbar: a link of its dropdown, inside the open panel, closes the panel too" true
-     "navbar: opened narrow, then the window widens past its breakpoint: closed, its links inline in the bar" true
-     "navbar: on a short screen with many links, the open panel ends at the screen's bottom and its last link is reached by scrolling it" true
-     "navbar: narrow, its links, its dropdown's button, its end and its brand start their text at one inset" true
-     "navbar: a host's plain link is painted as its links are, and a section mark looks like the page mark" true
-     "navbar: under :full it spans the window, under :aligned and :measure the column, and under :aligned its content stands over main's text" true
-     "navbar: under :aligned its ground and its line reach the window's edges and nowhere else, and under :measure they keep to the column" true
-     "navbar: under :aligned its brand, its links and its end start their text where main's does, and under :measure where its brand does — narrow, collapsed wide, under a host's own gap and measure, and (Chromium) beside a scrollbar — its panel inset alike on both sides" true
-     "navbar: under :aligned, items that outgrow the column by a little collapse it" true
-     "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
-     "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
-     "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
-     "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
-     "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
-     "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
-     "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
-     "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
-     "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
-     "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
-     "navbar: its items growing and shrinking around the width they need raise no error" true
-     "navbar: wide, an item grown past the row collapses it, and shrunk back while collapsed it is inline again" true
-     "navbar: opened narrow, then widened, its inline panel keeps none of the placement written for the popover" true
-     "navbar: when it collapses while a link of its row has the focus, the focus goes to its toggle" true
-     "navbar: collapsed past its breakpoint, its toggle opens the panel and it stays open, through a change of its content too" true
-     "navbar: its breakpoint follows the reader's default font size — below 48em its toggle shows by the query alone, never by fit (Chromium at a 20px default; WebKit has no setting and holds the 16px half only)" true
-     "navbar: a stylesheet that widens its items collapses it, with no error" true
-     "navbar: a node added to it and removed in one task raises no error" true
-     "navbar: a link's text edited in place collapses it when too long and lets it expand when short again" true
-     "navbar: a host's own inline style on its panel survives the bar fitting itself" true
-     "navbar: without a brand it still collapses when its items do not fit and expands when they do, with no error" true
-     "navbar: a collapse leaves alone a focus that was not in its row" true
-     "navbar: swaps of the page leave one content observer on its bar" true
-     "navbar: a page loaded at a width where its items do not fit paints no overflowing frame once ui.js runs" true
-     "navbar: wide, the current item's rail lies on the bar's bottom edge, and the caret of its dropdown stands apart from its label" true
-     "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
-     "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
-     "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}}
-   :linked {"native" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/ui/ui.js" "4c086f62cc129897f16c0cd2b3b2b4332d5879d5c6d85bcfdb48f23663d8bd80" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}}
-            "older-floor" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/ui/ui.js" "4c086f62cc129897f16c0cd2b3b2b4332d5879d5c6d85bcfdb48f23663d8bd80" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}}
-            "anchor-without-scope" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/ui/ui.js" "4c086f62cc129897f16c0cd2b3b2b4332d5879d5c6d85bcfdb48f23663d8bd80" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"}}}}]
+                           "dialog: opens by keyboard, Esc closes, focus returns to its button" true
+                           "dialog: centred in the viewport, inside a ui-stack as a page puts it" true
+                           "dialog: a press on the backdrop closes, a drag out of it does not, the x closes" true
+                           "static dialog: two Esc and a backdrop press leave it open, the x closes it" true
+                           "static dialog: a popover inside closes on Esc, a modal stacked above closes on Esc" true
+                           "dialog: extra large is 71.25rem, bounded by the window; full screen below its breakpoint only, and at the top, not in the middle, from it up; at the top a long one keeps its foot on the screen; a side sheet takes the kit's room on a phone" true
+                           "dialog: a replacing button closes its own dialog and opens the next, and the focus goes back to what opened the first, by Esc and by the close button, opened by key and by mouse, alone and from inside another modal" true
+                           "forms: fields apart by the kit's spacing without ui-form, a form of only a button left inline" true
+                           "radio group: inline, its radios side by side apart by the kit's gap, legend, hint and error each on a row of their own; the plain group still stacked" true
+                           "button-group: an open confirm leaves its neighbours their own height" true
+                           "meter: its fill and its track are the palette's, the fill the track's whole height" true
+                           "offcanvas: the top and bottom sheets span the width at their edge, as tall as their content" true
+                           "offcanvas: responsive from md, closed, its body in the page under its title alone, no close, its link reachable, its button hidden" true
+                           "offcanvas: the end sheet at the inline end, full height" true
+                           "tabs-nav: vertical, its items a column on one line at the inline end, the current one's rail on it; pills draw neither" true
+                           "dropdown: below its button at the inline start, closed by Esc" true
+                           "tooltip: shown on hover and focus, above, reachable by the pointer, hidden on leave and Esc" true
+                           "carousel: no scrollbar of its own once its buttons drive it, one without them" true
+                           "carousel: rotating until the focus enters it, then two quick Next presses move two slides" true
+                           "carousel: a focus that scrolls, landing mid the rotation's scroll, leaves the row at rest on the slide aimed at" true
+                           "carousel: a scroll no press started, stopped dead by a focus that scrolls, leaves the row at rest on the slide nearest where it stopped" true
+                           "spinner and placeholder: a bar takes its width over the last bar's shorter one and its size's height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped" true
+                           "toasts: the timed one goes after its time, the x removes the other" true
+                           "toasts: each region stands where its placement says, as tall as its toast, inside the screen" true
+                           "filled toasts: each paints its kind's fill, ink and edge; the close mark sits on the fill and takes the fill's hover; a plain toast is unchanged" true
+                           "progress field: named by its visible name alone, the name above the bar and the value at the line's end, mirrored right to left (WebKit's own accessibility tree not read)" true
+                           "disabled close: the disabled ground and ink at rest and under the pointer, plain and in each kind of toast" true
+                           "progress with no value: the kit draws it, a third-wide segment sweeping start to end on the painted layer, mirrored right to left; striped and still where motion is reduced; native under forced colours (Chromium only); valued and striped bars untouched" true
+                           "sidenav wide: in the aside beside <main> from 48em (right to left at the inline start), its sheet's head and its button gone, its links clear of the edge a ring needs" true
+                           "sidenav current link: the strong ink and weight, and the rail in the brand's colour at its inline start (right to left too, and under forced colours in Chromium), which a link not current lacks; a group holding it open" true
+                           "sidenav across swaps: a link in it swaps <main> only, the same menu stays and its mark moves; Back moves it back" true
+                           "sidenav sticky: scrolled, the menu stands at a sticky navbar's bottom edge (at 1470 and at 800, in an offcanvas or bare), at the window's top under a navbar that scrolls away, its first link uncovered" true
+                           "sidenav taller than the window: it ends at the window's bottom and the wheel scrolls it inside itself, the page unmoved (in an offcanvas, bare, and under a navbar that scrolls away)" true
+                           "sidenav narrow: no menu in the page, the aside's button above <main> opens it as a sheet with its links" true
+                           "sidenav narrow: a link in the open sheet closes it and swaps <main>, the same page's link by Enter too; a summary, the sheet's body or a dropdown's item in it leaves it open; a link in a plain dialog leaves that open" true
+                           "gallery contents wide: its sections in the aside beside <main> from 48em (right to left at the inline start), the button gone, sticky under the navbar, the section in view marked" true
+                           "gallery contents narrow: no list in the page, the aside's button opens it as a sheet, and a section's link closes the sheet, brings that section under the bar and marks it" true
+                           "gallery contents across pages: a link from / to a page of no aside, back, and from /aside to /, loads the page whole with its own aside; within /aside's pages a link still swaps" true
+                           "list group in a row: a column below its width, a row from it, at each of its widths" true
+                           "list group in a row: its lines and corners turn to the row's ends, mirrored right to left; its links take their item's corners" true
+                           "list group numbered: an ordered list, each number at the start of its content, for the eye alone, and the link's hover covering it" true
+                           "list group disabled link: no address, out of the keyboard's way, a click goes nowhere, the disabled look at rest and under the pointer" true
+                           "list group row action: fills its row as a link does; plain on the row's ground, then hover and pressed; a variant its fill; a disabled one the disabled look; text beside an action keeps its padding" true
+                           "accordion flush: no outer edge or corners, its dividers kept" true
+                           "card in a row: its image on top below its width, beside its content from it, a third wide and as tall as the card, its start corners the card's" true
+                           "card overlaid: the band at the image's foot inside the card's corners, the image above it, its text and links in the band's ink, a longer band growing the card, a long word broken; a classed link keeps its own colours and prose does not reach into the band" true
+                           "card subtitle and last block: the subtitle muted and close under its title; the last block of a card, of its content and of its band on the padding" true
+                           "card flush list group: edge to edge, a line between it and what is beside it, none at an open end" true
+                           "carousel indicators: a 24px target per slide, shown by the script, the one in view alone current however it got there — an indicator, Next, a scroll by hand — its bar thicker, an edge forced colours keep, ringed when focused" true
+                           "carousel fade: scripted, the slides share one box as tall as the tallest, the one shown alone neither inert nor faded, crossfading where motion is welcome and at once where it is not, no fade-out on load; without the script, a row that scrolls" true
+                           "pager gap: muted ink in a page number's box on the numbers' line, in its place, out of the accessibility tree" true
+                           "crumbs divider: a slash between steps for the eye alone, muted; a host's own sheet changes it" true
+                           "scrollspy: the section in view is aria-current=location" true
+                           "forced: closedby deleted in the older floor, native elsewhere in Chromium" true
+                           "no CSP violation, no script error" true
+                           "carousel: its rotate button, focused then pressed, stops the advance for a whole interval; pressed again, restarts it" true
+                           "radio group: inline at 320px, its radios wrap inside the group, a row apart by the kit's gap" true
+                           "select: level with an input and a button; a floating one as tall as a floating input, its label up and clear of its value" true
+                           "select: its arrow points down at its inline end — the start under rtl — in its own ink in every state, never tiled; a list draws none, and forced colours bring the native one back (Chromium)" true
+                           "input-group: two controls share its width, every edge between its five parts joined, square inside and round outside — mirrored under rtl — as tall as an input; at 320px they still fit the column" true
+                           "input-group: a sized one sizes its every part — text, control, button — as the control and the button of that size outside a group, keeps a select's arrow room, and stands as tall as that control" true
+                           "check: the kit draws its mark — a check, the same under rtl; a bar when indeterminate, ticked or not, and nothing new on a switch; a radio round, its dot too — each box's middle level with its label's capitals, none moves its box off its label's line, disabled is faded, and forced colours keep the switch's knob (Chromium)" true
+                           "check: a refused one says so — its edge in danger, a ticked one's ground in danger under an on-danger mark, the switch's too, an indeterminate one's ground and bar as a ticked one's, its label's ink in danger, nobody else's — whether the server refused it or the browser judged it once touched" true
+                           "field: its own message once the browser judges it — none at first, none for a server's refusal alone, shown in danger ink once left invalid, gone once mended, mistyped as well as missing, every invalid one's after a blocked send beside a server's error, a radio group's and a wrapped control's too, each on a row of its own the field's width, and no control described by it" true
+                           "file and colour: a file's button flush with its control's edges at its start — the end under rtl — at every size, its corners clipped, a line at its end, hovered on its own ground and disabled with the control; a colour a 3rem swatch as tall as a text control of its size, the colour filling it inside its padding, rounded, and faded when disabled" true
+                           "plaintext: no ground and no edge at rest or hovered, its value in the kit's ink, level with the field above; a refused one keeps its danger edge" true
+                           "offcanvas: responsive from md, below it a sheet its button opens; widened while open it stays a sheet until closed, then sits in the page" true
+                           "dropdown: up above its button, lined with its start or its end, flipped below at the top, and down lined with its end; its caret points up, down while open; a header, a line and a disabled item that takes no focus" true
+                           "dropdown: beside its button at its inline start or end, at its top, flipped to the other side at the edge; its caret before the label pointing there, or after it" true
+                           "dropdown: right to left, the inline start is the right and the end the left, its carets turned to match" true
+                           "tooltip: Esc hides it; the modal it is in stays, a modal it is not in closes" true
+                           "navbar: from its breakpoint up, its panel inline in the bar, its toggle gone, no popover open" true
+                           "navbar: a link swaps <main> and the current mark moves with it, no reload" true
+                           "navbar: narrow, the panel hidden until its toggle opens it, under the bar, both as wide as the page; Esc and a press outside close it" true
+                           "navbar: narrow, its dropdown opens inside the open panel, and a link chosen closes the panel and swaps the page" true
+                           "navbar: a link of its dropdown, inside the open panel, closes the panel too" true
+                           "navbar: opened narrow, then the window widens past its breakpoint: closed, its links inline in the bar" true
+                           "navbar: on a short screen with many links, the open panel ends at the screen's bottom and its last link is reached by scrolling it" true
+                           "navbar: narrow, its links, its dropdown's button, its end and its brand start their text at one inset" true
+                           "navbar: a host's plain link is painted as its links are, and a section mark looks like the page mark" true
+                           "navbar: under :full it spans the window, under :aligned and :measure the column, and under :aligned its content stands over main's text" true
+                           "navbar: under :aligned its ground and its line reach the window's edges and nowhere else, and under :measure they keep to the column" true
+                           "navbar: under :aligned its brand, its links and its end start their text where main's does, and under :measure where its brand does — narrow, collapsed wide, under a host's own gap and measure, and (Chromium) beside a scrollbar — its panel inset alike on both sides" true
+                           "navbar: under :aligned, items that outgrow the column by a little collapse it" true
+                           "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
+                           "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
+                           "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
+                           "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
+                           "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
+                           "navbar sections: a link that swaps <main> moves the section mark, with no reload" true
+                           "navbar-link out of band: an answer aimed elsewhere replaces the bar's link with the very same link, its new text only" true
+                           "navbar-link out of band, on the page its item is: the answer carries the page's mark itself, nav.js changes nothing" true
+                           "navbar: past its breakpoint it collapses to its toggle while its items do not fit, inline once they do, and stays one row" true
+                           "navbar: with a banner above its header and many links, the open panel starts at the bar and ends within the screen" true
+                           "navbar: its items growing and shrinking around the width they need raise no error" true
+                           "navbar: wide, an item grown past the row collapses it, and shrunk back while collapsed it is inline again" true
+                           "navbar: opened narrow, then widened, its inline panel keeps none of the placement written for the popover" true
+                           "navbar: when it collapses while a link of its row has the focus, the focus goes to its toggle" true
+                           "navbar: collapsed past its breakpoint, its toggle opens the panel and it stays open, through a change of its content too" true
+                           "navbar: its breakpoint follows the reader's default font size — below 48em its toggle shows by the query alone, never by fit (Chromium at a 20px default; WebKit has no setting and holds the 16px half only)" true
+                           "navbar: a stylesheet that widens its items collapses it, with no error" true
+                           "navbar: a node added to it and removed in one task raises no error" true
+                           "navbar: a link's text edited in place collapses it when too long and lets it expand when short again" true
+                           "navbar: a host's own inline style on its panel survives the bar fitting itself" true
+                           "navbar: without a brand it still collapses when its items do not fit and expands when they do, with no error" true
+                           "navbar: a collapse leaves alone a focus that was not in its row" true
+                           "navbar: swaps of the page leave one content observer on its bar" true
+                           "navbar: a page loaded at a width where its items do not fit paints no overflowing frame once ui.js runs" true
+                           "navbar: wide, the current item's rail lies on the bar's bottom edge, and the caret of its dropdown stands apart from its label" true
+                           "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
+                           "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
+                           "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}}
+   :linked {"native" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}
+            "older-floor" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}
+            "anchor-without-scope" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "3f51082b1f4beb6cd035863e14480e9d15291a5069a7bf47bb96f71bd7af0db5" "/ui/kit.css" "7634a6d9bfe41b85fde9038e7c4f96bcbc0ebd793916b9ae2929ee3cabdf7682" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}}}]
  :not-verified ["a dialog's closedby shim in a Chromium without it (131-133): Chromium's own closedby cannot be switched off; the shim's Esc decision is read from defaultPrevented, and WebKit 26.0, which lacks closedby (checked), runs the shim for real"
                 "Firefox: no engine of it on this machine"
                 "a real Safari 18.x: its gaps are forced in WebKit 26.0 and Chromium, never run"

@@ -240,13 +240,17 @@
       // press cut short, which WebKit reports mid the scroll that replaced it (measured), or one a
       // focus() that scrolls stopped dead, which both engines leave at rest there (measured): a row
       // still there a frame on goes on to the slide pressed. One re-aimed in flight, WebKit reports
-      // ended mid-scroll in the same frame, so each re-aim begets another (measured).
+      // ended mid-scroll in the same frame, so each re-aim begets another (measured). With no press
+      // pending — a hand's momentum, a host's scrollBy, stopped dead the same way (measured in both
+      // engines) — it goes to the nearest slide, while the row snaps: a host that turned snap off
+      // asked for rows at rest anywhere.
       view.addEventListener("scrollend", function () {
         var edge = view.getBoundingClientRect().left + view.clientLeft, at = view.scrollLeft;
         if (![].some.call(view.children, (s) => Math.abs(s.getBoundingClientRect().left - edge) <= 1))
-          return carousel.uiPressing && requestAnimationFrame(() => requestAnimationFrame(() => view.scrollLeft === at
-            && view.scrollTo({ behavior: stillMotion.matches ? "auto" : "smooth",
-              left: Math.sign(at) * (carousel.uiAt || 0) * view.clientWidth })));
+          return (carousel.uiPressing || getComputedStyle(view).scrollSnapType !== "none")
+            && requestAnimationFrame(() => requestAnimationFrame(() => view.scrollLeft === at
+            && view.scrollTo({ behavior: stillMotion.matches ? "auto" : "smooth", left: Math.sign(at) * view.clientWidth
+              * (carousel.uiPressing ? carousel.uiAt || 0 : Math.round(Math.abs(at) / view.clientWidth)) })));
         carousel.uiPressing = false;
         if (carousel.hasAttribute("data-ui-fade")) return;
         show(carousel, Math.round(Math.abs(view.scrollLeft) / view.clientWidth));

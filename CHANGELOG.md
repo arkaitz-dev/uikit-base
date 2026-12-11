@@ -5,6 +5,17 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
+## 0.10.2 — unreleased
+
+- **Fixed:** a carousel scroll no press started — a host's `scrollTo`, a hand's momentum —
+  that a `focus()` stopped dead stayed at rest between two slides, in both engines (measured:
+  Chromium 145 about 95px off a slide, WebKit 26.0 about 240px, every run, left to right and
+  right to left). While the row snaps, it now goes on to the slide nearest where it stopped;
+  a host that turned snapping off still has its row rest wherever it stops. The script's bound
+  is 212 lines of code (from 211), within what the user decided for this round.
+- A browser check holds it in every engine and mode, both directions and both ways along the
+  row, after a press has left its slide behind.
+
 ## 0.10.1 — 2026-12-06
 
 - **Fixed:** a rotating carousel whose scroll a `focus()` stopped dead — its viewport focused by
