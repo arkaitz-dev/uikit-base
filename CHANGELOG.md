@@ -5,7 +5,13 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
-## 0.10.2 — unreleased
+## 0.10.3 — 2026-12-11
+
+- **Changed:** uikit-base depends on web-base 0.31.1, where it named 0.31.0. Nothing of
+  uikit-base changed; web-base's served files are byte for byte the same, so the browser
+  records stand, and the suite passes on it.
+
+## 0.10.2 — 2026-12-11
 
 - **Fixed:** a carousel scroll no press started — a host's `scrollTo`, a hand's momentum —
   that a `focus()` stopped dead stayed at rest between two slides, in both engines (measured:

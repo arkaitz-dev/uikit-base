@@ -4,7 +4,7 @@
             [release]))
 
 (def lib 'dev.arkaitz/uikit-base)
-(def version "0.10.2")
+(def version "0.10.3")
 (def url "https://github.com/arkaitz-dev/uikit-base")
 (def class-dir "target/classes")
 (def jar-file (format "target/%s-%s.jar" (name lib) version))
