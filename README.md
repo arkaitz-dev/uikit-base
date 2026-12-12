@@ -12,7 +12,7 @@ in the kit. Anything you want different, you write in your own stylesheet, and i
 overrides the kit without a fight.
 
 ```clojure
-dev.arkaitz/uikit-base {:mvn/version "0.10.1"}
+dev.arkaitz/uikit-base {:mvn/version "0.10.3"}
 ```
 
 It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, and 0.28.0 or later from 0.8.0.
