@@ -214,3 +214,31 @@
     (release/git dir "push" "-q" "origin" ":refs/tags/v1.0.0")
     (is (= "" (release/git dir "ls-remote" "--tags" "origin" "v1.0.0")) "precondition: the tag is only here")
     (is (= :tag-not-on-remote (verdict dir root (publish! root "1.0.0" exact {}) "1.0.0")))))
+
+(deftest verify-release!-holds-a-generated-entry-to-the-sha256-pinned-at-the-tag
+  (let [{:keys [dir root]} (tagged)
+        verdict* (fn [sub entries opts]
+                   (let [url (publish! (str root "/" sub) "1.0.0" entries {})]
+                     (try (release/verify-release! dir (merge {:lib 'test.example/lib :version "1.0.0" :tag "v1.0.0"
+                                                               :local-dir (str root "/fetched-" (random-uuid)) :repo-url url}
+                                                              opts))
+                          (catch ExceptionInfo e (:check (ex-data e))))))
+        gen {:generated {"a/public/icons.svg" "build/pin.edn"}}]
+    ;; The pin is committed and the tag moved onto it, as `icons.edn` is at a real release.
+    (io/make-parents (io/file dir "build/pin.edn"))
+    (spit (io/file dir "build/pin.edn") "{:sha256 \"96822e8cd69a57e59d1074ef84ee7e0fbc23bceb5520485abd90a8d3cd0515da\"}\n")
+    (release/git dir "add" ".")
+    (release/git dir "commit" "-qm" "pin")
+    (release/git dir "push" "-q")
+    (release/git dir "tag" "-f" "-a" "v1.0.0" "-m" "1.0.0")
+    (release/git dir "push" "-q" "-f" "origin" "v1.0.0")
+    (is (= :verified (verdict* "g" (assoc exact "a/public/icons.svg" "SPRITE\n") gen))
+        "control: a generated entry whose sha256 is the one pinned at the tag — shasum's — is admitted")
+    (is (= :not-in-tag (verdict* "n" (assoc exact "a/public/icons.svg" "SPRITE\n") {}))
+        "control: without :generated the same jar is refused, so the option is what admits it")
+    (is (= :generated-differs (verdict* "d" (assoc exact "a/public/icons.svg" "SPRITE!\n") gen))
+        "a generated entry with other bytes than the pin's is refused")
+    (is (= :missing-from-jar (verdict* "m" exact gen))
+        "a generated entry the jar does not carry is refused")
+    (is (= :differs (verdict* "x" (assoc exact "a/public/icons.svg" "SPRITE\n" "a/public/x.css" "body{x}\n") gen))
+        "beside a generated entry, every other file is still held to the tag byte for byte")))

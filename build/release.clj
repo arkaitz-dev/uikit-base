@@ -18,7 +18,8 @@
   so it fails **open** — publishing in precisely the case it was written to
   stop. `b/process` returns `{:exit :out :err}`, and every call below reads the
   exit code."
-  (:require [clojure.java.io :as io]
+  (:require [clojure.edn :as edn]
+            [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.tools.build.api :as b]))
 
@@ -142,8 +143,12 @@
   it to the tag: every file of the jar byte for byte equal to the file at `tag` under
   src/ or resources/, every such file in the jar, the pom inside naming `version` and
   `tag`, and `tag` on the remote. Returns `:verified`, or throws naming the first
-  difference under `:check`."
-  [dir {:keys [lib version tag local-dir repo-url] :or {repo-url "https://repo.clojars.org"}}]
+  difference under `:check`.
+
+  `:generated` is `{jar-path pin-path}` for the files the build writes rather than the
+  tree holds — the icon sprite: each must be in the jar, and its sha256 must be the
+  `:sha256` of the EDN at `pin-path` at `tag`, which is what the build checked it against."
+  [dir {:keys [lib version tag local-dir repo-url generated] :or {repo-url "https://repo.clojars.org"}}]
   (when-not (seq (git dir "ls-remote" "--tags" "origin" tag))
     (refuse-release! (str "the tag " tag " is not on the remote") {:check :tag-not-on-remote :tag tag}))
   (let [path (str (str/replace (namespace lib) "." "/") "/" (name lib) "/" version "/" (name lib) "-" version ".jar")
@@ -156,11 +161,21 @@
         (refuse-release! (str "the jar's pom does not name " version " and " tag) {:check :pom})))
     (let [expected (shipped-at dir tag)
           entries  (jar-entries jar)]
+      (doseq [[p pin] (sort generated)
+              :let [bs (get entries p)
+                    want (:sha256 (edn/read-string (String. (git-bytes dir tag pin) "UTF-8")))
+                    got (when bs (.formatHex (java.util.HexFormat/of)
+                                             (.digest (java.security.MessageDigest/getInstance "SHA-256") ^bytes bs)))]]
+        (when-not bs
+          (refuse-release! (str p ", which the build generates, is not in the jar") {:check :missing-from-jar :path p}))
+        (when-not (and (string? want) (= want got))
+          (refuse-release! (str p " in the jar hashes to " got ", where " pin " at " tag " pins " want)
+                           {:check :generated-differs :path p})))
       (when-let [p (first (sort (remove (set (keys entries)) (keys expected))))]
         (refuse-release! (str (get expected p) " at " tag " is not in the jar") {:check :missing-from-jar :path p}))
-      (when-let [p (first (sort (remove (set (keys expected)) (keys entries))))]
+      (when-let [p (first (sort (remove (set (concat (keys expected) (keys generated))) (keys entries))))]
         (refuse-release! (str p " is in the jar and in neither src nor resources at " tag) {:check :not-in-tag :path p}))
-      (doseq [[p bs] (sort-by key entries)]
+      (doseq [[p bs] (sort-by key (apply dissoc entries (keys generated)))]
         (when-not (java.util.Arrays/equals ^bytes bs (git-bytes dir tag (get expected p)))
           (refuse-release! (str p " in the jar differs from " (get expected p) " at " tag) {:check :differs :path p}))))
     :verified))

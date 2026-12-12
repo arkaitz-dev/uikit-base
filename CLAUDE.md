@@ -76,7 +76,17 @@ Commands go here only once they have been run and observed to work. Observed:
 
     clojure -M:test                        # whole suite; prints "Ran N tests containing M assertions."
     clojure -M:test -n <namespace>         # one namespace
-    clojure -M:build-test                  # the release guards, against real git
+    clojure -M:build-test                  # the release guards and the icon generator, against real git
+    clojure -T:build icons                 # the icon sprite, from the Lucide release build/icons.edn pins
+
+**The icon sprite is generated, never committed** (user decision 2026-12-12):
+`resources/…/public/icons.svg` is gitignored, and so is `.cache/`, where the pinned tarball
+is kept after its sha512 is checked. A fresh clone runs `clojure -T:build icons` once
+before `clojure -M:test`, whose `icons_test` reds naming that command until it has; `jar`
+runs it itself, and `verify-release` holds the jar's sprite to the sha256 pinned at the tag.
+Moving to another Lucide release is a change of `build/icons.edn` — version, url, npm's
+integrity, count, and the sprite's sha256, which the first run prints when it refuses —
+and, if its terms changed, of `LUCIDE-LICENSE`, which the run compares byte for byte.
 
 The default colours the kit ships (`resources/…/public/ui-colors.css`, from
 `default-brand.edn`) are regenerated, after a change to the engine or the brand, by
