@@ -15,7 +15,10 @@
   `unaudited-pairs` reads a page for colour utilities combined on one element into a pair
   basaku never audited: a text utility on a `ui-text-bg-*` fill, a fill on a background
   utility, two fills. A text utility on a background utility is always an audited pair,
-  which the kit's own tests prove in every palette."
+  which the kit's own tests prove in every palette.
+
+  `icons` reads which of the kit's icons a page draws, for a test that holds them to the
+  set a release's cut keeps."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]))
 
@@ -62,6 +65,13 @@
                         [(get ia "name") (get ia "value")]))
      :label  (some-> button visible-label)
      :name   (some-> button accessible-name)}))
+
+(defn icons
+  "The names of the icons `html` draws from the kit's sprite: each `<use>` whose `href`
+  ends in `#name`, under the fingerprint a release serves it at or not. A test of a host
+  holds them to the `:icons` the release's cut keeps, since one it left out paints nothing."
+  [html]
+  (set (map second (re-seq #"<use\s[^>]*\bhref=\"[^\"#]*/ui/icons(?:\.[0-9a-f]+)?\.svg#([^\"]+)\"" (str html)))))
 
 (defn actions
   "Every `action` and `confirm` the kit drew on `html`, in page order, each

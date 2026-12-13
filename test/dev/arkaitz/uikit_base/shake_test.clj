@@ -44,23 +44,33 @@
 (deftest registry-says-what-each-component-can-write--pinned-by-reading-it
   ;; Each expected entry was written by reading the component and the helpers it calls in
   ;; uikit_base.clj, never from the registry's own answer.
-  (is (= {:classes #{"ui-btn-group"} :prefixes #{}} (entry "button-group"))
+  (is (= {:classes #{"ui-btn-group"} :prefixes #{} :icons #{}} (entry "button-group"))
       "button-group writes one class (uikit_base.clj, button-group)")
-  (is (= {:classes #{"ui-card-group"} :prefixes #{}} (entry "card-group")) "card-group writes one class")
-  (is (= {:classes #{"ui-spinner" "ui-spinner--grow" "ui-sr-only"} :prefixes #{"ui-spinner--grow" "ui-spinner--"}} (entry "spinner"))
+  (is (= {:classes #{"ui-card-group"} :prefixes #{} :icons #{}} (entry "card-group")) "card-group writes one class")
+  (is (= {:classes #{"ui-spinner" "ui-spinner--grow" "ui-sr-only"} :prefixes #{"ui-spinner--grow" "ui-spinner--"} :icons #{}} (entry "spinner"))
       "spinner: its class, the two it hands to str — each the start of a class — and the keyword's ui-sr-only")
-  (is (= {:classes #{"ui-badge" "ui-badge--corner" "ui-sr-only"} :prefixes #{"ui-badge" "ui-badge--"}} (entry "badge"))
+  (is (= {:classes #{"ui-badge" "ui-badge--corner" "ui-sr-only"} :prefixes #{"ui-badge" "ui-badge--"} :icons #{}} (entry "badge"))
       "badge: what it hands to str, the corner class, and ui-sr-only through the private subject-of")
-  (is (= {:classes #{"ui-icon" "ui-icon--flip"} :prefixes #{"ui-icon" "ui-icon--"}} (entry "icon"))
-      "icon: the two it hands to str, each the start of a class (a tone's), and the mirror's literal")
-  (is (= {:classes #{"ui-close" "ui-sr-only" "ui-icon" "ui-icon--flip"} :prefixes #{"ui-icon" "ui-icon--"}} (entry "close-button"))
-      "close-button: its class, the keyword's, and what icon writes, since it draws one")
+  (is (= {:classes #{"ui-icon" "ui-icon--flip"} :prefixes #{"ui-icon" "ui-icon--"} :icons #{}} (entry "icon"))
+      "icon: the two it hands to str, each the start of a class (a tone's), and the mirror's literal; no icon of its own")
+  (is (= {:classes #{"ui-close" "ui-sr-only" "ui-icon" "ui-icon--flip"} :prefixes #{"ui-icon" "ui-icon--"} :icons #{"x"}} (entry "close-button"))
+      "close-button: its class, the keyword's, and what icon writes, since it draws one: the x")
   (is (not (contains? (:classes (entry "badge")) "ui-position-relative"))
       "a docstring names no class the component writes: badge's speaks of ui-position-relative")
   (is (contains? (:classes (entry "button")) "ui-btn") "button writes ui-btn, which only its private btn-class spells")
   (is (contains? (:prefixes (entry "button")) "ui-btn--") "and every ui-btn-- class, put together from a variant")
   (is (contains? (:classes (entry "dialog")) "ui-close") "dialog draws a close-button, and writes what that writes")
   (is (not (contains? (:classes (entry "badge")) "ui-btn")) "an entry holds its own component's classes, not every one")
+  ;; The icons, read from each component: kind-icons is a private value notice, alert and
+  ;; toast reach; toast reaches the x only through close-button.
+  (let [kinds #{"circle-check" "info" "triangle-alert" "circle-x"}]
+    (is (= kinds (:icons (entry "notice"))) "notice draws its kind's icon, one of four, through the private kind-icons")
+    (is (= (conj kinds "x") (:icons (entry "alert"))) "alert: its kind's icon and the x of its dismiss")
+    (is (= (conj kinds "x") (:icons (entry "toast"))) "toast: its kind's icon, and the x of the close-button it draws")
+    (is (= #{"menu"} (:icons (entry "navbar"))) "navbar: its toggle's menu")
+    (is (= #{"chevron-left" "chevron-right"} (:icons (entry "carousel"))) "carousel: its previous and next")
+    (is (= (into kinds #{"x" "menu" "chevron-left" "chevron-right"}) (set (mapcat :icons (vals (shake/registry)))))
+        "every icon the kit draws of its own, and no other: a new one reds here until it is read and listed"))
   (let [registry (shake/registry)]
     (is (= #{"dev.arkaitz.uikit-base"} (set (map namespace (keys registry)))) "every key is a var of the components' namespace")
     (is (every? #(nil? (get registry (symbol "dev.arkaitz.uikit-base" %))) ["btn-class" "subject-of" "with-attrs" "fills" "badge-kinds"])
@@ -71,16 +81,20 @@
   ;; The cases the real source cannot isolate, through the reader's own seam.
   (let [derived (fn [forms] (with-redefs [shake/kit-forms (fn [] forms)] (shake/registry)))
         of      (fn [forms name] (get (derived forms) (symbol "dev.arkaitz.uikit-base" name)))]
-    (is (= {:classes #{"ui-x"} :prefixes #{}} (of '[(def m {:a "ui-x"}) (defn f [] (m :a))] "f")) "a class reached through a value of the kit")
-    (is (= {:classes #{"ui-z"} :prefixes #{}} (of '[(def s "ui-z")] "s")) "a def whose value is a string writes it: it is no docstring")
-    (is (= {:classes #{} :prefixes #{}} (of '[(defn f "writes ui-doc" [] nil)] "f")) "a docstring is not counted")
-    (is (= {:classes #{"ui-y"} :prefixes #{"ui-y"}} (of '[(defn f [k] (format "ui-y%s" k))] "f")) "what format is handed is the start of a class")
-    (is (= {:classes #{} :prefixes #{"ui-q-"}} (of '[(defn f [k] (keyword (name k) "ui-q-"))] "f")) "a name ending in - is a start, wherever it stands")
-    (is (= {:classes #{} :prefixes #{}} (of '[(defn f [] "menu-ui-x")] "f")) "ui- inside a longer name starts no class")
-    (is (= {:classes #{"ui-y"} :prefixes #{"ui-y"}} (of '[(defn- h [k] (str "ui-y" k)) (defn f [k] (h k))] "f"))
+    (is (= {:classes #{"ui-x"} :prefixes #{} :icons #{}} (of '[(def m {:a "ui-x"}) (defn f [] (m :a))] "f")) "a class reached through a value of the kit")
+    (is (= {:classes #{"ui-z"} :prefixes #{} :icons #{}} (of '[(def s "ui-z")] "s")) "a def whose value is a string writes it: it is no docstring")
+    (is (= {:classes #{} :prefixes #{} :icons #{}} (of '[(defn f "writes ui-doc" [] nil)] "f")) "a docstring is not counted")
+    (is (= {:classes #{"ui-y"} :prefixes #{"ui-y"} :icons #{}} (of '[(defn f [k] (format "ui-y%s" k))] "f")) "what format is handed is the start of a class")
+    (is (= {:classes #{} :prefixes #{"ui-q-"} :icons #{}} (of '[(defn f [k] (keyword (name k) "ui-q-"))] "f")) "a name ending in - is a start, wherever it stands")
+    (is (= {:classes #{} :prefixes #{} :icons #{}} (of '[(defn f [] "menu-ui-x")] "f")) "ui- inside a longer name starts no class")
+    (is (= {:classes #{"ui-y"} :prefixes #{"ui-y"} :icons #{}} (of '[(defn- h [k] (str "ui-y" k)) (defn f [k] (h k))] "f"))
         "a start of a class built in a helper is the caller's too")
-    (is (= {:classes #{"ui-a" "ui-b"} :prefixes #{}} (of '[(defn a [] (b) "ui-a") (defn b [] (a) "ui-b")] "a"))
+    (is (= {:classes #{"ui-a" "ui-b"} :prefixes #{} :icons #{}} (of '[(defn a [] (b) "ui-a") (defn b [] (a) "ui-b")] "a"))
         "two vars that name each other are read once each")
+    (is (= #{"star"} (:icons (of '[(def ^:private m {:a :lucide/star}) (defn f [] (m :a))] "f")))
+        "an icon reached through a private value of the kit")
+    (is (= #{} (:icons (of '[(defn f [] [:feather/star ":lucide/star" 'lucide/star])] "f")))
+        "a keyword of another namespace, a string and a symbol name no icon")
     (is (nil? (of '[(defn- f [] "ui-a")] "f")) "a defn- has no entry")
     (is (nil? (of '[(defn ^:private f [] "ui-a")] "f")) "nor a var marked private")
     (is (= ["uikit-base shake: x builds a class from the bare prefix; no cut could keep it" {:var 'x}]
@@ -342,6 +356,81 @@
                   "  // [carousel]" "  function c() {}" "  // of the carousel" "  // [tooltip]" "  function p() {}"
                   "  // [scrollspy]" "" "  function s() {}" "  // [core]" "  end();" "})();" ""]))
 
+;; --- the icons a host keeps -------------------------------------------------------------------
+
+(def ^:private kind-icons #{"circle-check" "info" "triangle-alert" "circle-x"})
+
+(defn- refusal-of [f] (try (f) ::returned (catch ExceptionInfo e [(ex-message e) (ex-data e)])))
+
+(deftest kept-classes-keeps-the-icons-the-host-can-draw
+  (let [kit "(ns a (:require [dev.arkaitz.uikit-base :as ui])) "]
+    (doseq [[label files expected]
+            [["a host that calls notice keeps the four kinds' icons" {"a.clj" (str kit "(ui/notice r :ok \"Saved.\")")} kind-icons]
+             ["a host that calls only button keeps none" {"a.clj" (str kit "(ui/button {} \"Go\")")} #{}]
+             ["an icon the host writes, in a file that never names the kit" {"a.clj" "(ns a) (def i :lucide/star)"} #{"star"}]
+             ["a longer name is read whole" {"a.clj" "(ns a) [:lucide/circle-check-big]"} #{"circle-check-big"}]
+             ["a sentence's dot ends no name" {"a.clj" "(ns a) ; draw :lucide/house."} #{"house"}]
+             ["every file, the union" {"a.clj" "(ns a) :lucide/star" "sub/b.cljc" "(ns b) {:i :lucide/zap}"} #{"star" "zap"}]
+             ["inside another name it is no icon" {"a.clj" "(ns a) 'my:lucide/star"} #{}]
+             ["after a markup's > or an =" {"t.html" "<code>:lucide/star</code>" "c.edn" "{:k=:lucide/zap}"} #{"star" "zap"}]
+             ["prose's marks around a name" {"README.md" "Draw **:lucide/star**, or is it :lucide/zap?"} #{"star" "zap"}]
+             ["a bare :lucide/, or a placeholder, names nothing" {"a.clj" "(ns a) ; :lucide/ is the namespace, as in :lucide/<name>"} #{}]]]
+      (is (= expected (:icons (kept files))) (str "kept-classes :icons: " label)))
+    (let [answer (kept {"a.clj" (str kit "(ui/button {} \"Go\")")})]
+      (is (contains? (:prefixes answer) "ui-btn--") "witness: the button-only host's file was read and its component kept"))
+    (is (= (conj kind-icons "zap") (:icons (kept {"a.clj" (str kit "(ui/notice r :ok 1)")} :safelist-icons #{"zap"})))
+        ":safelist-icons is kept beside what the sources keep")
+    (is (= ["uikit-base shake: " " line 3 writes :lucide/x-nope, and the kit's sprite holds no icon of that name" "x-nope"]
+           (let [[m d] (refusal-of #(kept {"app/views.clj" "(ns app.views)\n\n(def i :lucide/x-nope)"}))
+                 file (:source d)]
+             [(subs m 0 (str/index-of m file)) (subs m (+ (str/index-of m file) (count file))) (:icon d)]))
+        "an icon the sprite lacks is refused, naming the file and its line")
+    (is (str/ends-with? (:source (second (refusal-of #(kept {"app/views.clj" "(ns app.views)\n\n(def i :lucide/x-nope)"})))) "app/views.clj")
+        "witness: the file named is the one that writes it")
+    (is (= ["uikit-base shake: " " line 1 writes :lucide/stra, and the kit's sprite holds no icon of that name" "stra"]
+           (let [[m d] (refusal-of #(kept {"a.clj" ";; draw :lucide/stra."}))
+                 file (:source d)]
+             [(subs m 0 (str/index-of m file)) (subs m (+ (str/index-of m file) (count file))) (:icon d)]))
+        "prose is read: a comment that misspells an icon is refused, as the docstring says")
+    (is (= ["uikit-base shake: :safelist-icons names nope, zed, and the kit's sprite holds no icon of that name" {:safelist-icons #{"nope" "zed"}}]
+           (refusal-of #(kept {"a.clj" "(ns a)"} :safelist-icons #{"zed" "nope" "star"})))
+        "a safelisted icon the sprite lacks is refused, naming it")))
+
+;; --- the cut of the sprite -------------------------------------------------------------------
+
+(def ^:private toy-sprite
+  "A sprite of the shape the build writes, its symbols deliberately out of order."
+  (str "<svg xmlns=\"http://www.w3.org/2000/svg\">\n<!-- licence -->\n"
+       "<symbol id=\"b\" viewBox=\"0 0 24 24\"><path d=\"M1\"/></symbol>\n"
+       "<symbol id=\"a\" viewBox=\"0 0 24 24\"><path d=\"M2\"/></symbol>\n"
+       "<symbol id=\"a-b\" viewBox=\"0 0 24 24\"><path d=\"M3\"/></symbol>\n"
+       "</svg>\n"))
+
+(deftest cut-sprite-keeps-exactly-the-icons-named-in-the-sprites-order
+  (let [head "<svg xmlns=\"http://www.w3.org/2000/svg\">\n<!-- licence -->\n"]
+    (is (= (str head "<symbol id=\"a\" viewBox=\"0 0 24 24\"><path d=\"M2\"/></symbol>\n</svg>\n") (shake/cut-sprite toy-sprite #{"a"}))
+        "one icon: the head, the licence, its symbol and the close — a-b, which starts so, is not kept")
+    (is (= (str head "<symbol id=\"b\" viewBox=\"0 0 24 24\"><path d=\"M1\"/></symbol>\n<symbol id=\"a-b\" viewBox=\"0 0 24 24\"><path d=\"M3\"/></symbol>\n</svg>\n")
+           (shake/cut-sprite toy-sprite ["a-b" "b"]))
+        "two icons, in the order the sprite holds them, not the order asked")
+    (is (= (str head "</svg>\n") (shake/cut-sprite toy-sprite #{})) "none: the head and the close only")
+    (is (= ["uikit-base shake: the sprite has no icon nope, zed" {:missing #{"nope" "zed"}}] (refusal-of #(shake/cut-sprite toy-sprite #{"a" "zed" "nope"})))
+        "a name the sprite lacks is refused, naming it"))
+  (let [sprite (sheet "icons.svg")
+        ids    (set (map second (re-seq #"<symbol id=\"([^\"]+)\"" sprite)))]
+    (is (< 1000 (count ids)) "witness: the kit's sprite holds Lucide's set")
+    (is (= sprite (shake/cut-sprite sprite ids)) "every icon kept is the kit's sprite, byte for byte"))
+  (let [shape "uikit-base shake: icons.svg is not the sprite the build writes — an <svg> line, one <symbol> to a line, then </svg>"]
+    (doseq [[label sprite]
+            [["no close" (str/replace toy-sprite "</svg>\n" "")]
+             ["text after the close" (str toy-sprite "<x/>\n")]
+             ["no <svg> line" (str/replace toy-sprite "<svg xmlns=\"http://www.w3.org/2000/svg\">\n" "")]
+             ["no head at all" (subs toy-sprite (str/index-of toy-sprite "<symbol"))]
+             ["a comment between symbols" (str/replace toy-sprite "<symbol id=\"a\"" "<!-- x -->\n<symbol id=\"a\"")]
+             ["two symbols on one line" (str/replace toy-sprite "</symbol>\n<symbol id=\"a\"" "</symbol><symbol id=\"a\"")]
+             ["an id outside Lucide's spelling" (str/replace toy-sprite "id=\"a-b\"" "id=\"A_b\"")]]]
+      (is (= [shape {}] (refusal-of #(shake/cut-sprite sprite #{}))) (str "refused: " label)))))
+
 (defn- fixture-cut [& sections]
   (str/join "\n" (concat ["(function () {" "  var u = \"// x\";" "  a(); // t"] sections ["  end();" "})();" ""])))
 
@@ -442,7 +531,7 @@
     (let [result (shake/cut! {:sources [src] :out out :safelist #{"ui-m-3"}})
           kit    (slurp (io/file public "kit.css") :encoding "UTF-8")
           utils  (slurp (io/file public "ui-utilities.css") :encoding "UTF-8")]
-      (is (= #{"kit.css" "ui-utilities.css" "ui.js"} (set (.list public))) "both sheets and the script are written under the kit's public root, and nothing else")
+      (is (= #{"kit.css" "ui-utilities.css" "ui.js" "icons.svg"} (set (.list public))) "both sheets, the script and the sprite are written under the kit's public root, and nothing else")
       (let [script (slurp (io/file public "ui.js") :encoding "UTF-8")]
         (is (str/includes? (sheet "ui.js") "function go(") "witness: the whole script holds the carousel's")
         (is (not (str/includes? script "function go(")) "which is gone from the script of a host that draws none")
@@ -504,8 +593,34 @@
         (is (not (.exists out)) (str "a script refused at its cut number " k " leaves the sheets unwritten too")))
       (let [out (io/file base "out6-last")]
         (is (= "script refused" (run out total)) "witness: the last cut is refused too")
-        (is (= #{"kit.css" "ui-utilities.css" "ui.js"} (set (.list (io/file out "dev/arkaitz/uikit_base/public"))))
+        (is (= #{"kit.css" "ui-utilities.css" "ui.js" "icons.svg"} (set (.list (io/file out "dev/arkaitz/uikit_base/public"))))
             "witness: only the last cut comes after the files are written, so every cut that decides what is written came before")))
+    (let [base (temp-dir) src (io/file base "src") out (io/file base "out")
+          whole (sheet "icons.svg")
+          line-of (into {} (map (juxt #(second (re-find #"<symbol id=\"([^\"]+)\"" %)) identity)
+                                (filter #(str/starts-with? % "<symbol") (str/split-lines whole))))]
+      (put! src "app/notes.clj" "(ns app.notes (:require [dev.arkaitz.uikit-base :as ui]))\n(defn note [r] (ui/notice r :ok \"Saved.\"))")
+      (let [result (shake/cut! {:sources [src] :out out :safelist-icons #{"zap"}})
+            cut    (slurp (io/file out "dev/arkaitz/uikit_base/public/icons.svg") :encoding "UTF-8")
+            lines  (str/split-lines cut)
+            kept   #{"circle-check" "info" "triangle-alert" "circle-x" "zap"}]
+        (is (= kept (set (map second (re-seq #"<symbol id=\"([^\"]+)\"" cut)))) "the sprite written holds the notice's four icons and the safelisted one, and no other")
+        (is (= (take 2 (str/split-lines whole)) (take 2 lines)) "with the sprite's head, its licence included")
+        (is (every? #(= (line-of (second (re-find #"<symbol id=\"([^\"]+)\"" %))) %) (filter #(str/starts-with? % "<symbol") lines))
+            "each symbol byte for byte the kit's")
+        (is (= "</svg>" (last lines)) "and closed")
+        (is (= {:kept kept :before (count line-of) :after 5} (:icons result)) "it answers the icons kept and the sprite's count, whole and cut")
+        (is (< 1000 (count line-of)) "witness: the whole sprite is Lucide's set"))
+      (let [out9 (io/file base "out9")]
+        (is (thrown-with-msg? ExceptionInfo #":safelist-icons names nope" (shake/cut! {:sources [src] :out out9 :safelist-icons #{"nope"}}))
+            "an icon the sprite lacks stops the step")
+        (is (not (.exists out9)) "with nothing written"))
+      (let [out10 (io/file base "out10")]
+        (is (thrown-with-msg? ExceptionInfo #"sprite refused"
+                              (with-redefs [shake/cut-sprite (fn [& _] (throw (ex-info "sprite refused" {})))]
+                                (shake/cut! {:sources [src] :out out10})))
+            "witness: the sprite's cut is refused")
+        (is (not (.exists out10)) "a sprite refused leaves the sheets and the script unwritten too")))
     (let [out2 (io/file base "out2")]
       (put! src "bare.clj" "(ns bare) (str \"ui-\" x)")
       (is (thrown-with-msg? ExceptionInfo #"writes the bare prefix" (shake/cut! {:sources [src] :out out2})) "a host it refuses stops the step")

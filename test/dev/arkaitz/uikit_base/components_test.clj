@@ -290,8 +290,8 @@
       "witness: the sprite has no icon of that name, so its refusal is about absence")
   (doseq [n [:x :feather/x "x" nil 'lucide/x]]
     (is (= ["uikit-base: an icon is named :lucide/<name>" {:icon n}] (refusal #(ui/icon req n))) (pr-str n)))
-  (is (= ["uikit-base: Lucide has no icon named no-such-icon" {:icon :lucide/no-such-icon}] (refusal #(ui/icon req :lucide/no-such-icon))))
-  (is (= ["uikit-base: Lucide has no icon named X" {:icon :lucide/X}] (refusal #(ui/icon req :lucide/X))) "a name is Lucide's own spelling")
+  (is (= ["uikit-base: the kit's sprite has no icon named no-such-icon — Lucide has none, or a release's cut left it out: see :safelist-icons in the shake step" {:icon :lucide/no-such-icon}] (refusal #(ui/icon req :lucide/no-such-icon))))
+  (is (= ["uikit-base: the kit's sprite has no icon named X — Lucide has none, or a release's cut left it out: see :safelist-icons in the shake step" {:icon :lucide/X}] (refusal #(ui/icon req :lucide/X))) "a name is Lucide's own spelling")
   (doseq [t [:secondary "danger" :link]]
     (is (= ["uikit-base: an icon's :tone is :primary, :muted, :success, :info, :warning or :danger" {:tone t}]
            (refusal #(ui/icon req :lucide/x {:tone t})))

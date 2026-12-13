@@ -179,3 +179,14 @@
          (ex-message (try (ut/navbar (page-of (fn [q] (list (ui/navbar q {:brand ["/" "A"]}) (ui/navbar q {:brand ["/" "B"]})))))
                           (catch ExceptionInfo e e))))
       "two bars are refused, never one read for the other"))
+
+(deftest icons-reads-the-icons-a-page-draws-from-the-kits-sprite
+  (let [drawn (fn [q] (list (ui/close-button q) (ui/icon q :lucide/info {:label "Note"}) (ui/icon q :lucide/info)))
+        plain (page-of drawn)
+        cut   (str (render/html (drawn {:wb/files {"/ui/icons.svg" "/ui/icons.1a2b3c4d.svg"}})))]
+    (is (str/includes? cut "/ui/icons.1a2b3c4d.svg#x") "witness: the second page refers to the sprite under its fingerprint")
+    (is (= #{"x" "info"} (ut/icons plain)) "the icons the kit drew on a page that serves the sprite as is")
+    (is (= #{"x" "info"} (ut/icons cut)) "and on one that serves it under its fingerprint, as a release does")
+    (is (= #{} (ut/icons "<svg><use href=\"/img/other.svg#y\"></use></svg><a href=\"/ui/icons.svg#z\">z</a><svg><use href=\"/ui/icons.svg\"></use></svg>"))
+        "another sprite's symbol, a link into the kit's sprite and a use of it with no symbol name no icon")
+    (is (= #{} (ut/icons (page-of (fn [q] (ui/button {} "Go"))))) "a page that draws none reads none")))

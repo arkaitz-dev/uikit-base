@@ -4,7 +4,8 @@
   never at run time. `cut!` reads the host's sources as text, works out which of the kit's
   classes the host can write, and writes into the build's output, where `optimise!` reads
   them in place of the jar's, `kit.css` and `ui-utilities.css` without the rules no kept
-  class can match, and `ui.js` without the sections of the components the host cannot draw.
+  class can match, `ui.js` without the sections of the components the host cannot draw, and
+  `icons.svg` (since 0.11.0) with only the icons it can draw.
 
   It is the kit's own tool and reads the kit's own sheets: a strict CSS it is held to by a
   test, and refuses anything else rather than guess what a parser would make of it."
@@ -58,17 +59,20 @@
 
 (defn registry
   "What each public var of the kit can write: `{qualified-symbol {:classes #{…} :prefixes
-  #{…}}}`, derived from the components' own source. A var's classes are the `ui-` names in
-  its strings and keywords and in those of every var of the kit it names, however deep. A
-  name that is the start of a class put together at run time is a prefix, and keeps every
-  class that starts so: one ending in `-`, and any handed to `str` or `format` — as
-  `(str \"ui-btn--\" (name variant))` and `(str \"ui-card--horizontal\" (when at …))` are."
+  #{…} :icons #{…}}}`, derived from the components' own source. A var's classes are the
+  `ui-` names in its strings and keywords and in those of every var of the kit it names,
+  however deep. A name that is the start of a class put together at run time is a prefix,
+  and keeps every class that starts so: one ending in `-`, and any handed to `str` or
+  `format` — as `(str \"ui-btn--\" (name variant))` and `(str \"ui-card--horizontal\" (when
+  at …))` are. Its icons are the names of the `:lucide/…` keywords it reaches the same way."
   []
   (let [definitions (keep definition (kit-forms))
         bodies      (into {} (map (fn [[sym _ body]] [sym body]) definitions))
         tokens-of   (fn [body]
                       (set (mapcat #(re-seq class-token (if (keyword? %) (subs (str %) 1) %))
                                    (filter #(or (string? %) (keyword? %)) (tree-seq coll? seq body)))))
+        icons-of    (fn [body]
+                      (set (for [k (tree-seq coll? seq body) :when (and (keyword? k) (= "lucide" (namespace k)))] (name k))))
         ;; The names a call that builds a string is handed: each may be only the start of a class.
         built-from  (fn [body]
                       (set (mapcat #(re-seq class-token %)
@@ -90,7 +94,47 @@
                   (throw (ex-info (str "uikit-base shake: " sym " builds a class from the bare prefix; no cut could keep it") {:var sym})))
                 [(symbol kit-namespace (name sym))
                  {:classes  (set (remove #(str/ends-with? % "-") tokens))
-                  :prefixes starts}])))))
+                  :prefixes starts
+                  :icons    (set (mapcat icons-of reached))}])))))
+
+;; --- The kit's icons ----------------------------------------------------------------------
+
+(def ^:private sprite-name "icons.svg")
+
+(defn- sprite-source []
+  (slurp (or (io/resource (str public-root "/" sprite-name))
+             (throw (ex-info (str "uikit-base shake: " sprite-name " is not on the classpath; in a checkout of the kit, run: clojure -T:build icons") {})))
+         :encoding "UTF-8"))
+
+(defn- sprite-lines
+  "`sprite`, the kit's `icons.svg`, as `[head symbols tail]`: the lines before the first
+  symbol, `[[name line] …]` one per symbol in the order written, and the closing tag. The
+  build writes it one symbol to a line; any other shape is refused rather than guessed at."
+  [sprite]
+  (let [lines   (str/split-lines sprite)
+        symbol  (fn [line] (second (re-matches #"<symbol id=\"([a-z0-9]+(?:-[a-z0-9]+)*)\"[^>]*>(?:(?!<symbol[\s>]|</symbol>).)*</symbol>" line)))
+        [head more] (split-with #(not (str/starts-with? % "<symbol")) lines)
+        [body tail] (split-with #(str/starts-with? % "<symbol") more)]
+    (when-not (and (= ["</svg>"] tail) (some-> (first head) (str/starts-with? "<svg")) (every? symbol body))
+      (throw (ex-info (str "uikit-base shake: " sprite-name " is not the sprite the build writes — an <svg> line, one <symbol> to a line, then </svg>") {})))
+    [head (mapv (juxt symbol identity) body) tail]))
+
+(defn cut-sprite
+  "`sprite`, the kit's `icons.svg`, with exactly the symbols named in `kept`, in the order the
+  sprite holds them, and its head — the licence included — whole. Refuses a name the sprite
+  does not hold: a page drawing it would paint nothing."
+  [sprite kept]
+  (let [[head symbols tail] (sprite-lines sprite)
+        held (set (map first symbols))
+        kept (set kept)]
+    (when-let [missing (seq (remove held kept))]
+      (throw (ex-info (str "uikit-base shake: the sprite has no icon " (str/join ", " (sort missing))) {:missing (set missing)})))
+    (str (str/join "\n" (concat head (keep (fn [[n line]] (when (kept n) line)) symbols) tail)) "\n")))
+
+(defn- sprite-icons
+  "The names of the icons the kit's sprite holds."
+  []
+  (set (map first (second (sprite-lines (sprite-source))))))
 
 (def script-sections
   "The sections of the kit's script a release leaves out when the host draws no such
@@ -201,6 +245,35 @@
   (let [m (re-matcher #"(?:(?<![A-Za-z0-9_-])|(?<=\\[A-Za-z])|(?<=\\u[0-9A-Fa-f]{4}))ui-(?![A-Za-z0-9_-])" text)]
     (inc (count (re-seq #"\n" (subs text 0 (if (.find m) (.start m) 0)))))))
 
+(def ^:private icon-token
+  "An icon of the kit as a host's file writes it, `:lucide/<name>`, its name everything up to
+  what ends a keyword: a name Lucide lacks is caught whole, never read as a shorter one. The
+  marks that end it are a sentence's or a markup's, as in a comment's \"draw :lucide/star.\"
+  or \"**:lucide/star**?\": no name of Lucide's holds one. A markup's `>` or an `=` before it does not hide it, nor its `<`
+  after; a bare `:lucide/`, or one followed by a placeholder's `<`, names nothing and is not
+  read."
+  #"(?<![A-Za-z0-9.:/-]):lucide/([^\s,;()\[\]{}<>\"'`^@~\\]+?)[.?!:*_]*(?=[\s,;()\[\]{}<>\"'`^@~\\]|$)")
+
+(defn- line-of
+  "The line of `text` where index `i` stands."
+  [^String text i]
+  (inc (count (re-seq #"\n" (subs text 0 i)))))
+
+(defn- written-icons
+  "The names of the icons `text`, the host's `file`, writes as `:lucide/<name>`. Refuses one
+  the kit's sprite does not hold, naming the file and the line: drawn, it would be refused."
+  [^File file ^String text held]
+  (let [m (re-matcher icon-token text)]
+    (loop [names #{}]
+      (if (.find m)
+        (let [n (.group m 1)]
+          (when-not (held n)
+            (throw (ex-info (str "uikit-base shake: " file " line " (line-of text (.start m)) " writes :lucide/" n
+                                 ", and the kit's sprite holds no icon of that name")
+                            {:source (str file) :icon n})))
+          (recur (conj names n)))
+        names))))
+
 (declare keeper)
 
 (defn- with-script-sections
@@ -218,9 +291,9 @@
     (-> kept (update :classes into (script-classes sections)) (assoc :sections sections))))
 
 (defn kept-classes
-  "What a host keeps of the kit's sheets, as `{:classes #{…} :prefixes #{…}}`, worked out
-  from the files under `:sources`, read as text and never loaded. It errs towards keeping,
-  since a class cut and then written is a page drawn wrong:
+  "What a host keeps of the kit's sheets and its sprite, as `{:classes #{…} :prefixes #{…}
+  :icons #{…}}`, worked out from the files under `:sources`, read as text and never loaded.
+  It errs towards keeping, since a class cut and then written is a page drawn wrong:
 
   - a component's entry in `registry` is kept when a file names the kit's namespace
     anywhere and holds the component's own name as a word: in full, through an alias, a
@@ -235,21 +308,33 @@
     `script-sections` is kept when all of the above keeps its component's class or a class
     that section names, and `:sections` answers which.
 
+  Its icons are those of the registry's entries it keeps, every `:lucide/<name>` written in
+  a file, and `:safelist-icons`, a set of names. A name the sprite does not hold is refused,
+  naming the file and line, or the safelist — prose included: a comment that misspells
+  an icon is refused like code that does. What no file under `:sources` writes
+  goes in `:safelist-icons`: an icon whose keyword is put together at run time — `(keyword
+  \"lucide\" n)` —, one written in a file outside `:sources`, one a component of another
+  library draws.
+
   What it cannot see goes in `:safelist`: a class whose name is put together from pieces
   that are not `ui-` names, and what a component writes when the file that calls it never
   names the kit's namespace or the component — reached through a namespace of the host's
   that copies the kit's vars wholesale, or by walking its publics. `:sources` with no file
   at all, or a directory that is none, is refused: nothing read is nothing kept."
-  [{:keys [sources safelist]}]
+  [{:keys [sources safelist safelist-icons]}]
   (let [files   (mapcat source-files sources)
-        entries (registry)]
+        entries (registry)
+        held    (sprite-icons)]
     (when (empty? files)
       (throw (ex-info (str "uikit-base shake: :sources " (pr-str (mapv str sources)) " hold no file — the cut reads the host's"
                            " sources, and nothing read would be nothing kept")
                       {:sources (mapv str sources)})))
+    (when-let [unknown (seq (remove held safelist-icons))]
+      (throw (ex-info (str "uikit-base shake: :safelist-icons names " (str/join ", " (sort unknown)) ", and the kit's sprite holds no icon of that name")
+                      {:safelist-icons (set unknown)})))
     (with-script-sections
      (apply merge-with into
-            {:classes (set safelist) :prefixes #{}}
+            {:classes (set safelist) :prefixes #{} :icons (set safelist-icons)}
             (for [^File file files
                   :let [text   (read-text file)
                         tokens (set (map second (re-seq written-token text)))
@@ -261,7 +346,8 @@
                                          " class whole, or word the comment otherwise")
                                     {:source (str file)})))
                   {:classes  (set (mapcat :classes used))
-                   :prefixes (into tokens (mapcat :prefixes used))}))))))
+                   :prefixes (into tokens (mapcat :prefixes used))
+                   :icons    (into (written-icons file text held) (mapcat :icons used))}))))))
 
 (defn keeper
   "The predicate `cut-css` takes, from what `kept-classes` answers: a class is kept when it
@@ -428,14 +514,16 @@
 ;; --- The step -----------------------------------------------------------------------------
 
 (defn cut!
-  "Writes the kit's sheets and its script, cut to what the host under `:sources` keeps, into
-  `:out` — the build's class directory, which web-base's `optimise!` reads before the kit's
-  jar — and answers what it did: `{:kept {…} :sheets {name {:before n :after m}} :script
-  {:sections #{…} :before n :after m}}`, sizes in characters of the minified sheet, and of
-  the script without its comments, whole and cut. `:safelist` is a set of classes kept
-  whatever the sources say. Run it before `optimise!`, on a clean `:out`."
-  [{:keys [sources out safelist]}]
-  (let [kept  (kept-classes {:sources sources :safelist safelist})
+  "Writes the kit's sheets, its script and its icon sprite, cut to what the host under
+  `:sources` keeps, into `:out` — the build's class directory, which web-base's `optimise!`
+  reads before the kit's jar — and answers what it did: `{:kept {…} :sheets {name {:before n
+  :after m}} :script {:sections #{…} :before n :after m} :icons {:kept #{…} :before n :after
+  m}}`, sizes in characters of the minified sheet, of the script without its comments, whole
+  and cut, and in icons of the sprite. `:safelist` is a set of classes, and
+  `:safelist-icons` one of icon names, kept whatever the sources say. Run it before
+  `optimise!`, on a clean `:out`."
+  [{:keys [sources out safelist safelist-icons]}]
+  (let [kept  (kept-classes {:sources sources :safelist safelist :safelist-icons safelist-icons})
         keep? (keeper kept)
         ;; Every sheet and the script cut before any is written: one refused leaves nothing behind.
         cuts  (vec (for [sheet sheets
@@ -444,11 +532,14 @@
                                           :encoding "UTF-8")]]
                      [sheet (count (optimise/minify-css css)) (cut-css css keep?)]))
         source (script-source)
-        script (cut-script source (:sections kept))]
-    (doseq [[written _ text] (conj cuts ["ui.js" nil script])
+        script (cut-script source (:sections kept))
+        sprite (sprite-source)
+        icons  (cut-sprite sprite (:icons kept))]
+    (doseq [[written _ text] (conj cuts ["ui.js" nil script] [sprite-name nil icons])
             :let [file (io/file out public-root written)]]
       (io/make-parents file)
       (spit file text :encoding "UTF-8"))
     {:kept   kept
      :script {:sections (:sections kept) :before (count (cut-script source (set (keys script-sections)))) :after (count script)}
+     :icons  {:kept (:icons kept) :before (count (second (sprite-lines sprite))) :after (count (:icons kept))}
      :sheets (into (sorted-map) (for [[sheet before ^String cut] cuts] [sheet {:before before :after (count cut)}]))}))

@@ -274,13 +274,16 @@
   kit's text is; inside a pressed button, whose ground is none of them, it keeps the
   button's own ink. `:flip? true` mirrors it on a
   right-to-left page, for an icon that points along the line. The rest of `opts` are its
-  attributes; its role, name and hiding are its own. A name Lucide does not have is refused."
+  attributes; its role, name and hiding are its own. A name the served sprite does not hold
+  is refused: one Lucide lacks, or one a release's cut left out."
   [request icon-name & [opts]]
   (let [{:keys [label tone flip?]} opts]
     (when-not (and (keyword? icon-name) (= "lucide" (namespace icon-name)))
       (throw (ex-info "uikit-base: an icon is named :lucide/<name>" {:icon icon-name})))
     (when-not (contains? @lucide (name icon-name))
-      (throw (ex-info (str "uikit-base: Lucide has no icon named " (name icon-name)) {:icon icon-name})))
+      (throw (ex-info (str "uikit-base: the kit's sprite has no icon named " (name icon-name)
+                           " — Lucide has none, or a release's cut left it out: see :safelist-icons in the shake step")
+                      {:icon icon-name})))
     (when-not (or (nil? tone) (icon-tones tone))
       (throw (ex-info "uikit-base: an icon's :tone is :primary, :muted, :success, :info, :warning or :danger" {:tone tone})))
     (when (some? label) (named! "an icon with a :label" label))
