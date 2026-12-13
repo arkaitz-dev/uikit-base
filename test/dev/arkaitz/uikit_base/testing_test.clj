@@ -68,13 +68,13 @@
         "only the element that combines them, read among others, its class kept as written")))
 
 (def ^:private alerts-page
-  (fn [q] (list (ui/notice :error "Refused <x> &" [:b " now"])
+  (fn [q] (list (ui/notice q :error "Refused <x> &" [:b " now"])
                 [:div {:role "alert"} "Not the kit's"]
                 [:p {:class "ui-notice-like" :role "status"} "Nor this"]
                 (ui/alert q :ok {:heading "Saved & sent" :dismiss-href "/orders?day=2&tab=a"} "The order " [:b "A1"] [:div [:div "nested"] "after"])
                 (ui/alert q :warning "Heads up")
                 (ui/alert q :info {:dismiss-href "/" :dismiss-label "Hide"} "Plain")
-                (ui/notice :ok {:role "none"} "Done."))))
+                (ui/notice q :ok {:role "none"} "Done."))))
 
 (deftest alerts-reads-every-kit-notice-and-alert-as-a-reader-meets-it
   (let [html (page-of alerts-page)]
@@ -97,6 +97,41 @@
         why))
   (is (= "uikit-base: an element the kit draws is never closed on the page: it is not the kit's"
          (try (doall (ut/alerts "<p class=\"ui-notice ui-notice--ok\">x")) nil (catch ExceptionInfo e (ex-message e))))))
+
+(deftest alerts-reads-past-the-kinds-icon-and-keeps-what-the-body-says
+  ;; Literal maps, never alerts of the same page with its icon stripped: that oracle would agree
+  ;; with a reader that drops the same text from both.
+  (let [one (fn [f] (page-of f))
+        dismissed (one #(ui/alert % :ok {:heading "H" :dismiss-href "/d" :dismiss-label "Hide"} "Body"))]
+    (is (str/includes? dismissed "role=\"status\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#circle-check\"></use></svg><div class=\"ui-alert__body\">")
+        "witness: the kit draws the kind's icon first, before the alert's body")
+    (is (= [{:kind :ok :role "status" :heading "H" :text "Body" :dismiss {:href "/d" :name "Hide"}}] (ut/alerts dismissed))
+        "an alert's kind icon is read past: its heading, body and way out intact")
+    (is (= [{:kind :info :role "status" :heading "H" :text "Before after" :dismiss nil}]
+           (ut/alerts (one #(ui/alert % :info {:heading "H"} "Before " (ui/icon % :lucide/star) " after"))))
+        "an icon inside the body costs none of the words around it")
+    (is (= [{:kind :error :role "alert" :heading nil :text "Lead" :dismiss nil}]
+           (ut/alerts (one #(ui/alert % :error (ui/icon % :lucide/star {:class "mine"}) "Lead"))))
+        "nor one that opens the body")
+    (is (= [{:kind :ok :role "status" :heading nil :text "Before after" :dismiss nil}]
+           (ut/alerts (one #(ui/notice % :ok "Before " (ui/icon % :lucide/star) " after"))))
+        "a notice's body, an icon inside it, read whole")
+    (let [fp (one #(ui/alert (assoc % :wb/files {"/ui/icons.svg" "/ui/icons.1a2b3c4d.svg"}) :warning
+                             {:heading "H" :dismiss-href "/d" :dismiss-label "Hide"} "Body"))]
+      (is (str/includes? fp "icons.1a2b3c4d.svg#triangle-alert") "witness: the icon under a release's fingerprint")
+      (is (= [{:kind :warning :role "status" :heading "H" :text "Body" :dismiss {:href "/d" :name "Hide"}}] (ut/alerts fp))
+          "read past under its fingerprint too"))
+    (is (= [{:kind :ok :role "status" :heading nil :text "Rated five <stars> & up" :dismiss nil}]
+           (ut/alerts (one #(ui/notice % :ok "Rated " (ui/icon % :lucide/star {:label "five <stars>"}) " & up"))))
+        "a named icon in the body is read as its name, as a screen reader says it, its < kept as text")))
+
+(deftest accessible-name-reads-a-named-icon-as-its-name-and-a-decorative-one-as-nothing
+  (let [one (fn [f] (str (render/html (f {}))))]
+    (is (= "Save" (ut/accessible-name (one #(list (ui/icon % :lucide/save) "Save")))) "a decorative icon says nothing")
+    (is (= "Save file" (ut/accessible-name (one #(list (ui/icon % :lucide/save {:label "Save"}) " file")))) "a named one says its name")
+    (is (= "a < b & c" (ut/accessible-name (one #(ui/icon % :lucide/x {:label "a < b & c"})))) "its name's entities read once")
+    (is (= "" (ut/accessible-name "<svg role=\"presentation\" aria-label=\"No\"><title>T</title></svg>"))
+        "an svg that is no image says nothing, whatever it holds")))
 
 (deftest alerts-reads-a-heading-only-when-the-kit-drew-one-and-a-way-out-only-when-it-is-the-alerts
   ;; Both found by a Phase-3 panel: a body that opens with a paragraph of its own is no

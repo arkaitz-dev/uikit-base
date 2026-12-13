@@ -119,6 +119,20 @@
     .ui-btn-group > .ui-btn:not(:last-child), .ui-btn-group > :not(:last-child) > .ui-btn { border-start-end-radius: 0; border-end-end-radius: 0; }
     .ui-btn-group .ui-btn:hover, .ui-btn-group .ui-btn:focus-visible { position: relative; z-index: var(--ui-z-index-raised); }
 
+    /* An icon from the sprite: a square a little taller than the text, sitting on its line, in
+     * the text's colour unless a tone paints it in a family's text ink. Mirrored on a
+     * right-to-left page when it points along the line. */
+    .ui-icon { display: inline-block; inline-size: 1.25em; block-size: 1.25em; vertical-align: -0.25em; flex-shrink: 0; }
+    /* A tone reads 7:1 on the canvases; a pressed button's ground is none, so there the icon
+     * keeps the button's own ink, which reads 7:1 on it (user decision 2026-12-13). */
+    .ui-icon--primary:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"]) *) { color: var(--ui-link); }
+    .ui-icon--muted:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"]) *) { color: var(--ui-text-muted); }
+    .ui-icon--success:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"]) *) { color: var(--ui-success-ink); }
+    .ui-icon--info:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"]) *) { color: var(--ui-info-ink); }
+    .ui-icon--warning:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"]) *) { color: var(--ui-warning-ink); }
+    .ui-icon--danger:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"]) *) { color: var(--ui-danger-ink); }
+    .ui-icon--flip:dir(rtl) { scale: -1 1; }
+
     /* A close button: a mark on the surface, named for a screen reader by text it hides. */
     .ui-close {
       position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -127,6 +141,7 @@
       border: 0; border-radius: var(--ui-radius-md); cursor: pointer;
     }
     .ui-close:hover { color: var(--ui-on-surface); background: var(--ui-surface-hover); }
+    .ui-close > .ui-icon { inline-size: 1.25rem; block-size: 1.25rem; }
 
     /* Actions: one button's form; a confirm opens a second step beneath its first. */
     .ui-action { display: inline-block; margin: 0; }
@@ -327,6 +342,10 @@
     .ui-notice--error { border-inline-start-color: var(--ui-danger-border); color: var(--ui-danger-ink); }
     .ui-notice--info { border-inline-start-color: var(--ui-info-border); color: var(--ui-info-ink); }
     .ui-notice--warning { border-inline-start-color: var(--ui-warning-border); color: var(--ui-warning-ink); }
+    /* The kind's icon before the words, level with their first line. */
+    .ui-notice { display: flex; align-items: flex-start; gap: var(--ui-spacing-xs); }
+    .ui-notice__body { flex: 1 1 auto; min-inline-size: 0; }
+    :is(.ui-notice, .ui-toast) > .ui-icon { margin-block-start: calc((1lh - 1.25em) / 2); }
     /* Alerts: a notice with a heading and a way out — a link back to the page without it. */
     .ui-alert { display: flex; align-items: flex-start; gap: var(--ui-spacing-sm); margin-block: 0; }
     .ui-alert__body { flex: 1 1 auto; min-inline-size: 0; }
@@ -941,19 +960,11 @@
     .ui-navbar__collapse { display: contents; }
     /* A compact icon button, centred in the bar; the panel is placed against the bar, not it.
      * Its block padding keeps it clear of the bar's compact row and its target past WCAG 2.5.8's
-     * 24px: the bars' 0.75rem, 1.5 times the thin padding twice and its edges. */
+     * 24px: the icon's 1.25rem, the thinnest padding twice and its edges — the height the CSS
+     * bars it replaced had, since Lucide's menu draws its lines inside a 2/24 margin of its box. */
     .ui-navbar__toggle {
       flex-shrink: 0; margin-inline-start: auto; padding-inline: var(--ui-spacing-sm);
-      padding-block: calc(var(--ui-spacing-xs) + var(--ui-spacing-xxs));
-    }
-    /* Three bars drawn as edges, which forced colours keep, where a ground or a shadow goes. */
-    .ui-navbar__bars {
-      position: relative; display: block; inline-size: 1.25rem; block-size: 0.75rem;
-      border-block: 2px solid var(--ui-border-strong);
-    }
-    .ui-navbar__bars::before {
-      content: ""; position: absolute; inset-inline: 0; inset-block-start: calc(50% - 1px);
-      border-block-start: 2px solid var(--ui-border-strong);
+      padding-block: var(--ui-spacing-xxs);
     }
     /* Under the bar to the bottom of the screen at most, scrolling inside itself past that
      * (WCAG 1.4.10): natively 100% is the anchor area under the bar, which ends at the
@@ -1149,6 +1160,11 @@
     .ui-toast--info { border-inline-start-color: var(--ui-info-border); }
     .ui-toast--warning { border-inline-start-color: var(--ui-warning-border); }
     .ui-toast--error { border-inline-start-color: var(--ui-danger-border); }
+    /* A kind's icon in its family's text ink; on a filled toast it keeps the fill's ink. */
+    .ui-toast--ok:not(.ui-toast--filled) > .ui-icon { color: var(--ui-success-ink); }
+    .ui-toast--info:not(.ui-toast--filled) > .ui-icon { color: var(--ui-info-ink); }
+    .ui-toast--warning:not(.ui-toast--filled) > .ui-icon { color: var(--ui-warning-ink); }
+    .ui-toast--error:not(.ui-toast--filled) > .ui-icon { color: var(--ui-danger-ink); }
     .ui-toast__body { flex: 1 1 auto; min-inline-size: 0; }
     .ui-toast__heading { margin: 0 0 var(--ui-spacing-xxs); font-weight: 600; }
     .ui-toast__close { margin-block: calc(-1 * var(--ui-spacing-xs)); }

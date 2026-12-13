@@ -6,6 +6,7 @@
   a component's correctness needs survives any attribute: a form's method, action and
   token, a refused field's ARIA, a notice's role."
   (:require [clojure.string :as str]
+            [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]
             [dev.arkaitz.uikit-base :as ui]
             [dev.arkaitz.uikit-base.web :as web]
@@ -26,6 +27,13 @@
    :wb/tr (fn [k args] (str "tr:" k ":" (pr-str args)))})
 
 (defn- refusal [f] (try (f) nil (catch ExceptionInfo e [(ex-message e) (ex-data e)])))
+
+(def ^:private kind-icon
+  "Each kind's icon as the kit draws it, written out: a kind given another's icon reds."
+  {:ok      "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#circle-check\"></use></svg>"
+   :info    "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#info\"></use></svg>"
+   :warning "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#triangle-alert\"></use></svg>"
+   :error   "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#circle-x\"></use></svg>"})
 
 ;; --- button ---------------------------------------------------------------------------
 
@@ -240,16 +248,73 @@
 
 ;; --- notice ---------------------------------------------------------------------------
 
-(deftest a-notice-has-its-kinds-class-and-role-and-keeps-its-role
+(deftest an-icon-is-drawn-from-the-sprite-hidden-unless-named
+  ;; Literal strings only: an expected value built through ui/icon or wb/asset-path would agree
+  ;; with any defect the two share.
+  (let [svg (fn [attrs href] (str "<svg " attrs "><use href=\"" href "\"></use></svg>"))]
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/ui/icons.svg#x") (html (ui/icon req :lucide/x)))
+        "decorative: hidden from a reader, drawn from the sprite by its id")
+    (is (= (svg "aria-label=\"About &lt;it&gt; &amp; &quot;q&quot;\" class=\"ui-icon\" role=\"img\"" "/ui/icons.svg#info")
+           (html (ui/icon req :lucide/info {:label "About <it> & \"q\""})))
+        "named: an image of that name, escaped, and not hidden")
+    (doseq [[t cls] {:primary "ui-icon ui-icon--primary" :muted "ui-icon ui-icon--muted" :success "ui-icon ui-icon--success"
+                     :info "ui-icon ui-icon--info" :warning "ui-icon ui-icon--warning" :danger "ui-icon ui-icon--danger"}]
+      (is (= (svg (str "aria-hidden=\"true\" class=\"" cls "\"") "/ui/icons.svg#x") (html (ui/icon req :lucide/x {:tone t})))
+          (str "a tone is a class: " t)))
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon ui-icon--flip\"" "/ui/icons.svg#x") (html (ui/icon req :lucide/x {:flip? true})))
+        "mirrored right to left by a class")
+    (is (= (html (ui/icon req :lucide/x)) (html (ui/icon req :lucide/x {:flip? false}))) "and not unless asked")
+    (is (= (svg "aria-label=\"L\" class=\"ui-icon ui-icon--muted ui-icon--flip\" role=\"img\"" "/ui/icons.svg#x")
+           (html (ui/icon req :lucide/x {:tone :muted :flip? true :label "L"})))
+        "tone, mirror and name together")
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon mine\" data-x=\"1\" id=\"i\"" "/ui/icons.svg#x")
+           (html (ui/icon req :lucide/x {:id "i" :class "mine" :data-x "1" :aria-hidden "false"})))
+        "the caller's attributes kept, its class after the kit's, its hiding not")
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/ui/icons.svg#x") (html (ui/icon req :lucide/x {"ARIA-HIDDEN" "false"})))
+        "in any case")
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/ui/icons.svg#x")
+           (html (ui/icon req :lucide/x {:role "button" "Aria-Label" "evil"})))
+        "a decorative icon takes no role and no name from the caller")
+    (is (= (svg "aria-label=\"L\" class=\"ui-icon a b\" role=\"img\"" "/ui/icons.svg#x")
+           (html (ui/icon req :lucide/x {:label "L" :role "button" :aria-label "evil" :aria-hidden "true" :class ["a" "b"]})))
+        "a named one keeps its role and name, and is never hidden by the caller")
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/ui/icons.1a2b3c4d.svg#x")
+           (html (ui/icon {:wb/files {"/ui/icons.svg" "/ui/icons.1a2b3c4d.svg"}} :lucide/x)))
+        "a release's sprite, under its fingerprint")
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/ui/icons.svg#x")
+           (html (ui/icon {:wb/files {"/ui/kit.css" "/ui/kit.1a2b3c4d.css"}} :lucide/x)))
+        "and never another file's")))
+
+(deftest an-icon-refuses-what-lucide-or-the-kit-has-not
+  (is (not (str/includes? (slurp (io/resource "dev/arkaitz/uikit_base/public/icons.svg")) "id=\"no-such-icon\""))
+      "witness: the sprite has no icon of that name, so its refusal is about absence")
+  (doseq [n [:x :feather/x "x" nil 'lucide/x]]
+    (is (= ["uikit-base: an icon is named :lucide/<name>" {:icon n}] (refusal #(ui/icon req n))) (pr-str n)))
+  (is (= ["uikit-base: Lucide has no icon named no-such-icon" {:icon :lucide/no-such-icon}] (refusal #(ui/icon req :lucide/no-such-icon))))
+  (is (= ["uikit-base: Lucide has no icon named X" {:icon :lucide/X}] (refusal #(ui/icon req :lucide/X))) "a name is Lucide's own spelling")
+  (doseq [t [:secondary "danger" :link]]
+    (is (= ["uikit-base: an icon's :tone is :primary, :muted, :success, :info, :warning or :danger" {:tone t}]
+           (refusal #(ui/icon req :lucide/x {:tone t})))
+        (pr-str t)))
+  (doseq [l ["" "  " :k false]]
+    (is (= ["uikit-base: an icon with a :label is named by its label" {:label l}] (refusal #(ui/icon req :lucide/x {:label l})))
+        (pr-str l)))
+  (is (= (html (ui/icon req :lucide/x)) (html (ui/icon req :lucide/x {:label nil}))) "no label is a decorative icon"))
+
+(deftest a-notice-has-its-kinds-class-role-and-icon-and-keeps-its-role
   (doseq [k [:ok :info :warning]]
-    (is (= (str "<p class=\"ui-notice ui-notice--" (name k) "\" role=\"status\">Saved<b>!</b></p>") (html (ui/notice k "Saved" [:b "!"])))
-        (name k)))
-  (is (= "<p class=\"ui-notice ui-notice--error\" role=\"alert\">Saved<b>!</b></p>" (html (ui/notice :error "Saved" [:b "!"])))
+    (is (= (str "<p class=\"ui-notice ui-notice--" (name k) "\" role=\"status\">" (kind-icon k) "<span class=\"ui-notice__body\">Saved<b>!</b></span></p>")
+           (html (ui/notice req k "Saved" [:b "!"])))
+        (str (name k) ": its kind's icon, hidden from a reader, before the words")))
+  (is (= (str "<p class=\"ui-notice ui-notice--error\" role=\"alert\">" (kind-icon :error) "<span class=\"ui-notice__body\">Saved<b>!</b></span></p>")
+         (html (ui/notice req :error "Saved" [:b "!"])))
       "a refusal is an alert")
-  (is (= "<p class=\"ui-notice ui-notice--error x\" id=\"flash\" role=\"alert\">No</p>"
-         (html (ui/notice :error {:role "none" :id "flash" :class "x"} "No")))
+  (is (= (str "<p class=\"ui-notice ui-notice--error x\" id=\"flash\" role=\"alert\">" (kind-icon :error) "<span class=\"ui-notice__body\">No</span></p>")
+         (html (ui/notice req :error {:role "none" :id "flash" :class "x"} "No")))
       "the caller's id and class kept, its role not")
-  (is (= ["uikit-base: a notice is :ok, :info, :warning or :error" {:kind :bad}] (refusal #(ui/notice :bad "x")))))
+  (is (str/includes? (html (ui/notice {:wb/files {"/ui/icons.svg" "/ui/icons.1a2b3c4d.svg"}} :ok "x")) "href=\"/ui/icons.1a2b3c4d.svg#circle-check\"")
+      "the icon through the release's fingerprinted sprite")
+  (is (= ["uikit-base: a notice is :ok, :info, :warning or :error" {:kind :bad}] (refusal #(ui/notice req :bad "x")))))
 
 ;; --- what no attribute may do (Phase 3) -------------------------------------------------
 
@@ -303,7 +368,8 @@
                             (ui/thread (ui/message {:meta "m"} "x"))
                             (ui/tabs-nav req {:label "S" :items [["/a" "A"]] :current "/a"})
                             (ui/page-head {:title "t" :subtitle "s" :actions [(ui/link-button "/a" "x")]})
-                            (for [k [:ok :info :warning :error]] (ui/notice k "x"))
+                            (for [k [:ok :info :warning :error]] (ui/notice req k "x"))
+                            (for [t [:primary :muted :success :info :warning :danger]] (ui/icon req :lucide/x {:tone t :flip? true}))
                             (ui/table {:caption "c" :head ["h"] :rows [["a" "b"]] :row-header? true :scroll-label "s"})
                             (ui/pager req {:previous "/a" :next "/b" :where "w"})
                             (ui/rows (ui/row "x"))
@@ -345,15 +411,20 @@
                             (ui/collapse {:summary "s"} "b") (ui/accordion {:items [["a" "b"]]})
                             (ui/scroller {:label "s"} "a")))
         classes (set (mapcat #(str/split % #" ") (map second (re-seq #"class=\"([^\"]*)\"" markup))))]
-    (is (= 159 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two; N5a's grown and two sized spinners, four bar widths and three bar heights; N5b's toasts, never emitted here before, 14: the region and its eight placements, the toast, its kind, filled, its body and its close; N5c's primary badge and the shown progress's field, head and value, 4; N5d's flush accordion, numbered list group, its four rows and an action's row, 7; N5e's card subtitle, body, band, four rows and overlay, 8; N5f's pager gap, 1 — a count measured once: " (sort classes)))
+    (is (= 168 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two; N5a's grown and two sized spinners, four bar widths and three bar heights; N5b's toasts, never emitted here before, 14: the region and its eight placements, the toast, its kind, filled, its body and its close; N5c's primary badge and the shown progress's field, head and value, 4; N5d's flush accordion, numbered list group, its four rows and an action's row, 7; N5e's card subtitle, body, band, four rows and overlay, 8; N5f's pager gap, 1; U2's icon, its six tones, its mirror and a notice's body, 9 — a count measured once: " (sort classes)))
     ;; A rule may lead with the class alone, with another (`.ui-toast--filled.ui-toast--ok` styles a
     ;; filled toast kind by kind), or as the parent of what it styles (`.ui-table--striped > tbody`, a
-    ;; modifier styling its rows); a class seen only further back, or after another, leads nothing.
-    (let [styled? (fn [css c] (re-find (re-pattern (str "(?m)(^\\s*|[,{}]\\s*)\\." c "(\\s*[,{>]|\\.[\\w-]+\\s*[,{>])")) css))]
-      (is (= [true true true false false] [(boolean (styled? ".a { x: 1; }" "a")) (boolean (styled? ".a.b { x: 1; }" "a"))
-                                          (boolean (styled? ".a > .b { x: 1; }" "a")) (boolean (styled? ".a .b { x: 1; }" "a"))
-                                          (boolean (styled? ".b.a { x: 1; }" "a"))])
-          "witness: a class alone, leading a compound or as a parent leads a rule; further back or trailing it does not")
+    ;; modifier styling its rows), or in one direction of the page (`.ui-icon--flip:dir(rtl)`, a
+    ;; mirror only right to left), or everywhere but inside another (`.ui-icon--danger:not(:where(
+    ;; .ui-btn:active) *)`, a tone off in a pressed button); a class seen only further back, after
+    ;; another, or only in a state of the user's (`:hover`, `:focus-visible`) leads nothing.
+    (let [styled? (fn [css c] (re-find (re-pattern (str "(?m)(^\\s*|[,{}]\\s*)\\." c "(:dir\\((ltr|rtl)\\)|:not\\(:where\\([^{}]*?\\) \\*\\))?(\\s*[,{>]|\\.[\\w-]+\\s*[,{>])")) css))]
+      (is (= [true true true true false false false false true] [(boolean (styled? ".a { x: 1; }" "a")) (boolean (styled? ".a.b { x: 1; }" "a"))
+                                                      (boolean (styled? ".a > .b { x: 1; }" "a")) (boolean (styled? ".a:dir(rtl) { x: 1; }" "a"))
+                                                      (boolean (styled? ".a .b { x: 1; }" "a")) (boolean (styled? ".b.a { x: 1; }" "a"))
+                                                      (boolean (styled? ".ab:dir(rtl) { x: 1; }" "a")) (boolean (styled? ".a:hover { x: 1; }" "a"))
+                                                      (boolean (styled? ".a:not(:where(.b:active) *) { x: 1; }" "a"))])
+          "witness: a class alone, leading a compound, as a parent, in one direction or outside another leads a rule; further back, trailing, a longer name or a user's state does not")
       (is (= [] (remove #(styled? kit %) classes))
           "each is a rule's whole subject in kit.css, alone or with another class: a class the kit does not style is a component nobody styled"))))
 
@@ -988,13 +1059,13 @@
     (is (= ["uikit-base: a button-group is named by its label" {:label l}] (refusal #(ui/button-group {:label l} (ui/button "A")))) (pr-str l))))
 
 (deftest a-close-button-is-a-hidden-mark-named-in-the-readers-language
-  (is (= "<button class=\"ui-close\" type=\"button\"><span aria-hidden=\"true\">×</span><span class=\"ui-sr-only\">Close</span></button>"
+  (is (= "<button class=\"ui-close\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#x\"></use></svg><span class=\"ui-sr-only\">Close</span></button>"
          (html (ui/close-button {})))
       "with no translator, the kit's English")
-  (is (= "<button class=\"ui-close\" type=\"button\"><span aria-hidden=\"true\">×</span><span class=\"ui-sr-only\">Cerrar</span></button>"
+  (is (= "<button class=\"ui-close\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#x\"></use></svg><span class=\"ui-sr-only\">Cerrar</span></button>"
          (html (ui/close-button {:wb/tr (tr-for :es)})))
       "in Spanish, through the plugin's dictionary")
-  (is (= "<button class=\"ui-close x\" id=\"c\" type=\"submit\"><span aria-hidden=\"true\">×</span><span class=\"ui-sr-only\">Dismiss &lt;it&gt;</span></button>"
+  (is (= "<button class=\"ui-close x\" id=\"c\" type=\"submit\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#x\"></use></svg><span class=\"ui-sr-only\">Dismiss &lt;it&gt;</span></button>"
          (html (ui/close-button {:wb/tr (tr-for :es)} {:label "Dismiss <it>" :class "x" :id "c" :type "submit"})))
       "its own label wins, and the caller's type")
   (is (= (html (ui/close-button {})) (html (ui/close-button {} {:label " "}))) "a blank label is none")
@@ -1142,18 +1213,18 @@
 
 ;; --- K11: feedback ----------------------------------------------------------------------
 
-(defn- dismiss [href word] (str/replace (L href nil (str "<span aria-hidden=\"true\">×</span><span class=\"ui-sr-only\">" word "</span>"))
+(defn- dismiss [href word] (str/replace (L href nil (str "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#x\"></use></svg><span class=\"ui-sr-only\">" word "</span>"))
                                         "<a href" "<a class=\"ui-close ui-alert__dismiss\" href"))
 
 (deftest an-alert-is-a-notice-with-a-heading-and-a-link-back-to-the-page-without-it
-  (is (= (str "<div class=\"ui-notice ui-notice--ok ui-alert x\" id=\"flash\" role=\"status\"><div class=\"ui-alert__body\"><p class=\"ui-alert__heading\">Saved &lt;1&gt;</p>"
+  (is (= (str "<div class=\"ui-notice ui-notice--ok ui-alert x\" id=\"flash\" role=\"status\">" (kind-icon :ok) "<div class=\"ui-alert__body\"><p class=\"ui-alert__heading\">Saved &lt;1&gt;</p>"
               "The order <b>A1</b></div>" (dismiss "/orders" "Close") "</div>")
          (html (ui/alert {} :ok {:heading "Saved <1>" :dismiss-href "/orders" :class "x" :id "flash" :role "none"} "The order " [:b "A1"])))
       "heading, body and the way out; the caller's id and class kept, its role not")
-  (is (= "<div class=\"ui-notice ui-notice--error ui-alert\" role=\"alert\"><div class=\"ui-alert__body\">No</div></div>"
+  (is (= (str "<div class=\"ui-notice ui-notice--error ui-alert\" role=\"alert\">" (kind-icon :error) "<div class=\"ui-alert__body\">No</div></div>")
          (html (ui/alert {} :error "No")))
       "a refusal is an alert; no heading, no way out, none drawn")
-  (is (= (str "<div class=\"ui-notice ui-notice--info ui-alert\" role=\"status\"><div class=\"ui-alert__body\">x</div>" (dismiss "/o?tab=a&amp;b=1" "Cerrar") "</div>")
+  (is (= (str "<div class=\"ui-notice ui-notice--info ui-alert\" role=\"status\">" (kind-icon :info) "<div class=\"ui-alert__body\">x</div>" (dismiss "/o?tab=a&amp;b=1" "Cerrar") "</div>")
          (html (ui/alert {:wb/tr (tr-for :es)} :info {:dismiss-href "/o?tab=a&b=1"} "x")))
       "named in the reader's language")
   (is (str/includes? (html (ui/alert {} :warning {:dismiss-href "/o" :dismiss-label "Hide &"} "x")) "<span class=\"ui-sr-only\">Hide &amp;</span>"))
@@ -1283,10 +1354,10 @@
            ["Outcome=1&outcome=2" "/orders?Outcome=1" "a name's case is kept, as Ring keeps it"]
            ["out%63ome=saved&b=1&outcome%3D=2" "/orders?b=1&amp;outcome%3D=2" "a name compared as Ring decodes it; one that decodes to another name stays"]
            ["%zz=1&outcome=2" "/orders?%zz=1" "a name that does not decode is kept, as spelt"]]]
-    (is (= (str "<div class=\"ui-notice ui-notice--ok ui-alert\" role=\"status\"><div class=\"ui-alert__body\">x</div>" (dismiss href "Close") "</div>")
+    (is (= (str "<div class=\"ui-notice ui-notice--ok ui-alert\" role=\"status\">" (kind-icon :ok) "<div class=\"ui-alert__body\">x</div>" (dismiss href "Close") "</div>")
            (html (ui/alert {:uri "/orders" :query-string qs} :ok {:dismiss-param "outcome"} "x")))
         (str why ": " (pr-str qs))))
-  (is (= (str "<div class=\"ui-notice ui-notice--ok ui-alert\" role=\"status\"><div class=\"ui-alert__body\">x</div>" (dismiss "/?outcome=1" "Close") "</div>")
+  (is (= (str "<div class=\"ui-notice ui-notice--ok ui-alert\" role=\"status\">" (kind-icon :ok) "<div class=\"ui-alert__body\">x</div>" (dismiss "/?outcome=1" "Close") "</div>")
          (html (ui/alert {:uri "/" :query-string "outcome=1&day=3&day=4"} :ok {:dismiss-param "day"} "x")))
       "the name is the caller's: here day goes, outcome stays")
   (is (= ["uikit-base: an alert's :dismiss-param builds its way out from the request's :uri, which this request lacks" {}]
@@ -1580,7 +1651,7 @@
 
 ;; --- K16: dialogs -----------------------------------------------------------------------
 
-(def ^:private close-en "<span aria-hidden=\"true\">×</span><span class=\"ui-sr-only\">Close</span></button>")
+(def ^:private close-en "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#x\"></use></svg><span class=\"ui-sr-only\">Close</span></button>")
 
 (deftest a-dialog-is-a-modal-named-by-its-title-that-its-close-button-closes
   (is (= (str "<dialog aria-labelledby=\"edit-title\" class=\"ui-dialog x\" closedby=\"any\" id=\"edit\"><div class=\"ui-dialog__head\">"
@@ -1752,13 +1823,13 @@
 
 (deftest toasts-are-a-polite-live-region-and-a-toast-says-its-message-with-a-way-out
   (is (= (str "<div aria-live=\"polite\" class=\"ui-toasts x\"><div class=\"ui-toast ui-toast--ok\" data-timeout-ms=\"4000\" id=\"t1\">"
-              "<div class=\"ui-toast__body\"><p class=\"ui-toast__heading\">Saved &lt;it&gt;</p>Body</div>"
+              (kind-icon :ok) "<div class=\"ui-toast__body\"><p class=\"ui-toast__heading\">Saved &lt;it&gt;</p>Body</div>"
               "<button class=\"ui-close ui-toast__close\" type=\"button\">" close-en "</div></div>")
          (html (ui/toasts {:class "x" :aria-live "off"} (ui/toast {} {:kind :ok :heading "Saved <it>" :timeout-ms 4000 :attrs {:id "t1" "DATA-TIMEOUT-MS" 1}} "Body"))))
       "the region is live whatever the attrs say; the timeout is the toast's own, a number")
   (is (= "<div aria-live=\"polite\" class=\"ui-toasts\"></div>" (html (ui/toasts))) "on the page before any toast")
   (is (= (str "<div class=\"ui-toast\"><div class=\"ui-toast__body\">B</div><button class=\"ui-close ui-toast__close\" type=\"button\">"
-              "<span aria-hidden=\"true\">×</span><span class=\"ui-sr-only\">Cerrar</span></button></div>")
+              "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#x\"></use></svg><span class=\"ui-sr-only\">Cerrar</span></button></div>")
          (html (ui/toast {:wb/tr (tr-for :es)} {:heading " "} "B")))
       "no kind, no timeout, no blank heading; its close button in the reader's language")
   (is (= (str "<div class=\"ui-toast\" id=\"t\"><div class=\"ui-toast__body\">x</div><button class=\"ui-close ui-toast__close\" type=\"button\">" close-en "</div>")
@@ -1789,10 +1860,10 @@
 (deftest a-filled-toast-says-so-in-its-class-and-needs-a-kind
   (doseq [[kind class] {:ok "ui-toast ui-toast--ok ui-toast--filled" :info "ui-toast ui-toast--info ui-toast--filled"
                         :warning "ui-toast ui-toast--warning ui-toast--filled" :error "ui-toast ui-toast--error ui-toast--filled"}]
-    (is (= (str "<div class=\"" class "\"><div class=\"ui-toast__body\">x</div><button class=\"ui-close ui-toast__close\" type=\"button\">" close-en "</div>")
+    (is (= (str "<div class=\"" class "\">" (kind-icon kind) "<div class=\"ui-toast__body\">x</div><button class=\"ui-close ui-toast__close\" type=\"button\">" close-en "</div>")
            (html (ui/toast {} {:kind kind :filled? true} "x")))
         (str "filled, and its kind kept, which the filled rule needs beside it " kind)))
-  (is (= (str "<div class=\"ui-toast ui-toast--ok\"><div class=\"ui-toast__body\">x</div><button class=\"ui-close ui-toast__close\" type=\"button\">" close-en "</div>")
+  (is (= (str "<div class=\"ui-toast ui-toast--ok\">" (kind-icon :ok) "<div class=\"ui-toast__body\">x</div><button class=\"ui-close ui-toast__close\" type=\"button\">" close-en "</div>")
          (html (ui/toast {} {:kind :ok :filled? false} "x")) (html (ui/toast {} {:kind :ok :filled? nil} "x")) (html (ui/toast {} {:kind :ok} "x")))
       "not filled unless asked")
   (is (= (html (ui/toast {} {} "x")) (html (ui/toast {} {:filled? false} "x"))) "an unfilled toast needs no kind")
@@ -1803,8 +1874,8 @@
   (is (= (str "<section aria-label=\"Featured &lt;new&gt;\" aria-roledescription=\"carousel\" class=\"ui-carousel x\" data-interval-ms=\"5000\">"
               "<div class=\"ui-carousel__controls\" hidden=\"hidden\"><button class=\"ui-btn ui-btn--sm ui-carousel__rotate\" type=\"button\">"
               "<span class=\"ui-carousel__stop\">Stop automatic slide show</span><span class=\"ui-carousel__start\">Start automatic slide show</span></button>"
-              "<button class=\"ui-btn ui-btn--sm ui-carousel__prev\" type=\"button\">Previous slide</button>"
-              "<button class=\"ui-btn ui-btn--sm ui-carousel__next\" type=\"button\">Next slide</button></div>"
+              "<button class=\"ui-btn ui-btn--sm ui-carousel__prev\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon ui-icon--flip\"><use href=\"/ui/icons.svg#chevron-left\"></use></svg><span class=\"ui-sr-only\">Previous slide</span></button>"
+              "<button class=\"ui-btn ui-btn--sm ui-carousel__next\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon ui-icon--flip\"><use href=\"/ui/icons.svg#chevron-right\"></use></svg><span class=\"ui-sr-only\">Next slide</span></button></div>"
               "<div aria-live=\"polite\" class=\"ui-carousel__viewport\" tabindex=\"0\">"
               "<div aria-label=\"1 of 2\" aria-roledescription=\"slide\" class=\"ui-carousel__slide\" role=\"group\">A</div>"
               "<div aria-label=\"2 of 2\" aria-roledescription=\"slide\" class=\"ui-carousel__slide\" role=\"group\"><b>B</b></div></div></section>")
@@ -1896,7 +1967,7 @@
    (str "<a " before "href=\"" path "\" hx-get=\"" path "\" " nav-attrs after ">" body "</a>")))
 
 (def ^:private toggle-html
-  "<div class=\"ui-navbar__collapse\"><button class=\"ui-btn ui-navbar__toggle\" popovertarget=\"nav\" type=\"button\"><span aria-hidden=\"true\" class=\"ui-navbar__bars\"></span><span class=\"ui-sr-only\">Menu</span></button>")
+  "<div class=\"ui-navbar__collapse\"><button class=\"ui-btn ui-navbar__toggle\" popovertarget=\"nav\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#menu\"></use></svg><span class=\"ui-sr-only\">Menu</span></button>")
 
 (deftest a-navbar-is-a-brand-a-toggle-and-a-panel-of-one-named-nav
   (is (= (str "<div class=\"ui-navbar ui-navbar--expand-md ui-navbar--sticky mine\" data-x=\"1\">"

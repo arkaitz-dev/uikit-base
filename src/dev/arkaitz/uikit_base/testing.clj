@@ -23,11 +23,21 @@
   (-> s (str/replace "&lt;" "<") (str/replace "&gt;" ">") (str/replace "&quot;" "\"")
       (str/replace "&#39;" "'") (str/replace "&apos;" "'") (str/replace "&amp;" "&")))
 
-(defn accessible-name
-  "The text of an HTML fragment as a screen reader reads it: tags dropped, whitespace
-  collapsed, entities read."
+(defn- named-images
+  "`html` with each `<svg>` read as a reader reads it: an image (`role=\"img\"`) as its
+  `aria-label`, any other as nothing. The label stays escaped, so the tags dropped after it
+  cannot take a `<` it spells for one."
   [html]
-  (str/trim (str/replace (unescape (str/replace (str html) #"<[^>]*>" " ")) #"\s+" " ")))
+  (str/replace html #"(?s)<svg(\s[^>]*)?>.*?</svg>"
+               (fn [[_ as]]
+                 (let [as (or as "")]
+                   (str " " (when (re-find #"\srole=\"img\"" as) (second (re-find #"\saria-label=\"([^\"]*)\"" as))) " ")))))
+
+(defn accessible-name
+  "The text of an HTML fragment as a screen reader reads it: tags dropped, a named image read
+  as its name, whitespace collapsed, entities read."
+  [html]
+  (str/trim (str/replace (unescape (str/replace (named-images (str html)) #"<[^>]*>" " ")) #"\s+" " ")))
 
 (defn- visible-label
   "What the eye reads: the fragment without the kit's screen-reader text."
@@ -91,10 +101,16 @@
   [html]
   (accessible-name (str/replace html #"(?s)<([a-zA-Z][\w-]*)[^>]*\saria-hidden=\"true\"[^>]*>.*?</\1>" "")))
 
+(defn- without-kind-icon
+  "`inner` without the kind's icon the kit draws first, which says nothing to a reader."
+  [inner]
+  (str/replace-first inner #"(?s)^<svg(\s[^>]*)?\sclass=\"ui-icon(\s[^\"]*)?\"[^>]*>.*?</svg>" ""))
+
 (defn- alert-of
   "One `ui-notice` element, its open tag read into `tag` and `as`, its content `inner`."
   [tag as inner]
-  (let [cls    (classes as)
+  (let [inner  (without-kind-icon inner)
+        cls    (classes as)
         kind   (some #(when (cls (str "ui-notice--" (name %))) %) [:ok :info :warning :error])
         alert? (contains? cls "ui-alert")
         not-kits! #(throw (ex-info "uikit-base: a ui-notice on the page is neither the kit's notice nor its alert" {:tag tag :class (get as "class")}))]

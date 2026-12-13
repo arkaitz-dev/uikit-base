@@ -249,7 +249,7 @@ components, so a utility always wins over a component's rule.
 (ui/post-form request "/things" {:class "ui-form"}
   (ui/field request {:id "name" :label "Name" :value v :error (:name errors)})
   (ui/button {:variant :primary} "Save"))
-(ui/notice :ok "Saved.")
+(ui/notice request :ok "Saved.")
 (ui/table {:caption "Orders" :head ["Ref" "Total"] :rows rows
           :row-attrs (fn [r] {:id (str "order-" (first r))})})
 (ui/table {:head ["Hour" (when other? "Your time") "Booked by" ""]       ; nil: no column

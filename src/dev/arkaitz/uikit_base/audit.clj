@@ -25,10 +25,16 @@
 (def ^:private raised-to-aaa
   "The text pairs held to AAA rather than basaku's AA (user decision 2026-11-26: AAA for
   every text the kit paints): body text on every canvas, the inverse surface's, and muted
-  text and the link on the grounds the kit paints them on, and every fill's ink."
+  text and the link on the grounds the kit paints them on, every fill's ink, and every
+  family's text ink."
   (set (concat (for [bg [:surface :surface-low :surface-mid :surface-high :surface-hover]] [bg :on-surface])
                [[:background :on-background] [:surface-alt :on-surface-alt] [:surface-inverse :on-surface-inverse]]
                (for [bg [:background :surface :surface-alt] fg [:text-muted :link]] [bg fg])
+               ;; A family's ink, on the canvases and the hovered row it is painted on: a
+               ;; notice's words, a field's error, an icon in the family's tone.
+               (for [bg [:background :surface :surface-alt :surface-hover]
+                     fg [:success-ink :danger-ink :warning-ink :info-ink]]
+                 [bg fg])
                fill-pairs)))
 
 (def ^:private added

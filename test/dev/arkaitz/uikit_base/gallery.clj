@@ -118,7 +118,7 @@
       (ui/field r {:id "im-mail" :label "Optional address" :type "email" :invalid-message :gallery/needed})
       (ui/button {:variant :primary :id "im-send"} "Send"))]
    ["feedback"
-    (ui/notice :ok "Saved.") (ui/notice :error "Refused.")
+    (ui/notice r :ok "Saved.") (ui/notice r :error "Refused.")
     (ui/alert r :warning {:heading "Heads up" :dismiss-href "/"} "Something to read.")
     (ui/alert r :ok {:dismiss-param "outcome"} "Dismissed back to this page, its other parameters kept.")
     [:p (ui/badge :neutral "draft") " " (ui/badge :primary "new") " " (ui/badge :success "paid") " " (ui/badge :info {:label "unread"} 3)]
@@ -213,6 +213,10 @@
                (ui/toast r {:kind :error} "This one stays until it is closed."))]
    ["text"
     [:p (ui/sentence r :gallery/due (ui/time 1763200000000 "15 Nov"))]
+    (into [:p#g-icons (ui/icon r :lucide/star) " In the text's colour "
+           (ui/icon r :lucide/arrow-right {:flip? true :label "Next"})]
+          (for [t [:primary :muted :success :info :warning :danger]]
+            (list " " (ui/icon r :lucide/circle {:tone t :id (str "g-icon-" (name t))}) " " (name t))))
     (ui/action r "/do" {:label "Archive" :subject "order 1" :hidden {:id "1"}})
     (ui/confirm r "/do" {:label "Delete" :confirm-label "Yes, delete" :subject "order 1" :hidden {:id "1"}})]])
 

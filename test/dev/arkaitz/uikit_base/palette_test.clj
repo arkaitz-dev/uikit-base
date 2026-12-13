@@ -341,8 +341,10 @@
 (deftest a-harmonized-status-colour-is-basakus-turned-by-the-rule
   ;; Where the engine says a family held its harmonized target, the fill must be basaku's
   ;; turned by the rule as written here — toward the brand, by half the difference, the same
-  ;; in both schemes — and its border and ink turn with it (within the 1.66 degrees the
-  ;; boundary solve was measured to move them, held at 2). A family the search moved stays
+  ;; in both schemes — and its border and ink turn with it: the border within the 1.66
+  ;; degrees the boundary solve was measured to move it, held at 2; the ink, solved at 7.3
+  ;; since 2026-12-12, within 3.50 in light (darker, where sRGB's steps move a hue further),
+  ;; held at 4, and 1.54 in dark, held at 2 (measured then, declared with a margin). A family the search moved stays
   ;; near its target: measured at most ΔE 0.129 since the desaturated status states (0.101
   ;; before them: a greyer hover needs more room from the primary's), held at 0.14 (declared,
   ;; with a margin).
@@ -362,7 +364,7 @@
         "witness: some turned beyond 8 degrees")
     (is (= [] (take 6 (for [r held :when (not= (:target r) (:got r))] (select-keys r [:who :sch :f :target :got]))))
         "a family that held its target is basaku's turned by the rule")
-    (is (= [] (take 6 (for [r held [part d] (:parts r) :when (> d 2.0)] [(:who r) (:sch r) (:f r) part (format "%.2f°" d)])))
+    (is (= [] (take 6 (for [r held [part d] (:parts r) :when (> d (if (and (= "-ink" part) (= :light (:sch r))) 4.0 2.0))] [(:who r) (:sch r) (:f r) part (format "%.2f°" d)])))
         "its border and ink turn with it")
     (is (= [] (take 6 (for [r rows :when (not= (:moved r) (not= (:target r) (:got r)))] (select-keys r [:who :sch :f :moved :target :got]))))
         "the engine calls a family moved exactly when it is not its target")

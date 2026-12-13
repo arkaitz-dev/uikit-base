@@ -119,7 +119,6 @@
 
 ;; ── boundary.zig ─────────────────────────────────────────────────────────
 (def ^:private boundary-target 3.3)
-(def ^:private ink-target 4.8)
 (def ^:private ring-pair-target (+ 9.0 0.3))
 (def ^:private halo-light [255 255 255])
 (def ^:private halo-dark [0 0 0])
@@ -743,7 +742,9 @@
                                       [scheme (turned (seed scheme) (wrap-angle (- (angle is) (angle was))))])))
                          status-seeds (status-of status-seeds) st)
         st-borders (status-against st-seeds st surfaces-l surfaces-d boundary-target)
-        st-inks    (status-against st-seeds st surfaces-l surfaces-d ink-target)
+        ;; Improved from basaku's 4.8 (user decision 2026-11-26: AAA for every text the kit
+        ;; paints): a family's ink reads 7:1 on every ground a notice, an error or an icon sits on.
+        st-inks    (status-against st-seeds st surfaces-l surfaces-d status-target)
         s   (if secondary
               (let [[sl sh sc] (lab-hue-chroma (seed-of :secondary secondary))] (track sh sc (double (first sl)) true))
               (track hp (* cp 0.25) lab-l true))

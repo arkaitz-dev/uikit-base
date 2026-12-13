@@ -71,7 +71,7 @@ for (const [mode, init] of Object.entries(modes)) {
   result.version = browser.version();
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 } });
   await ctx.addInitScript(base + init);
-  let spare = null, spareCtx = null, served = 0;
+  let spare = null, spareCtx = null, served = 0; const retired = [];
   const context = async (b, opts = {}) => { const c = await b.newContext({ viewport: { width: 1024, height: 768 }, ...opts }); await c.addInitScript(base + init); return c; };
   // `own` gives the page a context of its own: page.clock is the context's, so a clock paused on
   // one page freezes every page the context opens after it (measured: their setTimeout never fired).
@@ -90,7 +90,11 @@ for (const [mode, init] of Object.entries(modes)) {
     if (!ended) throw new Error('the spare Chromium ran no smooth scroll to its end in 10 s');
   };
   const fresh = async (own = false, opts = null) => {
-    if (served === 40) { await spare.close(); spare = null; }
+    // A browser retired after its 40th page may still hold a page a running check opened before
+    // asking for this one (a check that opens a second page mid-way): it is closed once its last
+    // page has gone, never under one.
+    for (const old of [...retired]) if (old.contexts().every(c => c.pages().length === 0)) { retired.splice(retired.indexOf(old), 1); await old.close(); }
+    if (served === 40) { retired.push(spare); spare = null; }
     if (!spare) { spare = await launch(); await warm(spare); spareCtx = await context(spare); served = 0; }
     served++;
     if (!(own || opts)) return spareCtx.newPage();
@@ -3369,6 +3373,29 @@ for (const [mode, init] of Object.entries(modes)) {
     await q.setViewportSize({ width: 420, height: 700 }); await q.waitForTimeout(250);
     const open = await q.evaluate(() => document.getElementById('g-nav').matches(':popover-open')); await q.close(); return { open, errs };
   }, s => s.open && s.errs.length === 0);
+  // A tone is held to 7:1 on the canvases; a pressed button's ground is none of them, so there
+  // its icon keeps the button's own ink (user decision 2026-12-13). Witnesses first: the tone
+  // paints on the page and in a button at rest, and the button's ink is another colour, so an
+  // icon equal to it was not painted the tone.
+  await check('icon: a tone paints its family\'s ink, and inside a pressed button, by a pointer or by aria, the button\'s own', async () => {
+    const [q, errs] = await pageAt(1024, '/');
+    const at = await q.evaluate(() => {
+      const ink = (v) => { const d = document.createElement('div'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
+      const mk = (id, pressed) => { const b = document.createElement('button'); b.className = 'ui-btn'; b.id = id; b.type = 'button';
+        if (pressed) b.setAttribute('aria-pressed', 'true');
+        b.innerHTML = '<svg class="ui-icon ui-icon--danger" aria-hidden="true"></svg> Go'; document.querySelector('main').prepend(b); return b; };
+      const col = (e) => e && getComputedStyle(e).color, rest = mk('t-rest', false), aria = mk('t-aria', true);
+      return { danger: ink('--ui-danger-ink'), page: col(document.getElementById('g-icon-danger')),
+        rest: col(rest.querySelector('svg')), restBtn: col(rest), aria: col(aria.querySelector('svg')), ariaBtn: col(aria) };
+    });
+    const box = await q.locator('#t-rest').boundingBox();
+    await q.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await q.mouse.down(); await frames(q);
+    const active = await q.evaluate(() => { const b = document.getElementById('t-rest');
+      return { on: b.matches(':active'), icon: getComputedStyle(b.querySelector('svg')).color, btn: getComputedStyle(b).color }; });
+    await q.mouse.up(); await q.close();
+    return { ...at, active, errs };
+  }, s => s.page === s.danger && s.rest === s.danger && s.restBtn !== s.danger && s.aria === s.ariaBtn
+        && s.active.on && s.active.btn !== s.danger && s.active.icon === s.active.btn && s.errs.length === 0);
   await check('navbar: its toggle a compact button, a target of 24px at least, clear of the bar\'s edges and centred in it', async () => {
     // 24px is WCAG 2.5.8's target. Clear is declared: the scale's smallest step, spacing-xxs, on
     // each side within the bar's row, which is the bar less its one-pixel bottom edge.
@@ -3811,6 +3838,7 @@ for (const [mode, init] of Object.entries(modes)) {
   result.modes[mode] = r;
   await ctx.close();
   if (spare) await spare.close();
+  for (const old of retired) await old.close();
   await browser.close();
 }
 if (scrolling) await scrolling.close();
