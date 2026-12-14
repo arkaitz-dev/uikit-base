@@ -20,9 +20,10 @@ can draw.
   an alert and a kinded toast draw their kind's icon before the body: `circle-check`,
   `info`, `triangle-alert`, `circle-x`. A host test pinning that markup moves with it;
   `ut/alerts` and `ut/navbar` read the same as before.
-- **Changed:** the four status inks of the dark scheme are lighter, so each reaches 7:1 on
-  every canvas the kit paints it on, the icons' AAA as the text's. The light scheme is
-  unchanged.
+- **Changed:** the four status inks reach 7:1 on every canvas the kit paints them on, the
+  icons' AAA as the text's: lighter in the dark scheme, and darker in the light one where a
+  tinted canvas left them short — for `#2563eb`, the template's brand, 0.10.3's light inks
+  read 4.8 to 6.9:1 on `surface-hover`, and 0.11.0's 7.3 to 7.5.
 - New: `(ui/icon request :lucide/name opts?)`, decorative unless `:label` names it, in the
   colour of the text around it, mirrored right to left with `:flip? true`. A name the
   sprite does not hold, a foreign keyword or a blank label is refused. It has no colour of
@@ -56,7 +57,7 @@ can draw.
 - `build.clj`: pass the sprite to `optimise!` with `:files ["/ui/icons.svg"]`, and give
   `shake/cut!` a `:safelist-icons` if an icon is named at run time or in a file outside
   `:sources`.
-- Regenerate your colours (`build/write!`): the dark scheme's status inks moved.
+- Regenerate your colours (`build/write!`): the status inks moved.
 - Every `ui/notice` call takes the request first.
 - Your witness test can hold the icons too: every name `(ut/icons html)` reads is in the
   cut's `:icons :kept`.
