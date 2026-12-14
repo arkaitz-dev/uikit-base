@@ -20,7 +20,8 @@
    "shake.clj"        "src/dev/arkaitz/uikit_base/shake.clj"
    "shake-check.mjs"  "test/browser/shake-check.mjs"
    "shake_probe.clj"  "test/dev/arkaitz/uikit_base/shake_probe.clj"
-   "gallery.clj"      "test/dev/arkaitz/uikit_base/gallery.clj"})
+   "gallery.clj"      "test/dev/arkaitz/uikit_base/gallery.clj"
+   "uikit_base.clj"   "src/dev/arkaitz/uikit_base.clj"})
 
 (defn- sha256 [path]
   (let [d (.digest (MessageDigest/getInstance "SHA-256") (.readAllBytes (io/input-stream (io/file path))))]
@@ -53,5 +54,30 @@
       (is (= (set controls) (set (keys recorded))) (str engine " recorded exactly the controls the check declares"))
       (doseq [[control {:keys [equal had differing]}] recorded]
         (is (true? had) (str "witness: " engine ", " control ": the page had the class that was left out"))
+        (is (and (false? equal) (pos? differing))
+            (str engine " told the page apart once " control " — the comparison can fail"))))))
+
+(defn- declared-icon-controls
+  "The names shake-check.mjs gives its icon controls, read from its source."
+  [src]
+  (map #(str/replace (second %) "\\'" "'") (re-seq #"\[\['((?:[^'\\]|\\.)*)', '/" src)))
+
+(deftest every-icon-was-drawn-the-same-by-the-cut-sprite--and-the-comparison-can-fail
+  ;; Five pages that draw icons: two narrow and wide, three narrow only, where their one icon shows. The sprite is the generated one, which this
+  ;; record cannot hash (it is built, never committed); icons_test holds it to its pinned sha256.
+  (let [runs     (:runs record)
+        controls (declared-icon-controls (slurp "test/browser/shake-check.mjs"))]
+    (is (= 1 (count controls) (count (set controls))) "witness: the check declares its icon control, by its own name")
+    (doseq [{:keys [engine icons iconControls]} runs]
+      (is (= 7 (count icons)) (str engine " recorded every page the sprite check reads, " (count icons)))
+      (is (= [] (sort (keep (fn [[page {:keys [equal]}]] (when-not (true? equal) page)) icons)))
+          (str "pages " engine " drew icons differently with the cut sprite"))
+      (doseq [[page {:keys [icons inked named symbols served smaller]}] icons]
+        (is (and (pos? icons) (= icons inked)) (str engine ", " page ": every icon compared bore a mark of its own, " inked " of " icons))
+        (is (and (pos? named) (= named symbols)) (str engine ", " page ": the cut held exactly the " named " icons the page named, " symbols))
+        (is (and (<= 1 served) (true? smaller)) (str engine ", " page ": the cut sprite was served, " served " times, and was the smaller")))
+      (is (= (set controls) (set (keys iconControls))) (str engine " recorded exactly the icon controls the check declares"))
+      (doseq [[control {:keys [equal had differing]}] iconControls]
+        (is (true? had) (str "witness: " engine ", " control ": the page drew the icon that was left out"))
         (is (and (false? equal) (pos? differing))
             (str engine " told the page apart once " control " — the comparison can fail"))))))

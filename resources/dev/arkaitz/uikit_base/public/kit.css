@@ -124,14 +124,19 @@
      * right-to-left page when it points along the line. */
     .ui-icon { display: inline-block; inline-size: 1.25em; block-size: 1.25em; vertical-align: -0.25em; flex-shrink: 0; }
     /* A tone reads 7:1 on the canvases; a pressed button's ground is none, so there the icon
-     * keeps the button's own ink, which reads 7:1 on it (user decision 2026-12-13). */
-    .ui-icon--primary:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"]) *) { color: var(--ui-link); }
-    .ui-icon--muted:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"]) *) { color: var(--ui-text-muted); }
-    .ui-icon--success:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"]) *) { color: var(--ui-success-ink); }
-    .ui-icon--info:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"]) *) { color: var(--ui-info-ink); }
-    .ui-icon--warning:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"]) *) { color: var(--ui-warning-ink); }
-    .ui-icon--danger:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"]) *) { color: var(--ui-danger-ink); }
+     * keeps the button's own ink, which reads 7:1 on it, and a control that cannot be used
+     * draws it in its words' disabled ink, exempt as they are (user decision 2026-12-13). */
+    .ui-icon--primary:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"], :disabled, [aria-disabled="true"]) *) { color: var(--ui-link); }
+    .ui-icon--muted:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"], :disabled, [aria-disabled="true"]) *) { color: var(--ui-text-muted); }
+    .ui-icon--success:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"], :disabled, [aria-disabled="true"]) *) { color: var(--ui-success-ink); }
+    .ui-icon--info:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"], :disabled, [aria-disabled="true"]) *) { color: var(--ui-info-ink); }
+    .ui-icon--warning:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"], :disabled, [aria-disabled="true"]) *) { color: var(--ui-warning-ink); }
+    .ui-icon--danger:not(:where(.ui-btn:active, .ui-btn[aria-pressed="true"], :disabled, [aria-disabled="true"]) *) { color: var(--ui-danger-ink); }
     .ui-icon--flip:dir(rtl) { scale: -1 1; }
+    /* Under forced colours an svg keeps an author's colour (the UA gives it
+     * preserve-parent-color), so a tone or a kind's ink would stay, dark red on a black
+     * canvas; here it takes the system colour of what it stands in (measured, Chromium 145). */
+    @media (forced-colors: active) { .ui-icon { forced-color-adjust: auto; } }
 
     /* A close button: a mark on the surface, named for a screen reader by text it hides. */
     .ui-close {

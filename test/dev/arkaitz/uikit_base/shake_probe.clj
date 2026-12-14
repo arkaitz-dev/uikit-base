@@ -4,7 +4,8 @@
 
   `POST /__cut`, its body the classes to keep, one to a line, answers both sheets cut to
   exactly those classes and the ones the kit's script names — whole names, no prefixes, so
-  the browser decides what is kept and the cut is judged on its own.
+  the browser decides what is kept and the cut is judged on its own. `POST /__cut-sprite`,
+  its body the icons to keep, one to a line, answers the kit's sprite cut to exactly those.
 
   With sections named after the port — `clojure -M:shake-probe 3017 toast tooltip`, or
   `core` for none — `/ui/ui.js` is the kit's script cut to them, as a release of a host
@@ -32,6 +33,12 @@
                                                                         keep?)))))
                    "}")}))
 
+(defn- sprite-answer [request]
+  (let [named (set (remove str/blank? (str/split-lines (slurp (:body request) :encoding "UTF-8"))))]
+    {:status  200
+     :headers {"Content-Type" "image/svg+xml; charset=utf-8" "Cache-Control" "no-store"}
+     :body    (shake/cut-sprite (slurp (io/resource "dev/arkaitz/uikit_base/public/icons.svg") :encoding "UTF-8") named)}))
+
 (defn- script-answer [sections]
   {:status  200
    :headers {"Content-Type" "text/javascript; charset=utf-8" "Cache-Control" "no-store"}
@@ -44,6 +51,7 @@
    (let [gallery (gallery/handler)]
      (fn [request]
        (cond (and (= :post (:request-method request)) (= "/__cut" (:uri request))) (cut-answer request)
+             (and (= :post (:request-method request)) (= "/__cut-sprite" (:uri request))) (sprite-answer request)
              (and sections (= :get (:request-method request)) (= "/ui/ui.js" (:uri request))) (script-answer sections)
              :else (gallery request))))))
 

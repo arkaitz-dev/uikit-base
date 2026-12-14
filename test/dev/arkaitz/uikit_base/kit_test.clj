@@ -564,8 +564,9 @@
 
 (def ^:private toned
   "A tone's rule, as the sheet spells it: off inside a pressed button, whose ground is no
-  canvas, so its icon keeps the button's ink there (user decision 2026-12-13)."
-  (into {} (for [t tones] [t (str ".ui-icon--" t ":not(:where(.ui-btn:active, .ui-btn[aria-pressed=\"true\"]) *)")])))
+  canvas, so its icon keeps the button's ink there, and off inside a control that cannot be
+  used, whose icon takes its words' disabled ink (user decision 2026-12-13)."
+  (into {} (for [t tones] [t (str ".ui-icon--" t ":not(:where(.ui-btn:active, .ui-btn[aria-pressed=\"true\"], :disabled, [aria-disabled=\"true\"]) *)")])))
 
 (def ^:private icon-places
   "Every place the kit draws an icon, by the component that draws it there, as the selector

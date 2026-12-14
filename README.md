@@ -12,10 +12,10 @@ in the kit. Anything you want different, you write in your own stylesheet, and i
 overrides the kit without a fight.
 
 ```clojure
-dev.arkaitz/uikit-base {:mvn/version "0.10.3"}
+dev.arkaitz/uikit-base {:mvn/version "0.11.0"}
 ```
 
-It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, and 0.28.0 or later from 0.8.0.
+It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, 0.28.0 or later from 0.8.0, and 0.32.0 from 0.11.0.
 
 ## In a host
 
@@ -113,6 +113,22 @@ It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, and 0.
 
    The cut reads the kit's own sheets and no other: your stylesheet and your colours are
    minified and compressed by `optimise!`, never cut.
+
+   Since 0.11.0 it also writes `icons.svg`, the kit's sprite holding only the icons you can
+   draw: those of the components you can reach (a notice keeps its four kinds, a close
+   button its `x`), every `:lucide/<name>` your files write, prose and markup included, and
+   `:safelist-icons #{"star" …}` for the rest — a name you build at run time with
+   `(keyword "lucide" n)`, a file outside `:sources`, or an icon another library's component
+   draws. A `:lucide/` name the sprite does not hold is refused, naming the file and the
+   line. Pass the sprite to `optimise!` as one of its `:files`, so it is fingerprinted and
+   served `immutable`:
+
+   ```clojure
+   (optimise! {… :files ["/ui/icons.svg"]})
+   ```
+
+   `cut!` answers `:icons {:kept #{…} :before 2509 :after 9}`. Add the icons to your
+   witness: every name `(ut/icons html)` reads from a page is one the cut keeps.
 
 ## The palette
 
@@ -479,6 +495,34 @@ else wins, except what correctness needs, which no attribute changes:
 - A `carousel`'s `:interval-ms` runs from 334 to 2147483647 and is refused outside; it
   stops once the focus enters, and never starts under reduced motion.
 
+## Icons
+
+Since 0.11.0 the kit draws [Lucide](https://lucide.dev)'s icons, from one sprite the jar
+carries (`/ui/icons.svg`, Lucide 1.91.0 under its ISC licence, shipped beside it):
+
+```clojure
+(ui/icon request :lucide/star)                                    ; decorative: aria-hidden
+(ui/icon request :lucide/trash-2 {:label "Delete"})               ; role="img", named
+(ui/icon request :lucide/arrow-right {:flip? true})               ; mirrored right to left
+(ui/icon request :lucide/circle-alert {:tone :danger})            ; the family's text ink
+```
+
+- An icon is drawn in the colour of the text around it (`currentColor`), 1.25em square, so
+  it follows the words it stands beside, a button's ink, forced colours and print. `:tone`
+  takes `:primary :muted :success :info :warning :danger` and paints that family's text
+  ink, at 7:1 on the kit's canvases — the page, a surface, a raised one, a hovered row —
+  as every text of the kit is: AAA.
+  Inside a pressed button a tone does not apply, and the icon keeps the button's own ink.
+- A name Lucide has no icon for, a keyword outside `lucide`, a tone the kit does not have
+  or a blank label is refused, naming it. So is a name a release's cut left out of the
+  sprite: see `:safelist-icons` above.
+- The kit's own marks are icons: a close button's `x`, a navbar's toggle `menu`, a
+  carousel's chevrons (mirrored right to left, their words kept for screen readers), and
+  a notice's, an alert's and a kinded toast's kind — `circle-check`, `info`,
+  `triangle-alert`, `circle-x` — before its body, decorative, since the words say it.
+- The sprite is same-origin, so the template's policy (`default-src 'self'`) serves it
+  as it is. In a release `wb/asset-path` names it fingerprinted, served `immutable`.
+
 ## The script
 
 `/ui/ui.js` does what some browser of the floor lacks and no element does alone. As it
@@ -558,6 +602,7 @@ unverified is written there, under `:not-verified`.
 (ut/unaudited-pairs html)   ; [] unless an element combines colour utilities basaku never audited
 (ut/navbar html)    ; {:brand {:href "/" :text "Shop"} :label "Main" :end "Sign out"
                     ;  :items [{:href "/orders" :text "Orders" :current "page"} …]}
+(ut/icons html)     ; #{"circle-check" "x"}: the kit's icons the page draws, since 0.11.0
 ```
 
 A confirm is read in two places, its first step and its form; `actions` gives both.

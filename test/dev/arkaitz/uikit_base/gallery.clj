@@ -336,11 +336,11 @@
                                    (when (= variant "tall") (repeat 200 [:p "More text."])))})))))
 
 (defn- toasts-page
-  "Toasts at each of the nine placements, one region each, filled in each kind and plain, so
-  the browser checks see where each region stands on the screen and what a filled toast
-  paints. None is timed: each stays to be measured."
+  "Toasts at each of the nine placements, one region each, every kind filled and every kind
+  plain, so the browser checks see where each region stands on the screen and what each
+  toast paints. None is timed: each stays to be measured."
   [request]
-  (let [kinds (cycle [[:ok true] [:info true] [:warning true] [:error true] [:ok false]])]
+  (let [kinds [[:ok true] [:info true] [:warning true] [:error true] [:ok false] [:info false] [:warning false] [:error false] [:ok true]]]
     (response/ok
       (shell/page {:request request :title "uikit-base gallery: toasts"
                    :content (into [:div.ui-stack [:p "Toasts at every placement."]]

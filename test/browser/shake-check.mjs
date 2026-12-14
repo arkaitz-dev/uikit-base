@@ -16,8 +16,14 @@
 //
 // What it does not see: :hover, :focus and the other states nobody is in while a style is
 // read, and classes the kit's script adds later — the probe keeps every class the script names.
-// Prints `{engine version pages {name {...}} controls {name {...}}}` as JSON, recorded in
-// test/resources/shake-checks.edn and held to the bytes by shake_checks_test.
+// The sprite is judged the same way, by pixels since no style sees inside a <use>: each page
+// with icons is drawn with the whole sprite and with the sprite cut to the icons its <use>s
+// name, and every icon must come out byte for byte the same, each with a mark of its own; the
+// control drops one icon the page draws, and those icons must come out different.
+//
+// Prints `{engine version pages {name {...}} controls {name {...}} icons {name {...}}
+// iconControls {name {...}}}` as JSON, recorded in test/resources/shake-checks.edn and held to
+// the bytes by shake_checks_test.
 const { webkit, chromium } = await import(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 
 const [engine, base = 'http://localhost:3017'] = process.argv.slice(2);
@@ -51,7 +57,11 @@ const styles = async (page) => {
 };
 const classes = (page) => page.evaluate(() =>
   [...new Set([...document.querySelectorAll('[class]')].flatMap(el => [...el.classList]).filter(c => c.startsWith('ui-')))].sort());
-const tags = (page) => page.evaluate(() => [...document.querySelectorAll('*')].map(el => el.tagName + '.' + el.className).join('\n'));
+const tags = (page) => page.evaluate(() => [...document.querySelectorAll('*')].map(el => el.tagName + '.' + (el.getAttribute('class') ?? '')).join('\n'));
+// The elements whose styles differ, named, so a red says which part of the page moved: a
+// difference that comes and goes is a race until one of these says otherwise.
+const named = (shape, before, after) => { const lines = shape.split('\n');
+  return before.flatMap((h, i) => h === after[i] ? [] : [lines[i]]).slice(0, 5); };
 
 async function compare(route, width, scheme, drop) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, reducedMotion: 'reduce' });
@@ -74,6 +84,7 @@ async function compare(route, width, scheme, drop) {
     const differing = before.reduce((n, s, i) => n + (s === after[i] ? 0 : 1), 0);
     const whole_len = (await (await context.request.get(base + '/ui/kit.css')).text()).length;
     return { equal: shape === shapeAfter && before.length === after.length && differing === 0, elements: before.length, differing,
+             ...(differing ? { which: named(shape, before, after) } : {}),
              classes: kept.length, served, smaller: sheets['kit.css'].length < whole_len, had: drop === null || found.includes(drop) };
   } finally { await context.close(); }
 }
@@ -85,7 +96,7 @@ for (const [name, route, width, drop] of [
   ['a class whose rules stand in a media query, left out', '/aside', 1280, 'ui-sidenav'],
   ['a utility left out', '/aside', 1280, 'ui-d-md-none'],
   ['a layout class a host writes, left out', '/second', 1280, 'ui-stack']]) {
-  try { const r = await compare(route, width, 'light', drop); controls[name] = { equal: r.equal, differing: r.differing, elements: r.elements, had: r.had }; }
+  try { const r = await compare(route, width, 'light', drop); controls[name] = { equal: r.equal, differing: r.differing, elements: r.elements, had: r.had, which: r.which }; }
   catch (e) { controls[name] = { equal: true, error: String(e).split('\n')[0] }; }
 }
 
@@ -97,5 +108,79 @@ for (const route of routes) for (const width of widths) for (const scheme of (ro
   catch (e) { pages[name] = { equal: false, error: String(e).split('\n')[0] }; }
 }
 
-console.log(JSON.stringify({ engine, version: browser.version(), pages, controls }));
+// Each visible icon of a page as PNG bytes, at two device pixels a CSS pixel; a hidden one as null.
+const iconShots = (page) => page.locator('svg.ui-icon').all().then(async (els) => {
+  const out = [];
+  for (const el of els) { const box = await el.boundingBox(); out.push(box && box.width > 0 ? await el.screenshot({ animations: 'disabled' }) : null); }
+  return out;
+});
+// Whether a PNG holds more than one colour: a mark on its ground. The decoder is gallery-check's.
+const { inflateSync } = await import('node:zlib');
+const marked = (png) => {
+  let i = 8, w = 0, h = 0, bpp = 4; const idat = [];
+  while (i < png.length) {
+    const n = png.readUInt32BE(i), t = png.toString('latin1', i + 4, i + 8), c = png.subarray(i + 8, i + 8 + n); i += 12 + n;
+    if (t === 'IHDR') { w = c.readUInt32BE(0); h = c.readUInt32BE(4); bpp = c[9] === 6 ? 4 : 3; }
+    if (t === 'IDAT') idat.push(c);
+  }
+  const raw = inflateSync(Buffer.concat(idat)), st = w * bpp; let prev = Buffer.alloc(st), o = 0, first = null;
+  for (let y = 0; y < h; y++) {
+    const f = raw[o++], line = Buffer.from(raw.subarray(o, o + st)); o += st;
+    for (let x = 0; x < st; x++) {
+      const a = x >= bpp ? line[x - bpp] : 0, b = prev[x], c = x >= bpp ? prev[x - bpp] : 0;
+      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      line[x] = (line[x] + [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f]) & 255;
+    }
+    for (let x = 0; x < w; x++) { const px = line.subarray(x * bpp, x * bpp + 3).join(','); if (first === null) first = px; else if (px !== first) return true; }
+    prev = line;
+  }
+  return false;
+};
+
+async function compareIcons(route, width, drop) {
+  const options = { viewport: { width, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'reduce' };
+  // A toast on a timer leaves while the page is shot: the pages are read without them.
+  const still = (page) => page.evaluate(() => document.querySelectorAll('.ui-toast[data-timeout-ms]').forEach(t => t.remove()));
+  const wholeContext = await browser.newContext(options);
+  let named, whole, wholeLength, cut;
+  try {
+    const page = await wholeContext.newPage(); await page.goto(base + route, { waitUntil: 'load' }); await still(page); await page.waitForTimeout(200);
+    named = await page.evaluate(() => [...new Set([...document.querySelectorAll('use')].map(u => new URL(u.href.baseVal, location.href).hash.slice(1)))].sort());
+    whole = await iconShots(page);
+    wholeLength = (await (await wholeContext.request.get(base + '/ui/icons.svg')).text()).length;
+    const kept = named.filter(n => n !== drop);
+    const answer = await wholeContext.request.post(base + '/__cut-sprite', { data: kept.join('\n'), headers: { 'Content-Type': 'text/plain' } });
+    if (!answer.ok()) throw new Error('the probe refused the sprite cut: ' + answer.status());
+    cut = await answer.text();
+  } finally { await wholeContext.close(); }
+  // A context of its own, so no sprite the whole page fetched is reused from its cache.
+  const cutContext = await browser.newContext(options);
+  try {
+    let served = 0;
+    await cutContext.route('**/ui/icons.svg*', r => { served++; return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: cut }); });
+    const page = await cutContext.newPage(); await page.goto(base + route, { waitUntil: 'load' }); await still(page); await page.waitForTimeout(200);
+    const after = await iconShots(page), drawn = whole.filter(Boolean);
+    const differing = whole.reduce((n, w, i) => n + ((w === null) === (after[i] === null) && (w === null || w.equals(after[i])) ? 0 : 1), 0);
+    return { equal: whole.length === after.length && differing === 0, icons: drawn.length, differing, inked: drawn.filter(marked).length,
+             named: named.length, symbols: (cut.match(/<symbol /g) || []).length, served, smaller: cut.length < wholeLength,
+             had: drop === null || named.includes(drop) };
+  } finally { await cutContext.close(); }
+}
+
+// Wide, these three pages draw no icon at all (the navbar's toggle is hidden), so they are read narrow only.
+const iconRoutes = [['/', widths], ['/toasts', widths], ['/second', [390]], ['/aside', [390]], ['/aside/bare', [390]]];
+const icons = {};
+for (const [route, at] of iconRoutes) for (const width of at) {
+  const name = `${route} ${width}`;
+  try { icons[name] = await compareIcons(route, width, null); }
+  catch (e) { icons[name] = { equal: false, error: String(e).split('\n')[0] }; }
+}
+// Drops an icon the page draws: the icons drawing it must come out different.
+const iconControls = {};
+for (const [name, route, width, drop] of [['an icon the page draws, left out of the sprite', '/', 1280, 'circle-check']]) {
+  try { const r = await compareIcons(route, width, drop); iconControls[name] = { equal: r.equal, differing: r.differing, had: r.had }; }
+  catch (e) { iconControls[name] = { equal: true, error: String(e).split('\n')[0] }; }
+}
+
+console.log(JSON.stringify({ engine, version: browser.version(), pages, controls, icons, iconControls }));
 await browser.close();

@@ -2,13 +2,13 @@
 ;; tree: the kit's behaviour no JVM test can see. browser_checks_test holds that every check
 ;; passed and that the files below are the bytes they were run against, so a change to any of
 ;; them reds until the checks are run again and this file regenerated.
-{:checked "2026-12-13"
- :files {"kit.css" "05d551b92d3eab1094a9c34ee3822e5453b70c76e0f6bc9426244b7eb5368a78"
+{:checked "2026-12-14"
+ :files {"kit.css" "85e7fc278bc7fc47a92cef9fe7e9db02e7b16400a380807d9bd92288f6989212"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"
-         "gallery-check.mjs" "7142899b7c6ae946bd926a85135956ab819ed76d4eb03674557c00c7dac4ef83"
+         "gallery-check.mjs" "93e4dab3e158573059195f498c4b20d6c91f4c7884433f5909c50aced9b7a902"
          "ui-colors.css" "85c56b1d8268f33aa3b56d783288b00333899dad78c55942a6e193e55dc73303"
-         "gallery.clj" "e598592355d5cb924ee6bfd1efaf68e79fa4483942379d220ca926bbb513ae3b"
+         "gallery.clj" "c73d48ad36c1954baec05f53c9eb38ece32090925038039faa3aaf010c3776cb"
          "wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6"
          "htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f"
          "nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739"}
@@ -102,7 +102,13 @@
              "navbar: under :aligned, items that outgrow the column by a little collapse it" true
              "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
              "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
-             "icon: a tone paints its family's ink, and inside a pressed button, by a pointer or by aria, the button's own" true
+             "icon: a tone paints its family's ink, and inside a pressed button, by a pointer or by aria, the button's own, and inside a disabled one its disabled ink" true
+             "icon: each one the kit and the gallery draw paints its mark in its rule's ink, light and dark" true
+             "icon: under forced colours each one is painted in the colour forced on what it stands in, and no tone survives" true
+             "carousel: its Previous and Next draw their chevrons in their button's ink, light and dark, and under forced colours in the colour forced on it" true
+             "carousel: under rtl its chevrons, drawn with :flip?, are mirrored and point the other way, and an icon without :flip? is not" true
+             "icon: every <use> on every gallery page names a symbol of the sprite it points at, and an absent one is named and paints nothing" true
+             "icon: under the template's policy the sprite loads unobjected; a sprite of another origin paints nothing, by origin and not by the policy" true
              "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
              "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
              "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
@@ -216,7 +222,13 @@
                   "navbar: under :aligned, items that outgrow the column by a little collapse it" true
                   "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
                   "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
-                  "icon: a tone paints its family's ink, and inside a pressed button, by a pointer or by aria, the button's own" true
+                  "icon: a tone paints its family's ink, and inside a pressed button, by a pointer or by aria, the button's own, and inside a disabled one its disabled ink" true
+                  "icon: each one the kit and the gallery draw paints its mark in its rule's ink, light and dark" true
+                  "icon: under forced colours each one is painted in the colour forced on what it stands in, and no tone survives" true
+                  "carousel: its Previous and Next draw their chevrons in their button's ink, light and dark, and under forced colours in the colour forced on it" true
+                  "carousel: under rtl its chevrons, drawn with :flip?, are mirrored and point the other way, and an icon without :flip? is not" true
+                  "icon: every <use> on every gallery page names a symbol of the sprite it points at, and an absent one is named and paints nothing" true
+                  "icon: under the template's policy the sprite loads unobjected; a sprite of another origin paints nothing, by origin and not by the policy" true
                   "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
                   "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
                   "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
@@ -243,8 +255,8 @@
                   "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
                   "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
                   "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}}
-   :linked {"native" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "85c56b1d8268f33aa3b56d783288b00333899dad78c55942a6e193e55dc73303" "/ui/kit.css" "05d551b92d3eab1094a9c34ee3822e5453b70c76e0f6bc9426244b7eb5368a78" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}
-            "older-floor" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "85c56b1d8268f33aa3b56d783288b00333899dad78c55942a6e193e55dc73303" "/ui/kit.css" "05d551b92d3eab1094a9c34ee3822e5453b70c76e0f6bc9426244b7eb5368a78" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}}}
+   :linked {"native" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "85c56b1d8268f33aa3b56d783288b00333899dad78c55942a6e193e55dc73303" "/ui/kit.css" "85e7fc278bc7fc47a92cef9fe7e9db02e7b16400a380807d9bd92288f6989212" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}
+            "older-floor" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "85c56b1d8268f33aa3b56d783288b00333899dad78c55942a6e193e55dc73303" "/ui/kit.css" "85e7fc278bc7fc47a92cef9fe7e9db02e7b16400a380807d9bd92288f6989212" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}}}
   {:engine "chromium" :version "145.0.7632.6"
    :modes {
     "native" {"badges: each outlined in its family's border, every kind still one line box high" true
@@ -334,7 +346,13 @@
              "navbar: under :aligned, items that outgrow the column by a little collapse it" true
              "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
              "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
-             "icon: a tone paints its family's ink, and inside a pressed button, by a pointer or by aria, the button's own" true
+             "icon: a tone paints its family's ink, and inside a pressed button, by a pointer or by aria, the button's own, and inside a disabled one its disabled ink" true
+             "icon: each one the kit and the gallery draw paints its mark in its rule's ink, light and dark" true
+             "icon: under forced colours each one is painted in the colour forced on what it stands in, and no tone survives" true
+             "carousel: its Previous and Next draw their chevrons in their button's ink, light and dark, and under forced colours in the colour forced on it" true
+             "carousel: under rtl its chevrons, drawn with :flip?, are mirrored and point the other way, and an icon without :flip? is not" true
+             "icon: every <use> on every gallery page names a symbol of the sprite it points at, and an absent one is named and paints nothing" true
+             "icon: under the template's policy the sprite loads unobjected; a sprite of another origin paints nothing, by origin and not by the policy" true
              "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
              "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
              "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
@@ -448,7 +466,13 @@
                   "navbar: under :aligned, items that outgrow the column by a little collapse it" true
                   "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
                   "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
-                  "icon: a tone paints its family's ink, and inside a pressed button, by a pointer or by aria, the button's own" true
+                  "icon: a tone paints its family's ink, and inside a pressed button, by a pointer or by aria, the button's own, and inside a disabled one its disabled ink" true
+                  "icon: each one the kit and the gallery draw paints its mark in its rule's ink, light and dark" true
+                  "icon: under forced colours each one is painted in the colour forced on what it stands in, and no tone survives" true
+                  "carousel: its Previous and Next draw their chevrons in their button's ink, light and dark, and under forced colours in the colour forced on it" true
+                  "carousel: under rtl its chevrons, drawn with :flip?, are mirrored and point the other way, and an icon without :flip? is not" true
+                  "icon: every <use> on every gallery page names a symbol of the sprite it points at, and an absent one is named and paints nothing" true
+                  "icon: under the template's policy the sprite loads unobjected; a sprite of another origin paints nothing, by origin and not by the policy" true
                   "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
                   "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
                   "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
@@ -562,7 +586,13 @@
                            "navbar: under :aligned, items that outgrow the column by a little collapse it" true
                            "navbar: sticky, its header stays at the top as the page scrolls, and a jump to a section lands below it" true
                            "navbar: opened narrow, a resize that stays below its breakpoint leaves it open" true
-                           "icon: a tone paints its family's ink, and inside a pressed button, by a pointer or by aria, the button's own" true
+                           "icon: a tone paints its family's ink, and inside a pressed button, by a pointer or by aria, the button's own, and inside a disabled one its disabled ink" true
+                           "icon: each one the kit and the gallery draw paints its mark in its rule's ink, light and dark" true
+                           "icon: under forced colours each one is painted in the colour forced on what it stands in, and no tone survives" true
+                           "carousel: its Previous and Next draw their chevrons in their button's ink, light and dark, and under forced colours in the colour forced on it" true
+                           "carousel: under rtl its chevrons, drawn with :flip?, are mirrored and point the other way, and an icon without :flip? is not" true
+                           "icon: every <use> on every gallery page names a symbol of the sprite it points at, and an absent one is named and paints nothing" true
+                           "icon: under the template's policy the sprite loads unobjected; a sprite of another origin paints nothing, by origin and not by the policy" true
                            "navbar: its toggle a compact button, a target of 24px at least, clear of the bar's edges and centred in it" true
                            "navbar: with no items, its end stands inline at the bar's inline end at every width, one row, mirrored under rtl" true
                            "navbar sections: on every page the server marks the page or its section as nav.js does, so the script changes nothing" true
@@ -589,9 +619,9 @@
                            "navbar: wide, under forced colours, a hovered item is underlined and the current one keeps its rail" true
                            "navbar: wide, a kit button of the default size at its end keeps the bar to its row" true
                            "navbar: wide, the current item and a hovered or focused one lie on the hover ground, and only the current one shows a rail" true}}
-   :linked {"native" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "85c56b1d8268f33aa3b56d783288b00333899dad78c55942a6e193e55dc73303" "/ui/kit.css" "05d551b92d3eab1094a9c34ee3822e5453b70c76e0f6bc9426244b7eb5368a78" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}
-            "older-floor" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "85c56b1d8268f33aa3b56d783288b00333899dad78c55942a6e193e55dc73303" "/ui/kit.css" "05d551b92d3eab1094a9c34ee3822e5453b70c76e0f6bc9426244b7eb5368a78" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}
-            "anchor-without-scope" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "85c56b1d8268f33aa3b56d783288b00333899dad78c55942a6e193e55dc73303" "/ui/kit.css" "05d551b92d3eab1094a9c34ee3822e5453b70c76e0f6bc9426244b7eb5368a78" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}}}]
+   :linked {"native" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "85c56b1d8268f33aa3b56d783288b00333899dad78c55942a6e193e55dc73303" "/ui/kit.css" "85e7fc278bc7fc47a92cef9fe7e9db02e7b16400a380807d9bd92288f6989212" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}
+            "older-floor" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "85c56b1d8268f33aa3b56d783288b00333899dad78c55942a6e193e55dc73303" "/ui/kit.css" "85e7fc278bc7fc47a92cef9fe7e9db02e7b16400a380807d9bd92288f6989212" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}
+            "anchor-without-scope" {:css [["/wb/wb.css" nil] ["/ui/ui-colors.css" nil] ["/ui/kit.css" nil] ["/ui/ui-utilities.css" nil]] :js [["/wb/htmx.min.js" nil] ["/wb/nav.js" nil] ["/ui/ui.js" nil]] :served {"/wb/wb.css" "a06993689204d352d77ec7d1df188cc68de77d78406beab71dd00d1afbfc12b6" "/ui/ui-colors.css" "85c56b1d8268f33aa3b56d783288b00333899dad78c55942a6e193e55dc73303" "/ui/kit.css" "85e7fc278bc7fc47a92cef9fe7e9db02e7b16400a380807d9bd92288f6989212" "/ui/ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5" "/wb/htmx.min.js" "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f" "/wb/nav.js" "0be4db91b61511dd96857bb53cdaffb8f6288526946d7ff0df0e7a93d0217739" "/ui/ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"}}}}]
  :not-verified ["a dialog's closedby shim in a Chromium without it (131-133): Chromium's own closedby cannot be switched off; the shim's Esc decision is read from defaultPrevented, and WebKit 26.0, which lacks closedby (checked), runs the shim for real"
                 "Firefox: no engine of it on this machine"
                 "a real Safari 18.x: its gaps are forced in WebKit 26.0 and Chromium, never run"

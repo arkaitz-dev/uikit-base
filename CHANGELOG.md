@@ -5,6 +5,54 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
+## 0.11.0 — unreleased
+
+Icons: Lucide's, drawn from one sprite the jar carries, cut in a release to the ones a host
+can draw.
+
+- **Breaking:** uikit-base depends on web-base 0.32.0, whose `wb/asset-path` names the
+  sprite under its fingerprint in a release.
+- **Breaking:** `ui/notice` takes the request first, `(notice request kind attrs? & body)`,
+  as `alert` and `toast` do, so its icon can refer to the sprite.
+- **Breaking, to the eye:** the close button draws `x` where it wrote "×", the navbar's
+  toggle `menu` where the stylesheet drew three bars, and a carousel's previous and next
+  buttons chevrons where they wrote words — the words kept for screen readers. A notice,
+  an alert and a kinded toast draw their kind's icon before the body: `circle-check`,
+  `info`, `triangle-alert`, `circle-x`. A host test pinning that markup moves with it;
+  `ut/alerts` and `ut/navbar` read the same as before.
+- **Changed:** the four status inks of the dark scheme are lighter, so each reaches 7:1 on
+  every canvas the kit paints it on, the icons' AAA as the text's. The light scheme is
+  unchanged.
+- New: `(ui/icon request :lucide/name opts?)`, decorative unless `:label` names it, in the
+  text's colour or a palette family's ink with `:tone`, mirrored right to left with
+  `:flip? true`. A name the sprite does not hold, a foreign keyword, an unknown tone or a
+  blank label is refused. Inside a pressed button a tone does not apply.
+- The sprite is built, never committed: `clojure -T:build icons` downloads lucide-static
+  1.91.0, checks npm's sha512, and writes `public/icons.svg`, 2509 icons; its sha256 is
+  pinned in `build/icons.edn`, and Lucide's licence ships beside it in the jar.
+- `shake/cut!` writes `icons.svg` too, holding only the icons the host can draw: the
+  components it can reach, every `:lucide/<name>` its files write, and the new
+  `:safelist-icons`. A `:lucide/` name the sprite lacks is refused, naming the file and the
+  line. It answers `:icons {:kept :before :after}`. New: `shake/cut-sprite`,
+  `testing/icons`.
+- Under forced colours an icon takes the system colour of what it stands in — the text,
+  a button, a link — and no tone or kind's ink survives there (an svg otherwise keeps its
+  author's colour, so a dark red tone stayed on a black canvas).
+- A `:tone` paints only where the icon stands on a canvas: inside a pressed button it keeps
+  the button's ink, and inside a disabled control (`:disabled`, `aria-disabled="true"`) it
+  takes the control's disabled ink, as its words do.
+
+### In your app
+
+- `deps.edn`: `dev.arkaitz/uikit-base {:mvn/version "0.11.0"}` and web-base 0.32.0.
+- `build.clj`: pass the sprite to `optimise!` with `:files ["/ui/icons.svg"]`, and give
+  `shake/cut!` a `:safelist-icons` if an icon is named at run time or in a file outside
+  `:sources`.
+- Regenerate your colours (`build/write!`): the dark scheme's status inks moved.
+- Every `ui/notice` call takes the request first.
+- Your witness test can hold the icons too: every name `(ut/icons html)` reads is in the
+  cut's `:icons :kept`.
+
 ## 0.10.3 — 2026-12-11
 
 - **Changed:** uikit-base depends on web-base 0.31.1, where it named 0.31.0. Nothing of

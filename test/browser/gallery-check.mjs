@@ -3376,16 +3376,20 @@ for (const [mode, init] of Object.entries(modes)) {
   // A tone is held to 7:1 on the canvases; a pressed button's ground is none of them, so there
   // its icon keeps the button's own ink (user decision 2026-12-13). Witnesses first: the tone
   // paints on the page and in a button at rest, and the button's ink is another colour, so an
-  // icon equal to it was not painted the tone.
-  await check('icon: a tone paints its family\'s ink, and inside a pressed button, by a pointer or by aria, the button\'s own', async () => {
+  // icon equal to it was not painted the tone. A button that cannot be used, by the attribute or
+  // by aria, draws it in its words' disabled ink, as the same decision says.
+  await check('icon: a tone paints its family\'s ink, and inside a pressed button, by a pointer or by aria, the button\'s own, and inside a disabled one its disabled ink', async () => {
     const [q, errs] = await pageAt(1024, '/');
     const at = await q.evaluate(() => {
       const ink = (v) => { const d = document.createElement('div'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
-      const mk = (id, pressed) => { const b = document.createElement('button'); b.className = 'ui-btn'; b.id = id; b.type = 'button';
+      const mk = (id, pressed, attr) => { const b = document.createElement('button'); b.className = 'ui-btn'; b.id = id; b.type = 'button';
         if (pressed) b.setAttribute('aria-pressed', 'true');
+        if (attr) b.setAttribute(attr, attr === 'disabled' ? '' : 'true');
         b.innerHTML = '<svg class="ui-icon ui-icon--danger" aria-hidden="true"></svg> Go'; document.querySelector('main').prepend(b); return b; };
       const col = (e) => e && getComputedStyle(e).color, rest = mk('t-rest', false), aria = mk('t-aria', true);
-      return { danger: ink('--ui-danger-ink'), page: col(document.getElementById('g-icon-danger')),
+      const off = mk('t-off', false, 'disabled'), ariaOff = mk('t-aria-off', false, 'aria-disabled');
+      return { danger: ink('--ui-danger-ink'), offInk: ink('--ui-disabled-fg'), page: col(document.getElementById('g-icon-danger')),
+        off: col(off.querySelector('svg')), offBtn: col(off), ariaOff: col(ariaOff.querySelector('svg')), ariaOffBtn: col(ariaOff),
         rest: col(rest.querySelector('svg')), restBtn: col(rest), aria: col(aria.querySelector('svg')), ariaBtn: col(aria) };
     });
     const box = await q.locator('#t-rest').boundingBox();
@@ -3395,7 +3399,224 @@ for (const [mode, init] of Object.entries(modes)) {
     await q.mouse.up(); await q.close();
     return { ...at, active, errs };
   }, s => s.page === s.danger && s.rest === s.danger && s.restBtn !== s.danger && s.aria === s.ariaBtn
-        && s.active.on && s.active.btn !== s.danger && s.active.icon === s.active.btn && s.errs.length === 0);
+        && s.active.on && s.active.btn !== s.danger && s.active.icon === s.active.btn
+        && s.offInk !== s.danger && s.offBtn === s.offInk && s.off === s.offInk && s.ariaOffBtn === s.offInk && s.ariaOff === s.offInk
+        && s.errs.length === 0);
+
+  // Icons, judged by their pixels at two device pixels a CSS pixel against a swatch of the colour
+  // their rule names, painted on the same page by the same engine: equal bytes, no tolerance. A
+  // pixel wholly inside a stroke at any angle needs a stroke 1.5·√2 = 2.13 device pixels wide (at
+  // 45°); Lucide's is 2 units of 24, so a 20px icon's is 3.33 there and 1.67 at one: `stroke` is
+  // that width, measured on each icon's own box.
+  const iconPage = async (path, width, opts = {}) => {
+    const q = await fresh(true, { deviceScaleFactor: 2, reducedMotion: 'reduce', ...opts }); const errs = []; q.on('pageerror', e => errs.push(String(e)));
+    await q.setViewportSize({ width, height: 740 }); const resp = await q.goto(new URL(path, url).href); return [q, errs, resp];
+  };
+  const swatch = async (q, colour) => {
+    await q.evaluate(c => { const d = document.createElement('div'); d.id = '__swatch';
+      Object.assign(d.style, { position: 'fixed', top: '0', left: '0', width: '20px', height: '20px', zIndex: '2147483647', background: c, forcedColorAdjust: 'none' });
+      document.body.append(d); }, colour);
+    const img = pixels(await q.locator('#__swatch').screenshot()); await q.evaluate(() => document.getElementById('__swatch').remove());
+    return img.at(img.w >> 1, img.h >> 1);
+  };
+  // The symbol an icon names, read from the sprite the page fetched, and the box its paths draw in
+  // the symbol's own units: where the mark must stand, whatever colour it is painted.
+  const iconInfo = (el, ctx) => el.evaluate(async (e, ctx) => {
+    const r = e.getBoundingClientRect(), use = e.querySelector('use'), abs = use && new URL(use.href.baseVal, location.href);
+    const src = abs && abs.href.split('#')[0], id = abs && abs.hash.slice(1), cache = (window.__sprites = window.__sprites || {});
+    if (src && !(src in cache)) { const res = await fetch(src); cache[src] = { ok: res.ok, text: res.ok ? await res.text() : '' }; }
+    let geo = null;
+    if (src && cache[src].ok) {
+      const sym = new DOMParser().parseFromString(cache[src].text, 'image/svg+xml').getElementById(id);
+      if (sym) { const NS = 'http://www.w3.org/2000/svg', box = document.createElementNS(NS, 'svg'), g = document.createElementNS(NS, 'g');
+        box.setAttribute('viewBox', sym.getAttribute('viewBox')); [...sym.childNodes].forEach(n => g.append(document.importNode(n, true)));
+        box.append(g); document.body.append(box); const b = g.getBBox(); box.remove();
+        geo = { x: b.x, y: b.y, w: b.width, h: b.height, units: +sym.getAttribute('viewBox').trim().split(/\s+/)[2] }; } }
+    return { w: r.width, h: r.height, id, spriteOk: !!(src && cache[src].ok), geo, ctx: ctx ? getComputedStyle(ctx === 'parent' ? e.parentElement : e.closest(ctx)).color : null };
+  }, ctx);
+  // How many of an icon's pixels are exactly `want`, as drawn and with the icon made transparent,
+  // and whether those pixels stand where its symbol's paths do: inside the paths' box grown by half
+  // a stroke, reaching within one stroke of each of its edges (a pixel either side for rounding).
+  const inkOf = async (q, sel, spec, want = null) => {
+    const el = q.locator(sel).first();
+    if (await el.count() === 0) return { sel, missing: true };
+    await el.scrollIntoViewIfNeeded();
+    const info = await iconInfo(el, spec.ctx);
+    want = want || await swatch(q, spec.token ? `var(${spec.token})` : info.ctx);
+    const shot = async () => pixels(await el.screenshot({ animations: 'disabled' }));
+    const shown = await shot(); await el.evaluate(e => { e.style.opacity = '0'; });
+    const hidden = await shot(); await el.evaluate(e => { e.style.opacity = ''; });
+    let ink = 0, hiddenInk = 0, own = 0, x0 = Infinity, x1 = -1, y0 = Infinity, y1 = -1;
+    for (let y = 0; y < shown.h; y++) for (let x = 0; x < shown.w; x++) {
+      const under = y < hidden.h && x < hidden.w ? hidden.at(x, y) : null;
+      if (shown.at(x, y) === want) { ink++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); if (under !== want) own++; }
+      if (under === want) hiddenInk++; }
+    const g = info.geo, s = g && shown.w / g.units, sw = 2 * s;
+    const fits = !!g && ink > 0 && [[x0, x1, g.x, g.w], [y0, y1, g.y, g.h]].every(([a, b, o, l]) => {
+      const lo = o * s, hi = (o + l) * s; return a >= lo - sw / 2 - 1 && a <= lo + sw + 1 && b <= hi + sw / 2 + 1 && b >= hi - sw - 1; });
+    return { sel, id: info.id, want, ink, hiddenInk, own, fits, spriteOk: info.spriteOk, stroke: +(info.w * 2 * 2 / 24).toFixed(2), ctx: info.ctx };
+  };
+  // What each icon is painted in: a palette token where its rule names one, else the colour of the
+  // element it stands in, since it follows `currentColor`.
+  const toneInks = [['primary', '--ui-link'], ['muted', '--ui-text-muted'], ['success', '--ui-success-ink'], ['info', '--ui-info-ink'], ['warning', '--ui-warning-ink'], ['danger', '--ui-danger-ink']];
+  const inkedIcons = {
+    '/ 1024': [['#g-icons > .ui-icon:first-child', { ctx: '#g-icons' }],
+               ...toneInks.map(([t, v]) => [`#g-icon-${t}`, { token: v }]),
+               ['.ui-notice--ok:not(.ui-alert) > .ui-icon', { token: '--ui-success-ink' }],
+               ['.ui-notice--error > .ui-icon', { token: '--ui-danger-ink' }],
+               ['.ui-alert.ui-notice--warning > .ui-icon', { token: '--ui-warning-ink' }],
+               ['.ui-alert.ui-notice--warning .ui-close > .ui-icon', { ctx: '.ui-close' }]],
+    '/toasts 1024': [['#g-toast-top-start > .ui-icon', { token: '--ui-on-success' }], ['#g-toast-top-center > .ui-icon', { token: '--ui-on-info' }],
+                     ['#g-toast-top-end > .ui-icon', { token: '--ui-on-warning' }], ['#g-toast-middle-start > .ui-icon', { token: '--ui-on-danger' }],
+                     ['#g-toast-middle-center > .ui-icon', { token: '--ui-success-ink' }], ['#g-toast-middle-end > .ui-icon', { token: '--ui-info-ink' }],
+                     ['#g-toast-bottom-start > .ui-icon', { token: '--ui-warning-ink' }], ['#g-toast-bottom-center > .ui-icon', { token: '--ui-danger-ink' }]],
+    '/ 360': [['.ui-navbar__toggle > .ui-icon', { ctx: '.ui-navbar__toggle' }]] };
+  // The carousel's chevrons exist only once its script has drawn its buttons, so they are judged
+  // by checks of the carousel's own: a release without that section must not fail the others.
+  const chevronIcons = { '/ 1024': [['.ui-carousel__prev > .ui-icon', { ctx: '.ui-carousel__prev' }],
+                                    ['.ui-carousel__next > .ui-icon', { ctx: '.ui-carousel__next' }]] };
+  // The gallery's own toasts stand fixed over the page, one of them over the row of tones
+  // (measured): on `/` they are taken away first, and the toasts' icons are read on /toasts.
+  const iconsAt = async (at, opts) => { const [path, width] = at.split(' '), [q, errs] = await iconPage(path, +width, opts);
+    if (path === '/') await q.evaluate(() => document.querySelectorAll('.ui-toasts').forEach(t => t.remove()));
+    return [q, errs]; };
+  const inkFailures = (row, where) => [
+    row.missing && `${where} ${row.sel}: not on the page`,
+    !row.missing && !row.spriteOk && `${where} ${row.sel}: the sprite it names did not load`,
+    !row.missing && row.stroke < 2.13 && `${where} ${row.sel}: a stroke of ${row.stroke} device pixels, too thin to hold one pixel of its ink`,
+    !row.missing && row.hiddenInk !== 0 && `${where} ${row.sel}: ${row.hiddenInk} pixels of ${row.want} with the icon transparent — its ground carries the ink`,
+    !row.missing && row.ink === 0 && `${where} ${row.sel} (${row.id}): no pixel in ${row.want}`,
+    !row.missing && row.ink > 0 && !row.fits && `${where} ${row.sel} (${row.id}): its ink stands outside its symbol's paths`].filter(Boolean);
+  const inkRows = async (table) => {
+    const failed = [], rows = {};
+    for (const scheme of ['light', 'dark']) for (const [at, icons] of Object.entries(table)) {
+      const [q, errs] = await iconsAt(at, { colorScheme: scheme });
+      if ((await q.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)) !== (scheme === 'dark')) failed.push(`${scheme} ${at}: the page is not in that scheme`);
+      // Read before any shot: in WebKit each of Playwright's screenshots adds a <style> the policy
+      // refuses (measured: one style-src-elem per shot, whatever its options), the harness's own.
+      await frames(q); const csp = await q.evaluate(() => [...window.__csp]);
+      const para = at === '/ 1024' ? await swatch(q, (await q.evaluate(() => getComputedStyle(document.getElementById('g-icons')).color))) : null;
+      for (const [sel, spec] of icons) {
+        const row = await inkOf(q, sel, spec); rows[`${scheme} ${at} ${sel}`] = row; failed.push(...inkFailures(row, `${scheme} ${at}`));
+        // A tone's own witness: were its ink the paragraph's, a tone rule gone would go unseen.
+        if (para && sel.startsWith('#g-icon-') && row.want === para) failed.push(`${scheme} ${sel}: its tone's ink is the paragraph's own, so the tone cannot be seen`);
+      }
+      await q.close();
+      if (errs.length || csp.length) failed.push(`${scheme} ${at}: errors ${errs.join('; ')} policy ${csp.join(' ')}`);
+    }
+    return { failed, rows: Object.keys(rows).length };
+  };
+  await check('icon: each one the kit and the gallery draw paints its mark in its rule\'s ink, light and dark', () => inkRows(inkedIcons),
+    s => s.failed.length === 0 && s.rows === 2 * Object.values(inkedIcons).flat().length);
+  // Forced colours: an svg keeps an author's colour there (its UA rule), so the kit lets it take the
+  // system's; each icon is then painted in the colour forced on what it stands in, and no tone's ink
+  // survives. Chromium alone emulates forced colours; WebKit has nothing to emulate them with.
+  const forcedRows = async (table) => {
+    const failed = []; let rows = 0;
+    for (const scheme of ['light', 'dark']) for (const at of Object.keys(table)) {
+      const [q, errs] = await iconsAt(at, { colorScheme: scheme });
+      const tones = {}; for (const [sel, spec] of table[at]) if (spec.token) tones[sel] = await swatch(q, `var(${spec.token})`);
+      await q.emulateMedia({ forcedColors: 'active' }); await frames(q);
+      if (!(await q.evaluate(() => matchMedia('(forced-colors: active)').matches))) failed.push(`${scheme} ${at}: forced colours are not active`);
+      for (const [sel, spec] of table[at]) {
+        const row = await inkOf(q, sel, { ctx: 'parent' }); rows++; failed.push(...inkFailures(row, `forced ${scheme} ${at}`));
+        if (tones[sel] && tones[sel] !== row.want) { const kept = await inkOf(q, sel, {}, tones[sel]);
+          if (kept.own > 0) failed.push(`forced ${scheme} ${at} ${sel}: ${kept.own} of its pixels still in its tone's ink ${tones[sel]}`); }
+      }
+      await q.close(); if (errs.length) failed.push(`${scheme} ${at}: ${errs.join('; ')}`);
+    }
+    return { failed, rows };
+  };
+  await check('icon: under forced colours each one is painted in the colour forced on what it stands in, and no tone survives',
+    async () => engine === 'chromium' ? forcedRows({ '/ 1024': inkedIcons['/ 1024'], '/toasts 1024': inkedIcons['/toasts 1024'] }) : { engine, failed: [], rows: 0 },
+    s => s.failed.length === 0 && (s.engine === 'webkit' || s.rows === 2 * (inkedIcons['/ 1024'].length + inkedIcons['/toasts 1024'].length)));
+  await check('carousel: its Previous and Next draw their chevrons in their button\'s ink, light and dark, and under forced colours in the colour forced on it', async () => {
+    const ink = await inkRows(chevronIcons), forced = engine === 'chromium' ? await forcedRows(chevronIcons) : { failed: [], rows: 0 };
+    return { failed: [...ink.failed, ...forced.failed], rows: ink.rows, forcedRows: forced.rows };
+  }, s => s.failed.length === 0 && s.rows === 4 && s.forcedRows === (engine === 'chromium' ? 4 : 0));
+  // Right to left: an icon drawn with :flip? is mirrored, one without it is not. A mirror is not
+  // the same pixels flipped (measured: the scaled stroke rasterises differently, 78 pixels apart in
+  // Chromium, 1 in WebKit), so a chevron's direction is read from its ink: the apex is the side whose
+  // outermost column of ink is the shorter. An icon with no mirror in force is the very same pixels
+  // with its scale taken away, so the kind's icon is compared byte for byte.
+  await check('carousel: under rtl its chevrons, drawn with :flip?, are mirrored and point the other way, and an icon without :flip? is not', async () => {
+    const [q, errs] = await iconsAt('/ 1024', {}), failed = [];
+    const same = (a, b) => a.w === b.w && a.h === b.h && Array.from({ length: a.h }, (_, y) => y).every(y => { for (let x = 0; x < a.w; x++) if (a.at(x, y) !== b.at(x, y)) return false; return true; });
+    const points = (img) => { const g = img.at(0, 0), cols = [];
+      for (let x = 0; x < img.w; x++) { let t = Infinity, b = -1; for (let y = 0; y < img.h; y++) if (img.at(x, y) !== g) { t = Math.min(t, y); b = Math.max(b, y); } if (b >= 0) cols.push(b - t); }
+      return cols.length < 2 ? 'nowhere' : cols[0] < cols[cols.length - 1] ? 'left' : cols[0] > cols[cols.length - 1] ? 'right' : 'neither'; };
+    const pair = async (sel) => { const el = q.locator(sel).first(); await el.scrollIntoViewIfNeeded();
+      const dir = await el.evaluate(e => e.matches(':dir(rtl)')), a = pixels(await el.screenshot({ animations: 'disabled' }));
+      await el.evaluate(e => e.style.setProperty('scale', 'none', 'important')); const b = pixels(await el.screenshot({ animations: 'disabled' }));
+      await el.evaluate(e => e.style.removeProperty('scale')); return { a, b, dir }; };
+    const icons = { prev: '.ui-carousel__prev > .ui-icon', next: '.ui-carousel__next > .ui-icon', kind: '.ui-notice--ok:not(.ui-alert) > .ui-icon' };
+    const seen = {};
+    for (const [n, sel] of Object.entries(icons)) { const { a, b } = await pair(sel); seen['ltr ' + n] = points(a); if (!same(a, b)) failed.push(`ltr ${n}: a scale in force`); }
+    await q.evaluate(() => { document.documentElement.dir = 'rtl'; }); await frames(q);
+    for (const n of ['prev', 'next']) { const { a, b, dir } = await pair(icons[n]); seen['rtl ' + n] = points(a); seen['rtl ' + n + ' unscaled'] = points(b);
+      if (!dir) failed.push(`rtl ${n}: not :dir(rtl)`); }
+    { const { a, b } = await pair(icons.kind); if (!same(a, b)) failed.push('rtl kind: mirrored, without :flip?'); }
+    // The comparison can tell: the kind's icon given the flip class is no longer the same pixels.
+    await q.evaluate(s => document.querySelector(s).classList.add('ui-icon--flip'), icons.kind);
+    { const { a, b } = await pair(icons.kind); if (same(a, b)) failed.push('rtl kind with ui-icon--flip: the same pixels, so a mirror cannot be seen'); }
+    for (const [k, want] of [['ltr prev', 'left'], ['ltr next', 'right'], ['rtl prev', 'right'], ['rtl next', 'left'], ['rtl prev unscaled', 'left'], ['rtl next unscaled', 'right']])
+      if (seen[k] !== want) failed.push(`${k}: points ${seen[k]}, where it should point ${want}`);
+    await q.close(); return { failed, seen, errs };
+  }, s => s.failed.length === 0 && s.errs.length === 0
+        && s.seen['ltr prev'] === 'left' && s.seen['ltr next'] === 'right' && s.seen['rtl prev'] === 'right' && s.seen['rtl next'] === 'left'
+        && s.seen['rtl prev unscaled'] === 'left' && s.seen['rtl next unscaled'] === 'right');
+  // Every <use> on every page names a symbol the sprite it points at holds, read from that sprite as
+  // the server answered it. The kit refuses an unknown name when it renders; this sees the path,
+  // the fragment and the file served. The control: an absent id is named, and paints nothing.
+  const usesOf = (q) => q.evaluate(async () => {
+    const uses = [...document.querySelectorAll('use')].map(u => new URL(u.href.baseVal, location.href)), ids = {};
+    for (const src of new Set(uses.map(u => u.href.split('#')[0]))) { const res = await fetch(src);
+      ids[src] = res.ok ? [...new DOMParser().parseFromString(await res.text(), 'image/svg+xml').querySelectorAll('symbol')].map(s => s.id) : null; }
+    return { count: uses.length, paths: [...new Set(uses.map(u => u.pathname))], named: [...new Set(uses.map(u => u.hash.slice(1)))],
+      missing: [...new Set(uses.filter(u => !(ids[u.href.split('#')[0]] || []).includes(u.hash.slice(1))).map(u => u.hash.slice(1)))] }; });
+  await check('icon: every <use> on every gallery page names a symbol of the sprite it points at, and an absent one is named and paints nothing', async () => {
+    const failed = [], named = new Set(), kit = ['x', 'menu', 'chevron-left', 'chevron-right', 'circle-check', 'info', 'triangle-alert', 'circle-x', 'star', 'arrow-right', 'circle'];
+    for (const path of ['/', '/second', '/third', '/toasts', '/lists', '/cards', '/nav', '/aside', '/aside/bare', '/no-items', '/sections']) {
+      const [q, errs] = await pageAt(1024, path), u = await usesOf(q); await q.close();
+      if (u.missing.length) failed.push(`${path}: ${u.missing.join(', ')} not in the sprite`);
+      if (u.paths.some(p => p !== '/ui/icons.svg')) failed.push(`${path}: a sprite at ${u.paths.join(', ')}`);
+      if (errs.length) failed.push(`${path}: ${errs.join('; ')}`);
+      u.named.forEach(n => named.add(n));
+    }
+    const unseen = kit.filter(n => !named.has(n)); if (unseen.length) failed.push(`never drawn: ${unseen.join(', ')}`);
+    const [q] = await pageAt(1024, '/');
+    await q.evaluate(() => { const d = document.createElement('p'); d.innerHTML = '<svg id="g-absent" class="ui-icon" aria-hidden="true"><use href="/ui/icons.svg#no-such-icon"></use></svg>'; document.querySelector('main').prepend(d); });
+    const control = await usesOf(q), img = pixels(await q.locator('#g-absent').screenshot()); await q.close();
+    let marked = 0; for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (img.at(x, y) !== img.at(0, 0)) marked++;
+    return { failed, named: named.size, control: control.missing, marked };
+  }, s => s.failed.length === 0 && s.control.length === 1 && s.control[0] === 'no-such-icon' && s.marked === 0);
+  // Under the template's policy the same-origin sprite loads with no directive objecting, and its
+  // icons paint; the witness that an objection would be heard is an image from another origin, which
+  // the policy refuses. Measured and pinned (2026-12-13): a <use> pointing at another origin paints
+  // nothing in either engine and no directive objects to it — the same-origin rule of <use> stops it
+  // before the policy is asked (Chromium asks the network and is refused by origin; WebKit never asks).
+  await check('icon: under the template\'s policy the sprite loads unobjected; a sprite of another origin paints nothing, by origin and not by the policy', async () => {
+    const [q, errs, resp] = await iconPage('/', 1024), asked = []; q.on('request', r => asked.push(r.url()));
+    const policy = (await resp.allHeaders())['content-security-policy'] || '';
+    // Every reading of the policy's reports comes before the first shot: in WebKit each of
+    // Playwright's screenshots adds a <style> the policy refuses (measured), the harness's own.
+    await frames(q); const before = await q.evaluate(() => [...window.__csp]);
+    const other = new URL(url); other.hostname = other.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+    const at = (path) => other.origin + path;
+    const serves = (await q.request.get(at('/ui/icons.svg'))).status();
+    await q.evaluate(src => { const d = document.createElement('p'); d.innerHTML = `<svg id="g-foreign" class="ui-icon" aria-hidden="true"><use href="${src}#star"></use></svg>`; document.querySelector('main').prepend(d); },
+                     at('/ui/icons.svg'));
+    await q.waitForTimeout(1000); const foreignPolicy = await q.evaluate(() => [...window.__csp]);
+    await q.evaluate(src => { const i = document.createElement('img'); i.alt = ''; i.src = src; document.querySelector('main').prepend(i); }, at('/ui/missing.png'));
+    await q.waitForTimeout(500); const control = await q.evaluate(() => [...window.__csp]);
+    const img = pixels(await q.locator('#g-foreign').screenshot()); let marked = 0;
+    for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (img.at(x, y) !== img.at(0, 0)) marked++;
+    const star = await inkOf(q, '#g-icons > .ui-icon:first-child', { ctx: '#g-icons' }); await q.close();
+    return { policy: policy.replace(/'nonce-[^']+'/, "'nonce-…'"), before, star: inkFailures(star, '/'), serves, foreignPolicy, marked,
+             foreignAsked: asked.some(u => u.startsWith(other.origin + '/ui/icons.svg')), control, errs };
+  }, s => s.policy === "default-src 'self'; script-src 'nonce-…'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        && s.before.length === 0 && s.star.length === 0 && s.serves === 200 && s.foreignPolicy.length === 0 && s.marked === 0
+        && s.control.length === 1 && s.control[0] === 'img-src' && s.errs.length === 0);
   await check('navbar: its toggle a compact button, a target of 24px at least, clear of the bar\'s edges and centred in it', async () => {
     // 24px is WCAG 2.5.8's target. Clear is declared: the scale's smallest step, spacing-xxs, on
     // each side within the bar's row, which is the bar less its one-pixel bottom edge.
