@@ -4,36 +4,36 @@
 ;; files below are the bytes it was run against.
 {:files {"kit.css" "9ba7d09a23ea26286125dd2986b847457506a5c213a2452485a47356ba5b7ce3"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
-         "ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"
+         "ui.js" "ce737fad4b4948ed13491993b61db60173d4668e685e73211e30feda09793de1"
          "shake.clj" "6c7932424803e4028edec981fe1c0658a34b018a3719c168a033e9b883148ba3"
-         "shake-check.mjs" "269e776f39f692a0c159455e21c9cc6a7f7a0806385c599e959340cc90318b8f"
+         "shake-check.mjs" "6396a88c7171e96446a91596cfea9c4dcfdfdad9d785215648ac58cbe1ea1a05"
          "shake_probe.clj" "587e057ee36aa71cde44e6659243d722efbff1fc08031cd178fd81fef3f6016d"
          "gallery.clj" "0c551a00000aa0b06f5cf1eae964f07eabe5da5f041d7ab4386f71ac02f66951"
          "uikit_base.clj" "b7db9075879c4d7ba9e8956883facfa9d77f12a7d16415aeca3c1a719a817fff"}
  :runs [
   {:engine "webkit" :version "26.0"
-   :pages {"/ 390 light" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
-           "/ 390 dark" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
-           "/ 1280 light" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
-           "/ 1280 dark" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
-           "/second 390 light" {:equal true :elements 51 :differing 0 :classes 20 :served 2 :smaller true :had true}
-           "/second 1280 light" {:equal true :elements 51 :differing 0 :classes 20 :served 2 :smaller true :had true}
-           "/toasts 390 light" {:equal true :elements 97 :differing 0 :classes 21 :served 2 :smaller true :had true}
-           "/toasts 1280 light" {:equal true :elements 97 :differing 0 :classes 21 :served 2 :smaller true :had true}
-           "/lists 390 light" {:equal true :elements 117 :differing 0 :classes 20 :served 2 :smaller true :had true}
-           "/lists 1280 light" {:equal true :elements 117 :differing 0 :classes 20 :served 2 :smaller true :had true}
-           "/cards 390 light" {:equal true :elements 118 :differing 0 :classes 21 :served 2 :smaller true :had true}
-           "/cards 1280 light" {:equal true :elements 118 :differing 0 :classes 21 :served 2 :smaller true :had true}
-           "/nav 390 light" {:equal true :elements 62 :differing 0 :classes 6 :served 2 :smaller true :had true}
-           "/nav 1280 light" {:equal true :elements 62 :differing 0 :classes 6 :served 2 :smaller true :had true}
-           "/aside 390 light" {:equal true :elements 118 :differing 0 :classes 29 :served 2 :smaller true :had true}
-           "/aside 1280 light" {:equal true :elements 118 :differing 0 :classes 29 :served 2 :smaller true :had true}
-           "/aside/bare 390 light" {:equal true :elements 109 :differing 0 :classes 19 :served 2 :smaller true :had true}
-           "/aside/bare 1280 light" {:equal true :elements 109 :differing 0 :classes 19 :served 2 :smaller true :had true}}
-   :controls {"a component's class left out" {:equal false :differing 16 :elements 51 :had true :which ["HTML." "BODY." "BUTTON.ui-btn ui-navbar__toggle" "svg.ui-icon" "use."]}
-              "a class whose rules stand in a media query, left out" {:equal false :differing 16 :elements 118 :had true :which ["DIALOG.ui-dialog ui-dialog--scrollable ui-offcanvas ui-offcanvas--start ui-offcanvas--responsive-md" "DIV.ui-dialog__body" "NAV.ui-sidenav" "UL.ui-sidenav__items" "LI."]}
-              "a utility left out" {:equal false :differing 1 :elements 118 :had true :which ["BUTTON.ui-btn ui-d-md-none"]}
-              "a layout class a host writes, left out" {:equal false :differing 8 :elements 51 :had true :which ["HTML." "BODY." "MAIN.wb-main" "DIV.ui-stack" "H2."]}}
+   :pages {"/ 390 light" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/ 390 dark" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/ 1280 light" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/ 1280 dark" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/second 390 light" {:equal true :elements 51 :differing 0 :classes 20 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/second 1280 light" {:equal true :elements 51 :differing 0 :classes 20 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/toasts 390 light" {:equal true :elements 97 :differing 0 :classes 21 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/toasts 1280 light" {:equal true :elements 97 :differing 0 :classes 21 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/lists 390 light" {:equal true :elements 117 :differing 0 :classes 20 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/lists 1280 light" {:equal true :elements 117 :differing 0 :classes 20 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/cards 390 light" {:equal true :elements 118 :differing 0 :classes 21 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/cards 1280 light" {:equal true :elements 118 :differing 0 :classes 21 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/nav 390 light" {:equal true :elements 62 :differing 0 :classes 6 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/nav 1280 light" {:equal true :elements 62 :differing 0 :classes 6 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/aside 390 light" {:equal true :elements 118 :differing 0 :classes 29 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/aside 1280 light" {:equal true :elements 118 :differing 0 :classes 29 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/aside/bare 390 light" {:equal true :elements 109 :differing 0 :classes 19 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/aside/bare 1280 light" {:equal true :elements 109 :differing 0 :classes 19 :served 2 :applied 2 :stale 0 :smaller true :had true}}
+   :controls {"a component's class left out" {:equal false :differing 16 :elements 51 :had true :which ["HTML." "BODY." "BUTTON.ui-btn ui-navbar__toggle" "svg.ui-icon" "use."] :served 2 :applied 2 :stale 0}
+              "a class whose rules stand in a media query, left out" {:equal false :differing 16 :elements 118 :had true :which ["DIALOG.ui-dialog ui-dialog--scrollable ui-offcanvas ui-offcanvas--start ui-offcanvas--responsive-md" "DIV.ui-dialog__body" "NAV.ui-sidenav" "UL.ui-sidenav__items" "LI."] :served 2 :applied 2 :stale 0}
+              "a utility left out" {:equal false :differing 1 :elements 118 :had true :which ["BUTTON.ui-btn ui-d-md-none"] :served 2 :applied 2 :stale 0}
+              "a layout class a host writes, left out" {:equal false :differing 8 :elements 51 :had true :which ["HTML." "BODY." "MAIN.wb-main" "DIV.ui-stack" "H2."] :served 2 :applied 2 :stale 0}}
    :icons {"/ 390" {:equal true :icons 21 :differing 0 :inked 21 :named 9 :symbols 9 :served 1 :smaller true :had true}
            "/ 1280" {:equal true :icons 20 :differing 0 :inked 20 :named 9 :symbols 9 :served 1 :smaller true :had true}
            "/toasts 390" {:equal true :icons 18 :differing 0 :inked 18 :named 5 :symbols 5 :served 1 :smaller true :had true}
@@ -43,28 +43,28 @@
            "/aside/bare 390" {:equal true :icons 1 :differing 0 :inked 1 :named 1 :symbols 1 :served 1 :smaller true :had true}}
    :iconControls {"an icon the page draws, left out of the sprite" {:equal false :differing 2 :had true}}}
   {:engine "chromium" :version "145.0.7632.6"
-   :pages {"/ 390 light" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
-           "/ 390 dark" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
-           "/ 1280 light" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
-           "/ 1280 dark" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
-           "/second 390 light" {:equal true :elements 51 :differing 0 :classes 20 :served 2 :smaller true :had true}
-           "/second 1280 light" {:equal true :elements 51 :differing 0 :classes 20 :served 2 :smaller true :had true}
-           "/toasts 390 light" {:equal true :elements 97 :differing 0 :classes 21 :served 2 :smaller true :had true}
-           "/toasts 1280 light" {:equal true :elements 97 :differing 0 :classes 21 :served 2 :smaller true :had true}
-           "/lists 390 light" {:equal true :elements 117 :differing 0 :classes 20 :served 2 :smaller true :had true}
-           "/lists 1280 light" {:equal true :elements 117 :differing 0 :classes 20 :served 2 :smaller true :had true}
-           "/cards 390 light" {:equal true :elements 118 :differing 0 :classes 21 :served 2 :smaller true :had true}
-           "/cards 1280 light" {:equal true :elements 118 :differing 0 :classes 21 :served 2 :smaller true :had true}
-           "/nav 390 light" {:equal true :elements 62 :differing 0 :classes 6 :served 2 :smaller true :had true}
-           "/nav 1280 light" {:equal true :elements 62 :differing 0 :classes 6 :served 2 :smaller true :had true}
-           "/aside 390 light" {:equal true :elements 118 :differing 0 :classes 29 :served 2 :smaller true :had true}
-           "/aside 1280 light" {:equal true :elements 118 :differing 0 :classes 29 :served 2 :smaller true :had true}
-           "/aside/bare 390 light" {:equal true :elements 109 :differing 0 :classes 19 :served 2 :smaller true :had true}
-           "/aside/bare 1280 light" {:equal true :elements 109 :differing 0 :classes 19 :served 2 :smaller true :had true}}
-   :controls {"a component's class left out" {:equal false :differing 16 :elements 51 :had true :which ["HTML." "BODY." "BUTTON.ui-btn ui-navbar__toggle" "svg.ui-icon" "use."]}
-              "a class whose rules stand in a media query, left out" {:equal false :differing 16 :elements 118 :had true :which ["DIALOG.ui-dialog ui-dialog--scrollable ui-offcanvas ui-offcanvas--start ui-offcanvas--responsive-md" "DIV.ui-dialog__body" "NAV.ui-sidenav" "UL.ui-sidenav__items" "LI."]}
-              "a utility left out" {:equal false :differing 1 :elements 118 :had true :which ["BUTTON.ui-btn ui-d-md-none"]}
-              "a layout class a host writes, left out" {:equal false :differing 8 :elements 51 :had true :which ["HTML." "BODY." "MAIN.wb-main" "DIV.ui-stack" "H2."]}}
+   :pages {"/ 390 light" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/ 390 dark" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/ 1280 light" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/ 1280 dark" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/second 390 light" {:equal true :elements 51 :differing 0 :classes 20 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/second 1280 light" {:equal true :elements 51 :differing 0 :classes 20 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/toasts 390 light" {:equal true :elements 97 :differing 0 :classes 21 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/toasts 1280 light" {:equal true :elements 97 :differing 0 :classes 21 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/lists 390 light" {:equal true :elements 117 :differing 0 :classes 20 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/lists 1280 light" {:equal true :elements 117 :differing 0 :classes 20 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/cards 390 light" {:equal true :elements 118 :differing 0 :classes 21 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/cards 1280 light" {:equal true :elements 118 :differing 0 :classes 21 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/nav 390 light" {:equal true :elements 62 :differing 0 :classes 6 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/nav 1280 light" {:equal true :elements 62 :differing 0 :classes 6 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/aside 390 light" {:equal true :elements 118 :differing 0 :classes 29 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/aside 1280 light" {:equal true :elements 118 :differing 0 :classes 29 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/aside/bare 390 light" {:equal true :elements 109 :differing 0 :classes 19 :served 2 :applied 2 :stale 0 :smaller true :had true}
+           "/aside/bare 1280 light" {:equal true :elements 109 :differing 0 :classes 19 :served 2 :applied 2 :stale 0 :smaller true :had true}}
+   :controls {"a component's class left out" {:equal false :differing 16 :elements 51 :had true :which ["HTML." "BODY." "BUTTON.ui-btn ui-navbar__toggle" "svg.ui-icon" "use."] :served 2 :applied 2 :stale 0}
+              "a class whose rules stand in a media query, left out" {:equal false :differing 16 :elements 118 :had true :which ["DIALOG.ui-dialog ui-dialog--scrollable ui-offcanvas ui-offcanvas--start ui-offcanvas--responsive-md" "DIV.ui-dialog__body" "NAV.ui-sidenav" "UL.ui-sidenav__items" "LI."] :served 2 :applied 2 :stale 0}
+              "a utility left out" {:equal false :differing 1 :elements 118 :had true :which ["BUTTON.ui-btn ui-d-md-none"] :served 2 :applied 2 :stale 0}
+              "a layout class a host writes, left out" {:equal false :differing 8 :elements 51 :had true :which ["HTML." "BODY." "MAIN.wb-main" "DIV.ui-stack" "H2."] :served 2 :applied 2 :stale 0}}
    :icons {"/ 390" {:equal true :icons 21 :differing 0 :inked 21 :named 9 :symbols 9 :served 1 :smaller true :had true}
            "/ 1280" {:equal true :icons 20 :differing 0 :inked 20 :named 9 :symbols 9 :served 1 :smaller true :had true}
            "/toasts 390" {:equal true :icons 18 :differing 0 :inked 18 :named 5 :symbols 5 :served 1 :smaller true :had true}

@@ -628,11 +628,16 @@ for (const [mode, init] of Object.entries(modes)) {
         // smooth scrolls is awaited to its end, which also lets a Chromium just launched draw the
         // frames it can withhold from its first smooth scroll (measured: that scroll's first event
         // already at 0.99 of a width; see `warm`).
-        const ended = () => new Promise(r => { v.addEventListener('scrollend', () => r(true), { once: true }); setTimeout(() => r(false), 10000); });
+        // The end awaited is the one on the slide asked for, not the first: a Chromium withholding
+        // frames delivers the instant scroll's scrollend only after the press below has begun, with
+        // the row still on the slide it started from (measured: 3 of 120 arranges, one frame drawn
+        // in the 450 ms before the press). A row that never gets there is still a red, in 10 s.
+        const ended = (k) => new Promise(r => { const at = () => { const nb = nearest(); if (nb.k === k && nb.off <= 1) { v.removeEventListener('scrollend', at); r(true); } };
+          v.addEventListener('scrollend', at); setTimeout(() => { v.removeEventListener('scrollend', at); r(false); }, 10000); });
         v.scrollTo({ left: sign * from * w, behavior: 'instant' });
-        settle(() => { const pressed = ended(); el.querySelectorAll('.ui-carousel__indicator')[stale].click();
+        settle(() => { const pressed = ended(stale); el.querySelectorAll('.ui-carousel__indicator')[stale].click();
         pressed.then(okPress => { out.pressedTo = { ok: okPress, k: nearest().k, pressing: el.uiPressing };
-        const back = ended(); own({ left: sign * from * w, behavior: 'smooth' });
+        const back = ended(from); own({ left: sign * from * w, behavior: 'smooth' });
         back.then(ok => { out.warmed = ok;
         settle(startTimedOut => {
           const at = nearest(); out.start = { sl: v.scrollLeft, k: at.k, off: at.off, timedOut: startTimedOut };
@@ -679,6 +684,147 @@ for (const [mode, init] of Object.entries(modes)) {
     // Every wrong answer this check names must differ from the right one in some cell, or it could pass for it.
     for (const [what, count] of Object.entries(apart)) if (!count) failed.push(`arrange: no cell told the nearest slide apart from ${what}`);
     seen.apart = apart;
+    return { failed, seen };
+  }, s => s.failed.length === 0);
+  await check('carousel: an end on a slide the press did not aim at leaves the press standing while the row moves or a newer press stands, and ends it there once the row is still four frames on', async () => {
+    // Ends reach the script with a press pending and the row on a slide it did not aim at
+    // (measured): an earlier instant scroll's, which a Chromium withholding frames delivered after
+    // the press began and before its own scroll moved the row; WebKit's, mid the press's own scroll
+    // as the row crossed a slide's start; and the end of a stop (a host's scrollTo, a focus() that
+    // scrolls), before the row moved or after. The script waits four frames — a smooth scroll first
+    // moves the row in the third after its press (Chromium; WebKit the second) — and ends the press
+    // only if the row is still and no newer press was made. The listener reads only the row, so a
+    // dispatched scrollend is such an end. A: one in the press's own task; the press stands four
+    // frames on, and a second press mid-flight counts from the slide aimed at. B: a press stopped
+    // mid-flight back on its start; four frames on it has ended there, and the next counts from
+    // the row. C: one mid-flight, with the start slide moved under the viewport's edge for that task
+    // (WebKit's crossed slide); the press stands four frames on. D: a press stopped before it moved,
+    // an end, and a second press three frames on; four frames on the second stands. Each way along the
+    // row, so rtl's negative positions bite. Not covered: that engines deliver such ends (measured);
+    // in WebKit, D's second press has moved the row by the fourth frame, so only Chromium tells the
+    // newer press apart from the row; and a real end comes inside a frame, an injected one between.
+    const failed = [], seen = {};
+    for (const dir of ['ltr', 'rtl']) for (const travel of ['up', 'down']) for (const kase of ['A', 'B', 'C', 'D']) {
+      const key = `${kase} ${dir} ${travel}`, q = await fresh(true, { reducedMotion: 'no-preference' }); await q.goto(url);
+      const c = q.locator('#g-carousel-dots');
+      await c.evaluate((el, dir) => { el.dir = dir; }, dir); await c.scrollIntoViewIfNeeded(); await q.mouse.move(5, 5);
+      const s = seen[key] = await c.evaluate((el, [travel, kase]) => new Promise(done => {
+        const v = el.querySelector('.ui-carousel__viewport'), w = v.clientWidth, n = v.children.length;
+        const dots = [...el.querySelectorAll('.ui-carousel__indicator')];
+        const marks = () => dots.flatMap((b, i) => b.getAttribute('aria-current') ? [i] : []);
+        const edge = () => v.getBoundingClientRect().left + v.clientLeft;
+        const nearest = () => [...v.children].map((sl, k) => ({ k, off: Math.abs(sl.getBoundingClientRect().left - edge()) })).sort((a, b) => a.off - b.off)[0];
+        const sign = getComputedStyle(v).direction === 'rtl' ? -1 : 1;
+        const button = el.querySelector(travel === 'up' ? '.ui-carousel__next' : '.ui-carousel__prev');
+        const from = travel === 'up' ? 0 : n - 1, to = travel === 'up' ? 1 : n - 2, to2 = travel === 'up' ? 2 : n - 3;
+        const out = { motion: matchMedia('(prefers-reduced-motion: reduce)').matches, snap: getComputedStyle(v).scrollSnapType,
+          rotating: el.hasAttribute('data-ui-rotating'), dirSeen: getComputedStyle(v).direction, w, n, from, to, to2, trusted: [], scrolls: [], moves: [] };
+        // The script's own scrolls once the arrange is done, so a re-aim chain is named.
+        const own = v.scrollTo.bind(v); let recording = false;
+        v.scrollTo = (o) => { if (recording) out.scrolls.push([o && o.left, o && o.behavior]); return own(o); };
+        v.addEventListener('scrollend', (e) => { if (e.isTrusted) { const nb = nearest(); out.trusted.push([nb.k, Math.round(nb.off), v.scrollLeft]); } });
+        // Registered after the script's own, so its frames run after the script's.
+        const frames = (k, f) => requestAnimationFrame(() => k > 1 ? frames(k - 1, f) : f());
+        const state = () => ({ pressing: el.uiPressing, marks: marks(), uiAt: el.uiAt, sl: v.scrollLeft });
+        const settle = (then) => { let last = null, same = 0, reads = 0;
+          const t = setInterval(() => { const a = v.scrollLeft; same = a === last ? same + 1 : 0; last = a;
+            if (same === 2 || ++reads > 40) { clearInterval(t); then(same !== 2); } }, 150); };
+        // An engine's own end with the row on slide k, within 10 s.
+        const ended = (k) => new Promise(r => { const at = (e) => { const nb = nearest(); if (e.isTrusted && nb.k === k && nb.off <= 1) { v.removeEventListener('scrollend', at); r(true); } };
+          v.addEventListener('scrollend', at); setTimeout(() => { v.removeEventListener('scrollend', at); r(false); }, 10000); });
+        const finish = (extra) => settle(timedOut => done({ ...out, ...extra, timedOut, rest: nearest(), sl: v.scrollLeft, marks: marks(), pressing: el.uiPressing }));
+        const inject = () => v.dispatchEvent(new Event('scrollend'));
+        const there = nearest().k === from && nearest().off <= 1;
+        const started = there ? Promise.resolve(true) : ended(from);
+        if (!there) own({ left: sign * from * w, behavior: 'instant' });
+        started.then(okStart => settle(startTimedOut => {
+          out.start = { ok: okStart, k: nearest().k, off: nearest().off, timedOut: startTimedOut };
+          // An injected end reaches the script: with no press pending it marks the slide the row is on.
+          dots.forEach((b, i) => b.toggleAttribute('aria-current', i === to)); inject();
+          out.reach = marks();
+          const base = out.trusted.length, start = v.scrollLeft; recording = true;
+          // Past every wait below (10 s for an end, 6 s to settle): only a hang reaches it.
+          setTimeout(() => done({ ...out, window: true }), 25000);
+          const flight = (f) => v.addEventListener('scroll', () => { const moved = Math.abs(v.scrollLeft - start) / w;
+            out.moves.push(Math.round(moved * 100) / 100); f(moved); });
+          const atClick = () => { out.atClick = { uiAt: el.uiAt, pressing: el.uiPressing, moved: v.scrollLeft !== start, off: nearest().off, k: nearest().k }; };
+          if (kase === 'A') {
+            flight(moved => { if (out.second || !(moved > 0.1 && moved < 0.5)) return;
+              out.second = { moved, off: nearest().off, ends: out.trusted.length - base, pressing: el.uiPressing, before: marks() };
+              const last = ended(to2); button.click(); out.second.uiAt = el.uiAt;
+              last.then(ok => finish({ endedOk: ok })); });
+            button.click(); atClick(); inject();
+            frames(4, () => { out.four = state(); });
+          } else if (kase === 'B') {
+            flight(moved => { if (out.stop || !(moved > 0.1)) return;
+              out.stop = { moved, off: nearest().off, ends: out.trusted.length - base, pressing: el.uiPressing };
+              const back = ended(from); own({ left: sign * from * w, behavior: 'instant' });
+              back.then(ok => { out.back = { ok, at: v.scrollLeft };
+                frames(4, () => { out.four = { ...state(), at: out.back.at };
+                  const last = ended(to); button.click(); out.next = { uiAt: el.uiAt }; last.then(ok2 => finish({ endedOk: ok2 })); }); }); });
+            button.click();
+          } else if (kase === 'C') {
+            flight(moved => { if (out.mid || !(moved > 0.1 && moved < 0.5)) return;
+              const slide = v.children[from], d = edge() - slide.getBoundingClientRect().left;
+              slide.style.translate = d + 'px 0'; const on = nearest(); inject(); slide.style.translate = '';
+              out.mid = { moved, on, pressing: el.uiPressing, ends: out.trusted.length - base };
+              const last = ended(to); frames(4, () => { out.four = state(); last.then(ok => finish({ endedOk: ok })); }); });
+            button.click();
+          } else {
+            button.click(); atClick(); own({ left: sign * from * w, behavior: 'instant' }); out.stopped = v.scrollLeft; inject();
+            const last = ended(to2);
+            frames(3, () => { button.click(); out.second = { uiAt: el.uiAt, sl: v.scrollLeft }; });
+            frames(4, () => { out.four = { ...state(), moved: v.scrollLeft !== start }; last.then(ok => finish({ endedOk: ok })); });
+          }
+        }));
+      }), [travel, kase]);
+      await q.close();
+      const ends = JSON.stringify(s.trusted), scrolls = JSON.stringify(s.scrolls);
+      const stands = (f) => f && f.pressing === true && JSON.stringify(f.marks) === JSON.stringify([f.uiAt]);
+      const restsOn = (k) => s.endedOk && !s.timedOut && s.rest.k === k && s.rest.off <= 1 && JSON.stringify(s.marks) === JSON.stringify([k]) && s.pressing === false;
+      const atRest = (k) => `at rest on ${s.rest && s.rest.k} (${s.rest && Math.round(s.rest.off)} px off), marks ${JSON.stringify(s.marks)}, pressing ${s.pressing}, for slide ${k}: ends ${ends}, script scrolls ${scrolls}`;
+      if (s.window) { failed.push(`${key}: arrange: the 25 s window closed first, reached ${JSON.stringify(Object.keys(s).filter(k => ['start', 'atClick', 'second', 'stop', 'back', 'mid', 'four', 'next'].includes(k)))}: moves ${JSON.stringify(s.moves.slice(0, 12))}, ends ${ends}`); continue; }
+      if (s.motion || s.rotating || s.snap === 'none' || s.dirSeen !== dir) {
+        failed.push(`${key}: arrange: not a still, snapping row in ${dir} (reduced motion ${s.motion}, rotating ${s.rotating}, snap ${s.snap}, dir ${s.dirSeen})`); continue; }
+      if (!s.start || !s.start.ok || s.start.timedOut || s.start.k !== s.from || s.start.off > 1) { failed.push(`${key}: arrange: the row did not start at rest on slide ${s.from}: ${JSON.stringify(s.start)}`); continue; }
+      if (JSON.stringify(s.reach) !== JSON.stringify([s.from])) { failed.push(`${key}: arrange: an injected scrollend did not reach the script (marks ${JSON.stringify(s.reach)}, not [${s.from}])`); continue; }
+      const a = s.atClick, f = s.four;
+      if ((kase === 'A' || kase === 'D') && (!a || a.moved || a.k !== s.from || a.off > 1 || a.uiAt !== s.to || a.pressing !== true)) {
+        failed.push(`${key}: arrange: the end was not injected with a press to ${s.to} pending and the row still on slide ${s.from}: ${JSON.stringify(a)}`); continue; }
+      if (kase === 'A') {
+        const sec = s.second;
+        if (!stands(f)) failed.push(`${key}: four frames after an end on slide ${s.from}, injected before the press's scroll moved the row, the press did not stand (pressing, marks [uiAt]): ${JSON.stringify(f)}`);
+        if (!sec) { failed.push(`${key}: arrange: the row never passed 0.1 to 0.5 widths for the second press (moved ${JSON.stringify(s.moves.slice(0, 12))})`); continue; }
+        if (sec.off <= 1 || sec.ends) { failed.push(`${key}: arrange: the second press came on a slide or after an end of the engine's: ${JSON.stringify(sec)}, ends ${ends}`); continue; }
+        if (sec.pressing !== true || JSON.stringify(sec.before) !== JSON.stringify([s.to]))
+          failed.push(`${key}: mid-flight the press had ended (pressing ${sec.pressing}, marks ${JSON.stringify(sec.before)}) on an end on slide ${s.from} before its scroll began`);
+        if (sec.uiAt !== s.to2) failed.push(`${key}: the second press aimed ${sec.uiAt}, counted from the scroll, not from ${s.to}, the slide aimed at`);
+        if (!restsOn(s.to2)) failed.push(`${key}: ${atRest(s.to2)}`);
+      } else if (kase === 'B') {
+        const st = s.stop;
+        if (!st) { failed.push(`${key}: arrange: the row never passed 0.1 widths (moved ${JSON.stringify(s.moves.slice(0, 12))})`); continue; }
+        if (st.pressing !== true || st.off <= 1 || st.ends) { failed.push(`${key}: arrange: the stop did not land mid the press: ${JSON.stringify(st)}, ends ${ends}`); continue; }
+        if (!s.back || !s.back.ok) { failed.push(`${key}: arrange: no end of the engine's on slide ${s.from} after the stop in 10 s: ends ${ends}`); continue; }
+        if (!f) { failed.push(`${key}: arrange: no four frames read after the stop`); continue; }
+        if (f.sl !== f.at) { failed.push(`${key}: arrange: the row moved after the stop (${f.at} then ${f.sl}), so it was not still: ends ${ends}`); continue; }
+        if (f.pressing !== false || JSON.stringify(f.marks) !== JSON.stringify([s.from]))
+          failed.push(`${key}: four frames after the row stopped still on slide ${s.from}, pressing ${f.pressing}, marks ${JSON.stringify(f.marks)}`);
+        if (!s.next) { failed.push(`${key}: arrange: the next press was never made: ends ${ends}`); continue; }
+        if (s.next.uiAt !== s.to) failed.push(`${key}: the next press aimed ${s.next.uiAt}, not ${s.to}, counted from where the row stopped`);
+        if (!restsOn(s.to)) failed.push(`${key}: ${atRest(s.to)}`);
+      } else if (kase === 'C') {
+        const m = s.mid;
+        if (!m) { failed.push(`${key}: arrange: the row never passed 0.1 to 0.5 widths (moved ${JSON.stringify(s.moves.slice(0, 12))})`); continue; }
+        if (m.on.k !== s.from || m.on.off > 1 || m.pressing !== true || m.ends) { failed.push(`${key}: arrange: the end was not injected mid-flight with slide ${s.from} on the edge and the press pending: ${JSON.stringify(m)}, ends ${ends}`); continue; }
+        if (!stands(f)) failed.push(`${key}: four frames after an end on slide ${s.from} mid the press's scroll, the press did not stand (pressing, marks [uiAt]): ${JSON.stringify(f)}`);
+        if (!restsOn(s.to)) failed.push(`${key}: ${atRest(s.to)}`);
+      } else {
+        if (Math.abs(Math.abs(s.stopped) - s.from * s.w) > 1) { failed.push(`${key}: arrange: the stop did not hold the row on slide ${s.from}: ${s.stopped}`); continue; }
+        if (!s.second || s.second.uiAt !== s.to2) { failed.push(`${key}: the second press, three frames after an end on slide ${s.from}, aimed ${s.second && s.second.uiAt}, not ${s.to2}: the first had ended`); continue; }
+        if (!stands(f)) failed.push(`${key}: four frames after an end on slide ${s.from}, the first press's rest ended the second (row ${f && f.moved ? 'moving' : 'still'}): ${JSON.stringify(f)}`);
+        if (!restsOn(s.to2)) failed.push(`${key}: ${atRest(s.to2)}`);
+      }
+    }
     return { failed, seen };
   }, s => s.failed.length === 0);
   await check('spinner and placeholder: a bar takes its width over the last bar\'s shorter one and its size\'s height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped', async () => {

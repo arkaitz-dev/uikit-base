@@ -38,6 +38,17 @@ can draw.
 - Under forced colours an icon takes the system colour of what it stands in — the text,
   a button, a link — and no kind's ink survives there (an svg otherwise keeps its
   author's colour, so a toast's dark red stayed on a black canvas).
+- **Fixed:** a carousel press could be ended by a scroll end on a slide it did not aim at —
+  an earlier scroll's end a Chromium withholding frames delivered after the press began, or
+  WebKit's end mid the press's own scroll as the row crossed a slide's start (both measured).
+  The wrong slide was marked, and a second quick press counted from where the row happened
+  to be, skipping or repeating a slide. Such an end now ends the press only once the row is
+  still four frames on and no newer press was made: a smooth scroll first moves the row in
+  its third frame in Chromium (still so at 16× CPU throttling) and its second in WebKit, so a
+  row still in the fourth was stopped — by a hand, a host's `scrollTo`, a `focus()` — and the
+  press ends there, as before. The script's bound is 217 lines of code (from 212), by the
+  user's decision. A browser check holds it in every engine and mode, both directions and
+  both ways along the row.
 
 ### In your app
 

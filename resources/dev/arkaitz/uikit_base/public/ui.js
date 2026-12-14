@@ -194,15 +194,18 @@
   // slides, so a press counts from the slide last aimed at.
   (function () {
   var stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  function frames(n, f) { requestAnimationFrame(() => n > 1 ? frames(n - 1, f) : f()); }
   function go(carousel, step, to) {
     var view = carousel.querySelector(".ui-carousel__viewport"), n = view ? view.children.length : 0;
     if (!n || !view.clientWidth) return;
     // Until a scroll ends, scrollLeft has not caught up (it may not have moved at all yet): a
-    // press counts from the slide aimed at, however long the scroll takes, until its scrollend.
+    // press counts from the slide aimed at, however long the scroll takes, until its scrollend
+    // (or a stop's, once the row is still).
     var fade = carousel.hasAttribute("data-ui-fade"), aimed = fade || carousel.uiPressing;
     var from = aimed ? carousel.uiAt || 0 : Math.round(Math.abs(view.scrollLeft) / view.clientWidth);
     carousel.uiAt = to ?? (from + step + n) % n;
     carousel.uiPressing = true;
+    carousel.uiPress = (carousel.uiPress || 0) + 1;
     show(carousel, carousel.uiAt);
     if (fade) return;
     var sign = getComputedStyle(view).direction === "rtl" ? -1 : 1;
@@ -251,9 +254,20 @@
             && requestAnimationFrame(() => requestAnimationFrame(() => view.scrollLeft === at
             && view.scrollTo({ behavior: stillMotion.matches ? "auto" : "smooth", left: Math.sign(at) * view.clientWidth
               * (carousel.uiPressing ? carousel.uiAt || 0 : Math.round(Math.abs(at) / view.clientWidth)) })));
-        carousel.uiPressing = false;
-        if (carousel.hasAttribute("data-ui-fade")) return;
-        show(carousel, Math.round(Math.abs(view.scrollLeft) / view.clientWidth));
+        var k = Math.round(Math.abs(at) / view.clientWidth), press = carousel.uiPress, rest = () => {
+          carousel.uiPressing = false;
+          if (!carousel.hasAttribute("data-ui-fade")) show(carousel, k); };
+        // An end on a slide other than the one pressed, the press pending, is another scroll's end
+        // delivered late (a Chromium withholding frames) before the press's scroll moves the row,
+        // one mid the press's (WebKit), or the end of a stop: a hand's, a host's scrollTo, a focus()
+        // that scrolls, before the row moved or after (all measured). A smooth scroll first moves
+        // the row in the third frame after its press (Chromium, at 16x CPU throttling too; WebKit
+        // the second; measured on the gallery, so one frame to spare is policy, not proof), and
+        // the first of these frames is the end's own: a row still in the fourth was stopped, and
+        // the press ends there, unless another was made meanwhile.
+        if (carousel.uiPressing && k !== (carousel.uiAt || 0))
+          return frames(4, () => view.scrollLeft === at && carousel.uiPress === press && rest());
+        rest();
       });
       if (!ms || stillMotion.matches) return;
       rotate(carousel, true);

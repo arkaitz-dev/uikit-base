@@ -1,8 +1,8 @@
 (ns dev.arkaitz.uikit-base.shake-checks-test
   "Whether the kit's sheets, cut to the classes a page writes, draw that page as the whole
-  sheets do is judged by real engines: test/browser/shake-check.mjs loads each gallery page
-  twice, with the whole sheets and with the cut ones, and compares every element's computed
-  style; test/resources/shake-checks.edn records what it saw. This holds the record to the
+  sheets do is judged by real engines: test/browser/shake-check.mjs reads each gallery page
+  with the whole sheets, points the same document's links at the cut ones, and compares every
+  element's computed style; test/resources/shake-checks.edn records what it saw. This holds the record to the
   bytes — the sheets, the script, the cut, the check and the pages it read — so a change to
   any reds here until the checks run again, since no JVM test can see a page drawn."
   (:require [clojure.edn :as edn]
@@ -48,12 +48,15 @@
       (is (= 18 (count pages)) (str engine " recorded every page the check reads, " (count pages)))
       (is (= [] (sort (keep (fn [[page {:keys [equal]}]] (when-not (true? equal) page)) pages)))
           (str "pages " engine " drew differently with the cut sheets"))
-      (is (every? (fn [[_ {:keys [elements classes served smaller]}]] (and (pos? elements) (pos? classes) (<= 2 served) (true? smaller))) pages)
-          (str "witness: on every page " engine " compared elements, kept classes, was served both cut sheets, and the cut kit.css was the smaller"))
+      (is (= [] (sort (keep (fn [[page {:keys [served applied stale]}]] (when-not (= [2 2 0] [served applied stale]) [page served applied stale])) pages)))
+          (str "witness: on every page " engine " was served both cut sheets once and drew with them, no whole one left: [page served applied stale]"))
+      (is (every? (fn [[_ {:keys [elements classes smaller]}]] (and (pos? elements) (pos? classes) (true? smaller))) pages)
+          (str "witness: on every page " engine " compared elements, kept classes, and the cut kit.css was the smaller"))
       (is (< 2000 (reduce + (map :elements (vals pages)))) (str "witness: " engine " compared thousands of elements in all"))
       (is (= (set controls) (set (keys recorded))) (str engine " recorded exactly the controls the check declares"))
-      (doseq [[control {:keys [equal had differing]}] recorded]
+      (doseq [[control {:keys [equal had differing served applied stale]}] recorded]
         (is (true? had) (str "witness: " engine ", " control ": the page had the class that was left out"))
+        (is (= [2 2 0] [served applied stale]) (str "witness: " engine ", " control ": drew with both cut sheets, no whole one left, [served applied stale]"))
         (is (and (false? equal) (pos? differing))
             (str engine " told the page apart once " control " — the comparison can fail"))))))
 

@@ -6,8 +6,8 @@
 // For each gallery page, at a narrow and a wide window — the gallery itself light and dark: the page is loaded
 // with the whole sheets and the computed style of every element, and of its ::before and
 // ::after, is read; the classes the DOM holds are sent to the probe, which answers both sheets
-// cut to exactly those; the page is loaded again with the cut sheets in their place, and every
-// style must be the one read before. The browser names what is kept, so the cut is judged
+// cut to exactly those; the same document's links are pointed at the cut sheets (not a second
+// load: see `compare`), and every style must be the one read before. The browser names what is kept, so the cut is judged
 // apart from the scan of a host's sources. Motion is asked reduced, and each page is read once
 // it has settled, so no style is read in the middle of a change.
 //
@@ -63,29 +63,49 @@ const tags = (page) => page.evaluate(() => [...document.querySelectorAll('*')].m
 const named = (shape, before, after) => { const lines = shape.split('\n');
   return before.flatMap((h, i) => h === after[i] ? [] : [lines[i]]).slice(0, 5); };
 
+// The cut sheets take the whole ones' place in the SAME document, through its own <link>s,
+// rather than in a second load of the page: two loads of one page with the very same whole
+// sheets drew it differently in WebKit 26 (measured 2026-12-14, whole against whole: the
+// label of an inline field 32.59 then 32.02 px wide, a few loads in a hundred; swapped in
+// place, none), so a second load compared the engine with itself as much as the cut with the
+// whole. What this gives up is the cut sheets at the page's first paint: what the script reads
+// once at load (the bar's fit, the spy's padding) are styles this reads in the same document.
+// Each cut sheet is served ending in a rule that matches nothing, read back from the document,
+// so a sheet never swapped, or a whole one left beside it, cannot pass for the cut.
+const mark = '@media not all{.shake-cut{}}';
+const swap = (page, names) => page.evaluate((names) => Promise.all(names.map(name => new Promise((ok, no) => {
+  const links = [...document.querySelectorAll('link[rel="stylesheet"]')].filter(l => new URL(l.href).pathname === '/ui/' + name);
+  if (links.length !== 1) return no(new Error(links.length + ' links to /ui/' + name));
+  const t = setTimeout(() => no(new Error('the cut ' + name + ' never loaded')), 10000);
+  links[0].addEventListener('load', () => { clearTimeout(t); ok(); }, { once: true });
+  links[0].addEventListener('error', () => { clearTimeout(t); no(new Error('the cut ' + name + ' failed to load')); }, { once: true });
+  links[0].href = '/ui/' + name + '?cut';
+}))).then(() => { const ui = [...document.styleSheets].filter(s => s.href && names.includes(new URL(s.href).pathname.slice(4)));
+  return { applied: ui.filter(s => new URL(s.href).search === '?cut' && s.cssRules[s.cssRules.length - 1]?.cssText.includes('shake-cut')).length,
+           stale: ui.filter(s => new URL(s.href).search !== '?cut').length }; }), names);
+
 async function compare(route, width, scheme, drop) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, reducedMotion: 'reduce' });
   try {
-    const whole = await context.newPage();
-    await whole.goto(base + route, { waitUntil: 'load' });
-    await whole.waitForTimeout(200);
-    const found = await classes(whole), kept = found.filter(c => c !== drop);
-    const before = await styles(whole), shape = await tags(whole);
+    const page = await context.newPage();
+    await page.goto(base + route, { waitUntil: 'load' });
+    await page.waitForTimeout(200);
+    const found = await classes(page), kept = found.filter(c => c !== drop);
+    const before = await styles(page), shape = await tags(page);
     const answer = await context.request.post(base + '/__cut', { data: kept.join('\n'), headers: { 'Content-Type': 'text/plain' } });
     if (!answer.ok()) throw new Error('the probe refused the cut: ' + answer.status());
     const sheets = await answer.json();
-    const cut = await context.newPage();
     let served = 0;
     for (const [name, css] of Object.entries(sheets))
-      await cut.route('**/ui/' + name, r => { served++; return r.fulfill({ status: 200, contentType: 'text/css', body: css }); });
-    await cut.goto(base + route, { waitUntil: 'load' });
-    await cut.waitForTimeout(200);
-    const after = await styles(cut), shapeAfter = await tags(cut);
+      await page.route(u => new URL(u).pathname === '/ui/' + name && new URL(u).search === '?cut',
+                       r => { served++; return r.fulfill({ status: 200, contentType: 'text/css', body: css + '\n' + mark }); });
+    const { applied, stale } = await swap(page, Object.keys(sheets));
+    const after = await styles(page), shapeAfter = await tags(page);
     const differing = before.reduce((n, s, i) => n + (s === after[i] ? 0 : 1), 0);
     const whole_len = (await (await context.request.get(base + '/ui/kit.css')).text()).length;
     return { equal: shape === shapeAfter && before.length === after.length && differing === 0, elements: before.length, differing,
              ...(differing ? { which: named(shape, before, after) } : {}),
-             classes: kept.length, served, smaller: sheets['kit.css'].length < whole_len, had: drop === null || found.includes(drop) };
+             classes: kept.length, served, applied, stale, smaller: sheets['kit.css'].length < whole_len, had: drop === null || found.includes(drop) };
   } finally { await context.close(); }
 }
 
@@ -96,7 +116,7 @@ for (const [name, route, width, drop] of [
   ['a class whose rules stand in a media query, left out', '/aside', 1280, 'ui-sidenav'],
   ['a utility left out', '/aside', 1280, 'ui-d-md-none'],
   ['a layout class a host writes, left out', '/second', 1280, 'ui-stack']]) {
-  try { const r = await compare(route, width, 'light', drop); controls[name] = { equal: r.equal, differing: r.differing, elements: r.elements, had: r.had, which: r.which }; }
+  try { const r = await compare(route, width, 'light', drop); controls[name] = { equal: r.equal, differing: r.differing, elements: r.elements, had: r.had, which: r.which, served: r.served, applied: r.applied, stale: r.stale }; }
   catch (e) { controls[name] = { equal: true, error: String(e).split('\n')[0] }; }
 }
 
