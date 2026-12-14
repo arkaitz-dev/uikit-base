@@ -5,7 +5,7 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
-## 0.11.0 — unreleased
+## 0.11.0 — 2026-12-14
 
 Icons: Lucide's, drawn from one sprite the jar carries, cut in a release to the ones a host
 can draw.
