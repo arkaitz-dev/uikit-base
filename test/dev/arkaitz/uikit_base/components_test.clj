@@ -257,16 +257,12 @@
     (is (= (svg "aria-label=\"About &lt;it&gt; &amp; &quot;q&quot;\" class=\"ui-icon\" role=\"img\"" "/ui/icons.svg#info")
            (html (ui/icon req :lucide/info {:label "About <it> & \"q\""})))
         "named: an image of that name, escaped, and not hidden")
-    (doseq [[t cls] {:primary "ui-icon ui-icon--primary" :muted "ui-icon ui-icon--muted" :success "ui-icon ui-icon--success"
-                     :info "ui-icon ui-icon--info" :warning "ui-icon ui-icon--warning" :danger "ui-icon ui-icon--danger"}]
-      (is (= (svg (str "aria-hidden=\"true\" class=\"" cls "\"") "/ui/icons.svg#x") (html (ui/icon req :lucide/x {:tone t})))
-          (str "a tone is a class: " t)))
     (is (= (svg "aria-hidden=\"true\" class=\"ui-icon ui-icon--flip\"" "/ui/icons.svg#x") (html (ui/icon req :lucide/x {:flip? true})))
         "mirrored right to left by a class")
     (is (= (html (ui/icon req :lucide/x)) (html (ui/icon req :lucide/x {:flip? false}))) "and not unless asked")
-    (is (= (svg "aria-label=\"L\" class=\"ui-icon ui-icon--muted ui-icon--flip\" role=\"img\"" "/ui/icons.svg#x")
-           (html (ui/icon req :lucide/x {:tone :muted :flip? true :label "L"})))
-        "tone, mirror and name together")
+    (is (= (svg "aria-label=\"L\" class=\"ui-icon ui-icon--flip\" role=\"img\"" "/ui/icons.svg#x")
+           (html (ui/icon req :lucide/x {:flip? true :label "L"})))
+        "mirror and name together")
     (is (= (svg "aria-hidden=\"true\" class=\"ui-icon mine\" data-x=\"1\" id=\"i\"" "/ui/icons.svg#x")
            (html (ui/icon req :lucide/x {:id "i" :class "mine" :data-x "1" :aria-hidden "false"})))
         "the caller's attributes kept, its class after the kit's, its hiding not")
@@ -292,10 +288,6 @@
     (is (= ["uikit-base: an icon is named :lucide/<name>" {:icon n}] (refusal #(ui/icon req n))) (pr-str n)))
   (is (= ["uikit-base: the kit's sprite has no icon named no-such-icon — Lucide has none, or a release's cut left it out: see :safelist-icons in the shake step" {:icon :lucide/no-such-icon}] (refusal #(ui/icon req :lucide/no-such-icon))))
   (is (= ["uikit-base: the kit's sprite has no icon named X — Lucide has none, or a release's cut left it out: see :safelist-icons in the shake step" {:icon :lucide/X}] (refusal #(ui/icon req :lucide/X))) "a name is Lucide's own spelling")
-  (doseq [t [:secondary "danger" :link]]
-    (is (= ["uikit-base: an icon's :tone is :primary, :muted, :success, :info, :warning or :danger" {:tone t}]
-           (refusal #(ui/icon req :lucide/x {:tone t})))
-        (pr-str t)))
   (doseq [l ["" "  " :k false]]
     (is (= ["uikit-base: an icon with a :label is named by its label" {:label l}] (refusal #(ui/icon req :lucide/x {:label l})))
         (pr-str l)))
@@ -369,7 +361,7 @@
                             (ui/tabs-nav req {:label "S" :items [["/a" "A"]] :current "/a"})
                             (ui/page-head {:title "t" :subtitle "s" :actions [(ui/link-button "/a" "x")]})
                             (for [k [:ok :info :warning :error]] (ui/notice req k "x"))
-                            (for [t [:primary :muted :success :info :warning :danger]] (ui/icon req :lucide/x {:tone t :flip? true}))
+                            (ui/icon req :lucide/x {:flip? true})
                             (ui/table {:caption "c" :head ["h"] :rows [["a" "b"]] :row-header? true :scroll-label "s"})
                             (ui/pager req {:previous "/a" :next "/b" :where "w"})
                             (ui/rows (ui/row "x"))
@@ -411,20 +403,18 @@
                             (ui/collapse {:summary "s"} "b") (ui/accordion {:items [["a" "b"]]})
                             (ui/scroller {:label "s"} "a")))
         classes (set (mapcat #(str/split % #" ") (map second (re-seq #"class=\"([^\"]*)\"" markup))))]
-    (is (= 168 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two; N5a's grown and two sized spinners, four bar widths and three bar heights; N5b's toasts, never emitted here before, 14: the region and its eight placements, the toast, its kind, filled, its body and its close; N5c's primary badge and the shown progress's field, head and value, 4; N5d's flush accordion, numbered list group, its four rows and an action's row, 7; N5e's card subtitle, body, band, four rows and overlay, 8; N5f's pager gap, 1; U2's icon, its six tones, its mirror and a notice's body, 9 — a count measured once: " (sort classes)))
+    (is (= 162 (count classes)) (str "witness: the classes emitted — 0.5.0's 56, then K9's six outlines, link, block, button-group and close, K10's two sizes, switch, range, floating field, input group and its text, K11's alert and its three parts, corner badge, progress and its two, meter, spinner, placeholders and placeholder, K12's list group and its three, four table variants, numbered pages and two pager sizes, pills, fill and justify, K13's card image, card nav, card group, figure and its two, collapse and its two, accordion and its three, scroller and its two; N5a's grown and two sized spinners, four bar widths and three bar heights; N5b's toasts, never emitted here before, 14: the region and its eight placements, the toast, its kind, filled, its body and its close; N5c's primary badge and the shown progress's field, head and value, 4; N5d's flush accordion, numbered list group, its four rows and an action's row, 7; N5e's card subtitle, body, band, four rows and overlay, 8; N5f's pager gap, 1; U2's icon, its mirror and a notice's body, 3 — a count measured once: " (sort classes)))
     ;; A rule may lead with the class alone, with another (`.ui-toast--filled.ui-toast--ok` styles a
     ;; filled toast kind by kind), or as the parent of what it styles (`.ui-table--striped > tbody`, a
     ;; modifier styling its rows), or in one direction of the page (`.ui-icon--flip:dir(rtl)`, a
-    ;; mirror only right to left), or everywhere but inside another (`.ui-icon--danger:not(:where(
-    ;; .ui-btn:active) *)`, a tone off in a pressed button); a class seen only further back, after
+    ;; mirror only right to left); a class seen only further back, after
     ;; another, or only in a state of the user's (`:hover`, `:focus-visible`) leads nothing.
-    (let [styled? (fn [css c] (re-find (re-pattern (str "(?m)(^\\s*|[,{}]\\s*)\\." c "(:dir\\((ltr|rtl)\\)|:not\\(:where\\([^{}]*?\\) \\*\\))?(\\s*[,{>]|\\.[\\w-]+\\s*[,{>])")) css))]
-      (is (= [true true true true false false false false true] [(boolean (styled? ".a { x: 1; }" "a")) (boolean (styled? ".a.b { x: 1; }" "a"))
+    (let [styled? (fn [css c] (re-find (re-pattern (str "(?m)(^\\s*|[,{}]\\s*)\\." c "(:dir\\((ltr|rtl)\\))?(\\s*[,{>]|\\.[\\w-]+\\s*[,{>])")) css))]
+      (is (= [true true true true false false false false] [(boolean (styled? ".a { x: 1; }" "a")) (boolean (styled? ".a.b { x: 1; }" "a"))
                                                       (boolean (styled? ".a > .b { x: 1; }" "a")) (boolean (styled? ".a:dir(rtl) { x: 1; }" "a"))
                                                       (boolean (styled? ".a .b { x: 1; }" "a")) (boolean (styled? ".b.a { x: 1; }" "a"))
-                                                      (boolean (styled? ".ab:dir(rtl) { x: 1; }" "a")) (boolean (styled? ".a:hover { x: 1; }" "a"))
-                                                      (boolean (styled? ".a:not(:where(.b:active) *) { x: 1; }" "a"))])
-          "witness: a class alone, leading a compound, as a parent, in one direction or outside another leads a rule; further back, trailing, a longer name or a user's state does not")
+                                                      (boolean (styled? ".ab:dir(rtl) { x: 1; }" "a")) (boolean (styled? ".a:hover { x: 1; }" "a"))])
+          "witness: a class alone, leading a compound, as a parent or in one direction leads a rule; further back, trailing, a longer name or a user's state does not")
       (is (= [] (remove #(styled? kit %) classes))
           "each is a rule's whole subject in kit.css, alone or with another class: a class the kit does not style is a component nobody styled"))))
 

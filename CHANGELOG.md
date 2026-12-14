@@ -24,9 +24,9 @@ can draw.
   every canvas the kit paints it on, the icons' AAA as the text's. The light scheme is
   unchanged.
 - New: `(ui/icon request :lucide/name opts?)`, decorative unless `:label` names it, in the
-  text's colour or a palette family's ink with `:tone`, mirrored right to left with
-  `:flip? true`. A name the sprite does not hold, a foreign keyword, an unknown tone or a
-  blank label is refused. Inside a pressed button a tone does not apply.
+  colour of the text around it, mirrored right to left with `:flip? true`. A name the
+  sprite does not hold, a foreign keyword or a blank label is refused. It has no colour of
+  its own: in a family's ink it is inside text in that ink (`ui-text-danger`).
 - The sprite is built, never committed: `clojure -T:build icons` downloads lucide-static
   1.91.0, checks npm's sha512, and writes `public/icons.svg`, 2509 icons; its sha256 is
   pinned in `build/icons.edn`, and Lucide's licence ships beside it in the jar.
@@ -36,11 +36,8 @@ can draw.
   line. It answers `:icons {:kept :before :after}`. New: `shake/cut-sprite`,
   `testing/icons`.
 - Under forced colours an icon takes the system colour of what it stands in — the text,
-  a button, a link — and no tone or kind's ink survives there (an svg otherwise keeps its
-  author's colour, so a dark red tone stayed on a black canvas).
-- A `:tone` paints only where the icon stands on a canvas: inside a pressed button it keeps
-  the button's ink, and inside a disabled control (`:disabled`, `aria-disabled="true"`) it
-  takes the control's disabled ink, as its words do.
+  a button, a link — and no kind's ink survives there (an svg otherwise keeps its
+  author's colour, so a toast's dark red stayed on a black canvas).
 
 ### In your app
 

@@ -3373,36 +3373,6 @@ for (const [mode, init] of Object.entries(modes)) {
     await q.setViewportSize({ width: 420, height: 700 }); await q.waitForTimeout(250);
     const open = await q.evaluate(() => document.getElementById('g-nav').matches(':popover-open')); await q.close(); return { open, errs };
   }, s => s.open && s.errs.length === 0);
-  // A tone is held to 7:1 on the canvases; a pressed button's ground is none of them, so there
-  // its icon keeps the button's own ink (user decision 2026-12-13). Witnesses first: the tone
-  // paints on the page and in a button at rest, and the button's ink is another colour, so an
-  // icon equal to it was not painted the tone. A button that cannot be used, by the attribute or
-  // by aria, draws it in its words' disabled ink, as the same decision says.
-  await check('icon: a tone paints its family\'s ink, and inside a pressed button, by a pointer or by aria, the button\'s own, and inside a disabled one its disabled ink', async () => {
-    const [q, errs] = await pageAt(1024, '/');
-    const at = await q.evaluate(() => {
-      const ink = (v) => { const d = document.createElement('div'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
-      const mk = (id, pressed, attr) => { const b = document.createElement('button'); b.className = 'ui-btn'; b.id = id; b.type = 'button';
-        if (pressed) b.setAttribute('aria-pressed', 'true');
-        if (attr) b.setAttribute(attr, attr === 'disabled' ? '' : 'true');
-        b.innerHTML = '<svg class="ui-icon ui-icon--danger" aria-hidden="true"></svg> Go'; document.querySelector('main').prepend(b); return b; };
-      const col = (e) => e && getComputedStyle(e).color, rest = mk('t-rest', false), aria = mk('t-aria', true);
-      const off = mk('t-off', false, 'disabled'), ariaOff = mk('t-aria-off', false, 'aria-disabled');
-      return { danger: ink('--ui-danger-ink'), offInk: ink('--ui-disabled-fg'), page: col(document.getElementById('g-icon-danger')),
-        off: col(off.querySelector('svg')), offBtn: col(off), ariaOff: col(ariaOff.querySelector('svg')), ariaOffBtn: col(ariaOff),
-        rest: col(rest.querySelector('svg')), restBtn: col(rest), aria: col(aria.querySelector('svg')), ariaBtn: col(aria) };
-    });
-    const box = await q.locator('#t-rest').boundingBox();
-    await q.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await q.mouse.down(); await frames(q);
-    const active = await q.evaluate(() => { const b = document.getElementById('t-rest');
-      return { on: b.matches(':active'), icon: getComputedStyle(b.querySelector('svg')).color, btn: getComputedStyle(b).color }; });
-    await q.mouse.up(); await q.close();
-    return { ...at, active, errs };
-  }, s => s.page === s.danger && s.rest === s.danger && s.restBtn !== s.danger && s.aria === s.ariaBtn
-        && s.active.on && s.active.btn !== s.danger && s.active.icon === s.active.btn
-        && s.offInk !== s.danger && s.offBtn === s.offInk && s.off === s.offInk && s.ariaOffBtn === s.offInk && s.ariaOff === s.offInk
-        && s.errs.length === 0);
-
   // Icons, judged by their pixels at two device pixels a CSS pixel against a swatch of the colour
   // their rule names, painted on the same page by the same engine: equal bytes, no tolerance. A
   // pixel wholly inside a stroke at any angle needs a stroke 1.5·√2 = 2.13 device pixels wide (at
@@ -3458,10 +3428,8 @@ for (const [mode, init] of Object.entries(modes)) {
   };
   // What each icon is painted in: a palette token where its rule names one, else the colour of the
   // element it stands in, since it follows `currentColor`.
-  const toneInks = [['primary', '--ui-link'], ['muted', '--ui-text-muted'], ['success', '--ui-success-ink'], ['info', '--ui-info-ink'], ['warning', '--ui-warning-ink'], ['danger', '--ui-danger-ink']];
   const inkedIcons = {
     '/ 1024': [['#g-icons > .ui-icon:first-child', { ctx: '#g-icons' }],
-               ...toneInks.map(([t, v]) => [`#g-icon-${t}`, { token: v }]),
                ['.ui-notice--ok:not(.ui-alert) > .ui-icon', { token: '--ui-success-ink' }],
                ['.ui-notice--error > .ui-icon', { token: '--ui-danger-ink' }],
                ['.ui-alert.ui-notice--warning > .ui-icon', { token: '--ui-warning-ink' }],
@@ -3475,8 +3443,8 @@ for (const [mode, init] of Object.entries(modes)) {
   // by checks of the carousel's own: a release without that section must not fail the others.
   const chevronIcons = { '/ 1024': [['.ui-carousel__prev > .ui-icon', { ctx: '.ui-carousel__prev' }],
                                     ['.ui-carousel__next > .ui-icon', { ctx: '.ui-carousel__next' }]] };
-  // The gallery's own toasts stand fixed over the page, one of them over the row of tones
-  // (measured): on `/` they are taken away first, and the toasts' icons are read on /toasts.
+  // The gallery's own toasts stand fixed over the page, over the icons read there (measured): on
+  // `/` they are taken away first, and the toasts' icons are read on /toasts.
   const iconsAt = async (at, opts) => { const [path, width] = at.split(' '), [q, errs] = await iconPage(path, +width, opts);
     if (path === '/') await q.evaluate(() => document.querySelectorAll('.ui-toasts').forEach(t => t.remove()));
     return [q, errs]; };
@@ -3495,11 +3463,8 @@ for (const [mode, init] of Object.entries(modes)) {
       // Read before any shot: in WebKit each of Playwright's screenshots adds a <style> the policy
       // refuses (measured: one style-src-elem per shot, whatever its options), the harness's own.
       await frames(q); const csp = await q.evaluate(() => [...window.__csp]);
-      const para = at === '/ 1024' ? await swatch(q, (await q.evaluate(() => getComputedStyle(document.getElementById('g-icons')).color))) : null;
       for (const [sel, spec] of icons) {
         const row = await inkOf(q, sel, spec); rows[`${scheme} ${at} ${sel}`] = row; failed.push(...inkFailures(row, `${scheme} ${at}`));
-        // A tone's own witness: were its ink the paragraph's, a tone rule gone would go unseen.
-        if (para && sel.startsWith('#g-icon-') && row.want === para) failed.push(`${scheme} ${sel}: its tone's ink is the paragraph's own, so the tone cannot be seen`);
       }
       await q.close();
       if (errs.length || csp.length) failed.push(`${scheme} ${at}: errors ${errs.join('; ')} policy ${csp.join(' ')}`);
@@ -3509,25 +3474,25 @@ for (const [mode, init] of Object.entries(modes)) {
   await check('icon: each one the kit and the gallery draw paints its mark in its rule\'s ink, light and dark', () => inkRows(inkedIcons),
     s => s.failed.length === 0 && s.rows === 2 * Object.values(inkedIcons).flat().length);
   // Forced colours: an svg keeps an author's colour there (its UA rule), so the kit lets it take the
-  // system's; each icon is then painted in the colour forced on what it stands in, and no tone's ink
+  // system's; each icon is then painted in the colour forced on what it stands in, and no kind's ink
   // survives. Chromium alone emulates forced colours; WebKit has nothing to emulate them with.
   const forcedRows = async (table) => {
     const failed = []; let rows = 0;
     for (const scheme of ['light', 'dark']) for (const at of Object.keys(table)) {
       const [q, errs] = await iconsAt(at, { colorScheme: scheme });
-      const tones = {}; for (const [sel, spec] of table[at]) if (spec.token) tones[sel] = await swatch(q, `var(${spec.token})`);
+      const inks = {}; for (const [sel, spec] of table[at]) if (spec.token) inks[sel] = await swatch(q, `var(${spec.token})`);
       await q.emulateMedia({ forcedColors: 'active' }); await frames(q);
       if (!(await q.evaluate(() => matchMedia('(forced-colors: active)').matches))) failed.push(`${scheme} ${at}: forced colours are not active`);
       for (const [sel, spec] of table[at]) {
         const row = await inkOf(q, sel, { ctx: 'parent' }); rows++; failed.push(...inkFailures(row, `forced ${scheme} ${at}`));
-        if (tones[sel] && tones[sel] !== row.want) { const kept = await inkOf(q, sel, {}, tones[sel]);
-          if (kept.own > 0) failed.push(`forced ${scheme} ${at} ${sel}: ${kept.own} of its pixels still in its tone's ink ${tones[sel]}`); }
+        if (inks[sel] && inks[sel] !== row.want) { const kept = await inkOf(q, sel, {}, inks[sel]);
+          if (kept.own > 0) failed.push(`forced ${scheme} ${at} ${sel}: ${kept.own} of its pixels still in its ink ${inks[sel]}`); }
       }
       await q.close(); if (errs.length) failed.push(`${scheme} ${at}: ${errs.join('; ')}`);
     }
     return { failed, rows };
   };
-  await check('icon: under forced colours each one is painted in the colour forced on what it stands in, and no tone survives',
+  await check('icon: under forced colours each one is painted in the colour forced on what it stands in, and no kind\'s ink survives',
     async () => engine === 'chromium' ? forcedRows({ '/ 1024': inkedIcons['/ 1024'], '/toasts 1024': inkedIcons['/toasts 1024'] }) : { engine, failed: [], rows: 0 },
     s => s.failed.length === 0 && (s.engine === 'webkit' || s.rows === 2 * (inkedIcons['/ 1024'].length + inkedIcons['/toasts 1024'].length)));
   await check('carousel: its Previous and Next draw their chevrons in their button\'s ink, light and dark, and under forced colours in the colour forced on it', async () => {
@@ -3575,7 +3540,7 @@ for (const [mode, init] of Object.entries(modes)) {
     return { count: uses.length, paths: [...new Set(uses.map(u => u.pathname))], named: [...new Set(uses.map(u => u.hash.slice(1)))],
       missing: [...new Set(uses.filter(u => !(ids[u.href.split('#')[0]] || []).includes(u.hash.slice(1))).map(u => u.hash.slice(1)))] }; });
   await check('icon: every <use> on every gallery page names a symbol of the sprite it points at, and an absent one is named and paints nothing', async () => {
-    const failed = [], named = new Set(), kit = ['x', 'menu', 'chevron-left', 'chevron-right', 'circle-check', 'info', 'triangle-alert', 'circle-x', 'star', 'arrow-right', 'circle'];
+    const failed = [], named = new Set(), kit = ['x', 'menu', 'chevron-left', 'chevron-right', 'circle-check', 'info', 'triangle-alert', 'circle-x', 'star', 'arrow-right'];
     for (const path of ['/', '/second', '/third', '/toasts', '/lists', '/cards', '/nav', '/aside', '/aside/bare', '/no-items', '/sections']) {
       const [q, errs] = await pageAt(1024, path), u = await usesOf(q); await q.close();
       if (u.missing.length) failed.push(`${path}: ${u.missing.join(', ')} not in the sprite`);

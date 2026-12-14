@@ -504,18 +504,18 @@ carries (`/ui/icons.svg`, Lucide 1.91.0 under its ISC licence, shipped beside it
 (ui/icon request :lucide/star)                                    ; decorative: aria-hidden
 (ui/icon request :lucide/trash-2 {:label "Delete"})               ; role="img", named
 (ui/icon request :lucide/arrow-right {:flip? true})               ; mirrored right to left
-(ui/icon request :lucide/circle-alert {:tone :danger})            ; the family's text ink
+[:span.ui-text-danger (ui/icon request :lucide/circle-alert) " Failed"] ; in its words' ink
 ```
 
 - An icon is drawn in the colour of the text around it (`currentColor`), 1.25em square, so
-  it follows the words it stands beside, a button's ink, forced colours and print. `:tone`
-  takes `:primary :muted :success :info :warning :danger` and paints that family's text
-  ink, at 7:1 on the kit's canvases — the page, a surface, a raised one, a hovered row —
-  as every text of the kit is: AAA.
-  Inside a pressed button a tone does not apply, and the icon keeps the button's own ink.
-- A name Lucide has no icon for, a keyword outside `lucide`, a tone the kit does not have
-  or a blank label is refused, naming it. So is a name a release's cut left out of the
-  sprite: see `:safelist-icons` above.
+  it follows the words it stands beside, a button's ink, forced colours and print. It has
+  no colour of its own: the kit solves its text at 7:1 on every ground it paints it on, so
+  its icons read at AAA there too. An icon in a family's ink is one inside text in that
+  ink, as `ui-text-danger` above; a colour a host sets in place of the kit's is the host's
+  to hold.
+- A name Lucide has no icon for, a keyword outside `lucide` or a blank label is refused,
+  naming it. So is a name a release's cut left out of the sprite: see `:safelist-icons`
+  above.
 - The kit's own marks are icons: a close button's `x`, a navbar's toggle `menu`, a
   carousel's chevrons (mirrored right to left, their words kept for screen readers), and
   a notice's, an alert's and a kinded toast's kind — `circle-check`, `info`,

@@ -2,20 +2,20 @@
 ;; whole sheets and with the sheets cut to the classes the page writes. shake_checks_test holds
 ;; that every page came out the same, that every control came out different, and that the
 ;; files below are the bytes it was run against.
-{:files {"kit.css" "85e7fc278bc7fc47a92cef9fe7e9db02e7b16400a380807d9bd92288f6989212"
+{:files {"kit.css" "9ba7d09a23ea26286125dd2986b847457506a5c213a2452485a47356ba5b7ce3"
          "ui-utilities.css" "925076562e08793921f22584692bbfc1591c931e64573e34668d94b39f2995f5"
          "ui.js" "85fefd4f0bf6995fe276f6dcf7c67f55b706ad7b7ef567faa7f44d29ede34a3b"
          "shake.clj" "6c7932424803e4028edec981fe1c0658a34b018a3719c168a033e9b883148ba3"
          "shake-check.mjs" "269e776f39f692a0c159455e21c9cc6a7f7a0806385c599e959340cc90318b8f"
          "shake_probe.clj" "587e057ee36aa71cde44e6659243d722efbff1fc08031cd178fd81fef3f6016d"
-         "gallery.clj" "c73d48ad36c1954baec05f53c9eb38ece32090925038039faa3aaf010c3776cb"
-         "uikit_base.clj" "34a95c1e65cf2eb638bebd6d2657f1c3a9c300430eebadc5cdee46d0afefb12c"}
+         "gallery.clj" "0c551a00000aa0b06f5cf1eae964f07eabe5da5f041d7ab4386f71ac02f66951"
+         "uikit_base.clj" "b7db9075879c4d7ba9e8956883facfa9d77f12a7d16415aeca3c1a719a817fff"}
  :runs [
   {:engine "webkit" :version "26.0"
-   :pages {"/ 390 light" {:equal true :elements 1043 :differing 0 :classes 195 :served 2 :smaller true :had true}
-           "/ 390 dark" {:equal true :elements 1043 :differing 0 :classes 195 :served 2 :smaller true :had true}
-           "/ 1280 light" {:equal true :elements 1043 :differing 0 :classes 195 :served 2 :smaller true :had true}
-           "/ 1280 dark" {:equal true :elements 1043 :differing 0 :classes 195 :served 2 :smaller true :had true}
+   :pages {"/ 390 light" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
+           "/ 390 dark" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
+           "/ 1280 light" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
+           "/ 1280 dark" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
            "/second 390 light" {:equal true :elements 51 :differing 0 :classes 20 :served 2 :smaller true :had true}
            "/second 1280 light" {:equal true :elements 51 :differing 0 :classes 20 :served 2 :smaller true :had true}
            "/toasts 390 light" {:equal true :elements 97 :differing 0 :classes 21 :served 2 :smaller true :had true}
@@ -34,8 +34,8 @@
               "a class whose rules stand in a media query, left out" {:equal false :differing 16 :elements 118 :had true :which ["DIALOG.ui-dialog ui-dialog--scrollable ui-offcanvas ui-offcanvas--start ui-offcanvas--responsive-md" "DIV.ui-dialog__body" "NAV.ui-sidenav" "UL.ui-sidenav__items" "LI."]}
               "a utility left out" {:equal false :differing 1 :elements 118 :had true :which ["BUTTON.ui-btn ui-d-md-none"]}
               "a layout class a host writes, left out" {:equal false :differing 8 :elements 51 :had true :which ["HTML." "BODY." "MAIN.wb-main" "DIV.ui-stack" "H2."]}}
-   :icons {"/ 390" {:equal true :icons 27 :differing 0 :inked 27 :named 10 :symbols 10 :served 1 :smaller true :had true}
-           "/ 1280" {:equal true :icons 26 :differing 0 :inked 26 :named 10 :symbols 10 :served 1 :smaller true :had true}
+   :icons {"/ 390" {:equal true :icons 21 :differing 0 :inked 21 :named 9 :symbols 9 :served 1 :smaller true :had true}
+           "/ 1280" {:equal true :icons 20 :differing 0 :inked 20 :named 9 :symbols 9 :served 1 :smaller true :had true}
            "/toasts 390" {:equal true :icons 18 :differing 0 :inked 18 :named 5 :symbols 5 :served 1 :smaller true :had true}
            "/toasts 1280" {:equal true :icons 18 :differing 0 :inked 18 :named 5 :symbols 5 :served 1 :smaller true :had true}
            "/second 390" {:equal true :icons 1 :differing 0 :inked 1 :named 1 :symbols 1 :served 1 :smaller true :had true}
@@ -43,10 +43,10 @@
            "/aside/bare 390" {:equal true :icons 1 :differing 0 :inked 1 :named 1 :symbols 1 :served 1 :smaller true :had true}}
    :iconControls {"an icon the page draws, left out of the sprite" {:equal false :differing 2 :had true}}}
   {:engine "chromium" :version "145.0.7632.6"
-   :pages {"/ 390 light" {:equal true :elements 1043 :differing 0 :classes 195 :served 2 :smaller true :had true}
-           "/ 390 dark" {:equal true :elements 1043 :differing 0 :classes 195 :served 2 :smaller true :had true}
-           "/ 1280 light" {:equal true :elements 1043 :differing 0 :classes 195 :served 2 :smaller true :had true}
-           "/ 1280 dark" {:equal true :elements 1043 :differing 0 :classes 195 :served 2 :smaller true :had true}
+   :pages {"/ 390 light" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
+           "/ 390 dark" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
+           "/ 1280 light" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
+           "/ 1280 dark" {:equal true :elements 1031 :differing 0 :classes 189 :served 2 :smaller true :had true}
            "/second 390 light" {:equal true :elements 51 :differing 0 :classes 20 :served 2 :smaller true :had true}
            "/second 1280 light" {:equal true :elements 51 :differing 0 :classes 20 :served 2 :smaller true :had true}
            "/toasts 390 light" {:equal true :elements 97 :differing 0 :classes 21 :served 2 :smaller true :had true}
@@ -65,8 +65,8 @@
               "a class whose rules stand in a media query, left out" {:equal false :differing 16 :elements 118 :had true :which ["DIALOG.ui-dialog ui-dialog--scrollable ui-offcanvas ui-offcanvas--start ui-offcanvas--responsive-md" "DIV.ui-dialog__body" "NAV.ui-sidenav" "UL.ui-sidenav__items" "LI."]}
               "a utility left out" {:equal false :differing 1 :elements 118 :had true :which ["BUTTON.ui-btn ui-d-md-none"]}
               "a layout class a host writes, left out" {:equal false :differing 8 :elements 51 :had true :which ["HTML." "BODY." "MAIN.wb-main" "DIV.ui-stack" "H2."]}}
-   :icons {"/ 390" {:equal true :icons 27 :differing 0 :inked 27 :named 10 :symbols 10 :served 1 :smaller true :had true}
-           "/ 1280" {:equal true :icons 26 :differing 0 :inked 26 :named 10 :symbols 10 :served 1 :smaller true :had true}
+   :icons {"/ 390" {:equal true :icons 21 :differing 0 :inked 21 :named 9 :symbols 9 :served 1 :smaller true :had true}
+           "/ 1280" {:equal true :icons 20 :differing 0 :inked 20 :named 9 :symbols 9 :served 1 :smaller true :had true}
            "/toasts 390" {:equal true :icons 18 :differing 0 :inked 18 :named 5 :symbols 5 :served 1 :smaller true :had true}
            "/toasts 1280" {:equal true :icons 18 :differing 0 :inked 18 :named 5 :symbols 5 :served 1 :smaller true :had true}
            "/second 390" {:equal true :icons 1 :differing 0 :inked 1 :named 1 :symbols 1 :served 1 :smaller true :had true}

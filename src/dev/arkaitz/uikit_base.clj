@@ -259,41 +259,33 @@
                                      {:resource sprite-path})))]
            (set (map second (re-seq #"<symbol id=\"([^\"]+)\"" (slurp r)))))))
 
-(def ^:private icon-tones
-  "The palette families an icon may be painted in, each in its family's text ink."
-  #{:primary :muted :success :info :warning :danger})
-
 (defn icon
   "`(icon request :lucide/name opts?)` → one of Lucide's icons, drawn from the kit's sprite
   at `/ui/icons.svg` — under its fingerprint in a release, through `wb/asset-path` — in the
   colour of the text around it, as tall as a line of it. Decorative unless `:label` names
   it: then a screen reader reads it as an image of that name; otherwise it is hidden from
-  one, and the text beside it says what it means. `:tone` paints it in a palette family's
-  text ink — `:primary`, `:muted`, `:success`, `:info`, `:warning` or `:danger` — instead,
-  at 7:1 on the kit's canvases (the page, a surface, a raised one, a hovered row), as the
-  kit's text is; inside a pressed button, whose ground is none of them, it keeps the
-  button's own ink. `:flip? true` mirrors it on a
-  right-to-left page, for an icon that points along the line. The rest of `opts` are its
-  attributes; its role, name and hiding are its own. A name the served sprite does not hold
+  one, and the text beside it says what it means. It has no colour of its own: the text's
+  is solved at 7:1 on the ground the kit paints it on, so the icon is too, and an icon in a
+  family's ink is one inside text in that ink (`ui-text-danger` on the element holding
+  both). `:flip? true` mirrors it on a right-to-left page, for an icon that points along
+  the line. The rest of `opts` are its attributes; its role, name and hiding are its own. A name the served sprite does not hold
   is refused: one Lucide lacks, or one a release's cut left out."
   [request icon-name & [opts]]
-  (let [{:keys [label tone flip?]} opts]
+  (let [{:keys [label flip?]} opts]
     (when-not (and (keyword? icon-name) (= "lucide" (namespace icon-name)))
       (throw (ex-info "uikit-base: an icon is named :lucide/<name>" {:icon icon-name})))
     (when-not (contains? @lucide (name icon-name))
       (throw (ex-info (str "uikit-base: the kit's sprite has no icon named " (name icon-name)
                            " — Lucide has none, or a release's cut left it out: see :safelist-icons in the shake step")
                       {:icon icon-name})))
-    (when-not (or (nil? tone) (icon-tones tone))
-      (throw (ex-info "uikit-base: an icon's :tone is :primary, :muted, :success, :info, :warning or :danger" {:tone tone})))
     (when (some? label) (named! "an icon with a :label" label))
-    [:svg (with-attrs (cond-> {:class (str "ui-icon" (when tone (str " ui-icon--" (name tone))) (when flip? " ui-icon--flip"))}
+    [:svg (with-attrs (cond-> {:class (str "ui-icon" (when flip? " ui-icon--flip"))}
                         (some? label) (assoc :role "img" :aria-label label)
                         (nil? label) (assoc :aria-hidden "true"))
                       ;; Dropped rather than kept: a decorative icon has no role or name of
                       ;; its own to keep, and a named one no hiding, so `kept` would pass the
                       ;; caller's through.
-                      (dissoc (normalised (dissoc opts :label :tone :flip?)) :role :aria-label :aria-hidden)
+                      (dissoc (normalised (dissoc opts :label :flip?)) :role :aria-label :aria-hidden)
                       [])
      [:use {:href (str (wb/asset-path request "/ui/icons.svg") "#" (name icon-name))}]]))
 

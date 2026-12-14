@@ -31,7 +31,7 @@
                [[:background :on-background] [:surface-alt :on-surface-alt] [:surface-inverse :on-surface-inverse]]
                (for [bg [:background :surface :surface-alt] fg [:text-muted :link]] [bg fg])
                ;; A family's ink, on the canvases and the hovered row it is painted on: a
-               ;; notice's words, a field's error, an icon in the family's tone.
+               ;; notice's words, a field's error, a kind's icon on a toast.
                (for [bg [:background :surface :surface-alt :surface-hover]
                      fg [:success-ink :danger-ink :warning-ink :info-ink]]
                  [bg fg])
