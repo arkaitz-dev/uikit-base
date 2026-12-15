@@ -70,13 +70,16 @@
 
 (defn- joined
   "Bundle `kind` as the files above make it: the sheets joined by a newline, each minified by
-  web-base's own `minify-css` — what minifying does is web-base's to prove, which file went in
-  is this one's — the scripts joined by a `;` on a line of its own, untouched."
+  web-base's own `minify-css`, the scripts joined by a `;` on a line of its own, each as
+  web-base's `script-member` carries it in a release (since 0.32.1, without its lines that are
+  only a comment) — what minifying and that cut do is web-base's to prove, which file went in
+  is this one's."
   [kind]
   (let [text #(String. (bytes-at (files %)) "UTF-8")]
     (if (= :css kind)
       (str/join "\n" (map (comp optimise/minify-css text) ["wb.css" "ui-colors.css" "kit.css" "ui-utilities.css"]))
-      (str/join "\n;\n" (map text ["htmx.min.js" "nav.js" "ui.js"])))))
+      (binding [*err* (java.io.StringWriter.)]
+        (str/join "\n;\n" (map #(#'optimise/script-member % (text %)) ["htmx.min.js" "nav.js" "ui.js"]))))))
 
 (deftest the-bundles-the-runs-were-served-are-the-ones-a-build-writes-today
   (let [{:keys [out manifest]} @built
