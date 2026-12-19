@@ -5,6 +5,13 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
+## 0.11.3 — unreleased
+
+- **Changed:** uikit-base depends on web-base 0.32.4, where it named 0.32.3. Nothing of
+  uikit-base changed, and its suite passes on it. 0.32.4 answers a query
+  string in a charset the base cannot read with a 415, and a query or form holding a
+  malformed percent-escape with a 400, where Ring dropped the pair in silence.
+
 ## 0.11.2 — 2026-12-19
 
 - **Changed:** uikit-base depends on web-base 0.32.3, where it named 0.32.2. Nothing of
