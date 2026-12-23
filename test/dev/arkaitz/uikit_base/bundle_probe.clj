@@ -12,20 +12,24 @@
             [dev.arkaitz.web-base.assets :as assets]
             [dev.arkaitz.web-base.optimise :as optimise]
             [dev.arkaitz.web-base.server :as server]
-            [dev.arkaitz.web-base.shell :as shell])
+            [dev.arkaitz.web-base.shell :as shell]
+            [dev.arkaitz.web-base.svg :as svg])
   (:import [java.io File]
            [java.net URL URLClassLoader]
            [java.nio.file Files]
            [java.nio.file.attribute FileAttribute]))
 
 (defn build!
-  "The gallery's bundles, built into `out`: the manifest `optimise!` answers."
+  "The gallery's bundles, built into `out`, and the sprite of each SVG group whole — the
+  gallery draws the kit, not a host's cut of it: the manifest `optimise!` answers."
   [^File out]
-  (let [{:keys [assets stylesheets scripts]} (wb/expand {:routes [] :plugins [(web/plugin)] :i18n {:default-locale :en}})]
-    (optimise/optimise! {:roots     (into [assets/base-root] assets)
+  (let [{:keys [assets stylesheets scripts]} (wb/expand {:routes [] :plugins [(web/plugin)] :i18n {:default-locale :en}})
+        roots (concat [assets/base-root] assets [{:path "/" :root "public"}])]
+    (optimise/optimise! {:roots     roots
                          :classpath (str/split (System/getProperty "java.class.path") (re-pattern File/pathSeparator))
                          :out       out
-                         :bundles   (shell/linked stylesheets scripts)})))
+                         :bundles   (shell/linked stylesheets scripts)
+                         :svg       {:keep (set (for [[group {:keys [symbols]}] (svg/groups roots) n (keys symbols)] (keyword group n)))}})))
 
 (defn -main [& [port]]
   (let [out      (.toFile (Files/createTempDirectory "uikit-bundle-probe" (make-array FileAttribute 0)))

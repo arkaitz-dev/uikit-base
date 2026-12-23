@@ -118,6 +118,10 @@
         want   [[(get-in manifest [:css :path]) (get-in manifest [:css :integrity])]
                 [(get-in manifest [:js :path]) (get-in manifest [:js :integrity])]]]
     (is (<= 7 (count routes)) (str "witness: the pages the checks visit were read from the script, " (count routes)))
+    ;; Asked before the build's output is on the class path: only a release has it there, and it
+    ;; always names its manifest — web-base refuses a release's compressed sprites as drawings.
+    (is (= 7 (count (asset-tags (str (:body ((gallery/handler) (mock/request :get "/")))))))
+        "control: without the manifest the same page links its seven files")
     (.setContextClassLoader thread (URLClassLoader. (into-array URL [(.toURL (.toURI ^File out))]) before))
     (try
       (let [app (gallery/handler manifest)]
@@ -127,8 +131,6 @@
               (str route ": the page links the two bundles with their integrity and no file they join — the manifest reached it")))
         (doseq [[path] want]
           (is (= 200 (:status (app (mock/request :get path)))) (str path ": served"))))
-      (is (= (count (asset-tags (str (:body ((gallery/handler) (mock/request :get "/")))))) 7)
-          "control: without the manifest the same page links its seven files")
       (finally (.setContextClassLoader thread before)))))
 
 (def ^:private whole (into {} (for [{:keys [engine modes version]} (:runs (edn/read-string (slurp (io/resource "browser-checks.edn"))))]

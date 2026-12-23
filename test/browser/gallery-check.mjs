@@ -50,7 +50,13 @@ const modes = { native: '', 'older-floor': noClosedBy + noAnchor, ...(engine ===
 
 const type = { webkit, chromium }[engine];
 if (!type) { console.error('engine: webkit or chromium'); process.exit(2); }
-const launch = () => type.launch(process.env.CHROMIUM && engine === 'chromium' ? { executablePath: process.env.CHROMIUM } : {});
+const launch = (opts = {}) => type.launch({ ...opts, ...(process.env.CHROMIUM && engine === 'chromium' ? { executablePath: process.env.CHROMIUM } : {}) });
+// For a check that holds two shots equal byte for byte. Headless Chromium drawing with the GPU does
+// not always draw one page the same twice (measured on 145, the same page in the same scheme: a
+// gradient one level off in 94 pixels in 6 of 2600 shots, an icon's edge in 1 of 5040); without it,
+// none in as many. WebKit needs no such browser.
+let steadyBrowser = null;
+const steadily = () => (steadyBrowser ??= launch({ args: ['--disable-gpu'] }).catch(e => { steadyBrowser = null; throw e; }));
 // Headless Chromium hides scrollbars; one launched without that flag lays out a styled 15px one
 // every time, so a page beside a scrollbar is measured there. Headless WebKit lays one out on
 // the gallery's tall page in some runs and not others (measured: 1455 and 1470 for the same
@@ -71,7 +77,7 @@ for (const [mode, init] of Object.entries(modes)) {
   result.version = browser.version();
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 } });
   await ctx.addInitScript(base + init);
-  let spare = null, spareCtx = null, served = 0; const retired = [];
+  let spare = null, spareCtx = null, served = 0, relaunch = null, over = false; const retired = [];
   const context = async (b, opts = {}) => { const c = await b.newContext({ viewport: { width: 1024, height: 768 }, ...opts }); await c.addInitScript(base + init); return c; };
   // `own` gives the page a context of its own: page.clock is the context's, so a clock paused on
   // one page freezes every page the context opens after it (measured: their setTimeout never fired).
@@ -89,17 +95,27 @@ for (const [mode, init] of Object.entries(modes)) {
     await c.close();
     if (!ended) throw new Error('the spare Chromium ran no smooth scroll to its end in 10 s');
   };
+  // A check given up at its hang guard goes on running, beside the ones after it and past the end of
+  // its mode. Two that need a new browser at once share one launch, and none is launched once the
+  // mode is over: a browser nobody closes keeps this process from ever exiting, its record written.
   const fresh = async (own = false, opts = null) => {
     // A browser retired after its 40th page may still hold a page a running check opened before
     // asking for this one (a check that opens a second page mid-way): it is closed once its last
     // page has gone, never under one.
-    for (const old of [...retired]) if (old.contexts().every(c => c.pages().length === 0)) { retired.splice(retired.indexOf(old), 1); await old.close(); }
-    if (served === 40) { retired.push(spare); spare = null; }
-    if (!spare) { spare = await launch(); await warm(spare); spareCtx = await context(spare); served = 0; }
+    for (const old of [...retired]) if (retired.includes(old) && old.contexts().every(c => c.pages().length === 0)) { retired.splice(retired.indexOf(old), 1); await old.close(); }
+    if (over) throw new Error('the mode is over: no page for a check that was given up');
+    // A spare that failed to launch or warm is never kept, nor null retired: the next check gets a new one.
+    if (spare && served === 40) { retired.push(spare); spare = null; }
+    if (!spare) await (relaunch ??= (async () => {
+      const b = await launch();
+      try { await warm(b); spareCtx = await context(b); } catch (e) { await b.close(); throw e; }
+      spare = b; served = 0;
+    })().finally(() => { relaunch = null; }));
     served++;
     if (!(own || opts)) return spareCtx.newPage();
     // A context of its own goes when its page does, so none outlives the check that made it.
-    const c = await context(spare, opts || {}), page = await c.newPage(), close = page.close.bind(page);
+    const { steady = false, ...rest } = opts || {};
+    const c = await context(steady && engine === 'chromium' ? await steadily() : spare, rest), page = await c.newPage(), close = page.close.bind(page);
     page.close = async (o) => { await close(o); await c.close(); };
     return page;
   };
@@ -515,17 +531,28 @@ for (const [mode, init] of Object.entries(modes)) {
     const [from, n] = await at();
     // The second press must come before the first one's scroll ends, or counting from the scroll
     // would pass too: each click takes the count of the viewport's scrollends as it lands, and
-    // where the row is, so the second is seen to land within half a slide of `from` — where the
-    // rounded position still says `from` and counting from it would end one slide short.
+    // where the row is. The second must land where a count from the row's rounded position ends
+    // elsewhere than two slides on (`apart`): anywhere but nearest the next slide. From the last
+    // slide the row crosses two on its way to the first, so a press past half a slide still
+    // tells the two apart (measured in WebKit on a slow machine: at 0.62, a count from there
+    // ending at the third slide, not the second).
     const motion = await p.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
     await c.evaluate(el => { const v = el.querySelector('.ui-carousel__viewport'); el.__ends = 0; el.__atClick = [];
       el.__posAt = [];
       v.addEventListener('scrollend', () => el.__ends++); el.querySelector('.ui-carousel__next').addEventListener('click', () => { el.__atClick.push(el.__ends); el.__posAt.push(Math.abs(v.scrollLeft) / v.clientWidth); }, { capture: true }); });
-    await c.locator('.ui-carousel__next').click(); await c.locator('.ui-carousel__next').click(); await p.waitForTimeout(1300);
+    // Two presses of the mouse at one point, the second as soon as the row has moved: a locator's
+    // click waits for the button to hold still first, long enough on a slow machine for the
+    // second to land too late, and two with no wait land before the row moves, where WebKit
+    // never reports the end mid-scroll a press in flight has to outlive.
+    const nb = await c.locator('.ui-carousel__next').boundingBox(), nx = nb.x + nb.width / 2, ny = nb.y + nb.height / 2;
+    await p.mouse.move(nx, ny); const moved = c.locator('.ui-carousel__viewport').evaluate(v => new Promise(done => { v.addEventListener('scroll', () => done(true), { once: true }); setTimeout(() => done(false), 5000); }));
+    await p.mouse.click(nx, ny); const inFlight = await moved;
+    await p.mouse.click(nx, ny); await p.waitForTimeout(1300);
     const ends = await c.evaluate(el => ({ atClick: el.__atClick, posAt: el.__posAt, total: el.__ends }));
-    return { shown, before, stopped, rested, motion, ends, from, n, to: (await at())[0] };
+    const apart = (Math.round(ends.posAt[1]) + 1) % n !== (from + 2) % n;
+    return { shown, before, stopped, rested, motion, ends, inFlight, apart, from, n, to: (await at())[0] };
   }, s => s.shown && s.before && s.stopped && s.rested && !s.motion && s.ends.atClick.length === 2 && s.ends.atClick[1] === s.ends.atClick[0]
-        && s.ends.posAt.length === 2 && Math.abs(s.ends.posAt[1] - s.from) < 0.5 && s.ends.total >= 1 && s.to === (s.from + 2) % s.n);
+        && s.ends.posAt.length === 2 && s.inFlight && s.ends.posAt[1] !== s.from && s.apart && s.ends.total >= 1 && s.to === (s.from + 2) % s.n);
   await check('carousel: a focus that scrolls, landing mid the rotation\'s scroll, leaves the row at rest on the slide aimed at', async () => {
     // A focus() that scrolls, given in the task after a scroll event of the rotation's smooth
     // scroll, stops that scroll dead between two slides in both engines, mandatory snap or not
@@ -534,7 +561,12 @@ for (const [mode, init] of Object.entries(modes)) {
     // host's script or an assistive technology can focus the viewport so. The press stays
     // pending, so the row must go on to the slide the rotation aimed at, and its indicator mark it.
     const failed = [], seen = {};
-    for (const dir of ['ltr', 'rtl']) {
+    // A frame late can carry the row past the middle before the focus lands, where the rest is
+    // still judged, or draw no event mid the scroll at all, where no focus was given. Either way
+    // the cell is arranged again, on a page of its own; five in a row are a red.
+    const cells = [['ltr', 1], ['rtl', 1]];
+    for (const [dir, attempt] of cells) {
+      const again = (why) => { (seen.leaps ??= []).push(`${dir}: ${why}`); if (attempt < 5) cells.push([dir, attempt + 1]); return attempt < 5; };
       const q = await fresh(true, { reducedMotion: 'no-preference' }); await q.goto(url);
       const c = q.locator('section.ui-carousel[aria-label=Featured]');
       await c.evaluate((el, dir) => { el.dir = dir; }, dir); await c.scrollIntoViewIfNeeded(); await q.mouse.move(5, 5);
@@ -545,7 +577,7 @@ for (const [mode, init] of Object.entries(modes)) {
         const nearest = () => { const edge = v.getBoundingClientRect().left + v.clientLeft;
           return [...v.children].map((sl, k) => ({ k, off: Math.abs(sl.getBoundingClientRect().left - edge) })).sort((a, b) => a.off - b.off)[0]; };
         const out = { motion: matchMedia('(prefers-reduced-motion: reduce)').matches, rotating0: on(), dirSeen: getComputedStyle(v).direction, w, offEnds: 0, focus: null };
-        v.addEventListener('scrollend', () => { const n = nearest(); if (n.off > 1 && !out.offEnds++) out.stoppedNear = n.k; });
+        v.addEventListener('scrollend', () => { const n = nearest(); if (!out.focus && el.uiAt !== 0 && n.off <= 1 && n.k === el.uiAt) out.passed = true; if (n.off > 1 && !out.offEnds++) out.stoppedNear = n.k; });
         // At rest wherever it is: three equal reads 150 ms apart, within 6 s.
         const settle = () => { let last = null, same = 0, reads = 0;
           const t = setInterval(() => { const a = v.scrollLeft; same = a === last ? same + 1 : 0; last = a;
@@ -565,6 +597,7 @@ for (const [mode, init] of Object.entries(modes)) {
       await q.close();
       const f = s.focus;
       if (s.motion) { failed.push(`${dir}: arrange: reduced motion in force, no rotation to focus into`); continue; }
+      if (s.noScroll && s.passed && again('no event mid the scroll')) continue;
       if (s.noScroll) { failed.push(`${dir}: arrange: no rotation scroll aimed past the first slide within two intervals (rotating ${s.rotating0})`); continue; }
       if (!(s.dirSeen === dir && f.pressing === true && f.rotating && Number.isInteger(f.aimed) && f.offAtFocus > 1)) {
         failed.push(`${dir}: arrange: the focus did not land mid the rotation's scroll (dir ${s.dirSeen}, ${f.offAtFocus} px off a slide of ${s.w}, pressing ${f.pressing}, aimed ${f.aimed}, rotating ${f.rotating})`); continue; }
@@ -578,7 +611,7 @@ for (const [mode, init] of Object.entries(modes)) {
       // after the focus, past the middle (measured: 23 of 30 runs, at 470 to 484 px of 736), where
       // the two are one slide; Chromium stops it where the focus lands, and tells them apart there.
       s.toldApart = s.stoppedNear !== f.aimed;
-      if (!s.toldApart && engine === 'chromium') { failed.push(`${dir}: arrange: the scroll stopped nearest slide ${s.stoppedNear}, the one aimed at, so going on to it is not told apart from settling`); continue; }
+      if (!s.toldApart && engine === 'chromium' && !again(`focus at ${Math.round(f.sl)}px, stopped nearest slide ${s.stoppedNear}`)) { failed.push(`${dir}: arrange: the scroll stopped nearest slide ${s.stoppedNear}, the one aimed at, so going on to it is not told apart from settling`); continue; }
       if (s.off > 1) { failed.push(`${dir}: at rest between slides: ${s.sl} of ${s.w}, ${s.off} px off a slide's start (aimed ${f.aimed}, offEnds ${s.offEnds})`); continue; }
       if (s.k !== f.aimed) failed.push(`${dir}: rests on slide ${s.k}, the rotation aimed at ${f.aimed}`);
       if (s.marks.length !== 1 || s.marks[0] !== s.k) failed.push(`${dir}: the indicators mark ${s.marks}, the row rests on ${s.k}`);
@@ -601,7 +634,14 @@ for (const [mode, init] of Object.entries(modes)) {
     // still tell the nearest apart from each wrong answer below, which `apart` holds engine by engine.
     const phases = engine === 'webkit' ? ['past'] : ['before', 'past'];
     const failed = [], seen = {}, apart = { left: 0, uiAt: 0, floor: 0, ceil: 0 };
-    for (const dir of ['ltr', 'rtl']) for (const travel of ['up', 'down']) for (const phase of phases) {
+    // A frame late carries the row past the stretch a phase names, before the focus lands,
+    // where nothing was stopped and there is nothing to judge, or after it, where the rest is
+    // judged by the slide nearest the stop. Either way the cell is arranged again, on a page of
+    // its own; five in a row are a red.
+    const cells = [];
+    for (const dir of ['ltr', 'rtl']) for (const travel of ['up', 'down']) for (const phase of phases) cells.push([dir, travel, phase, 1]);
+    for (const [dir, travel, phase, attempt] of cells) {
+      const again = (why) => { (seen.leaps ??= []).push(`${dir} ${travel} ${phase}: ${why}`); if (attempt < 5) cells.push([dir, travel, phase, attempt + 1]); return attempt < 5; };
       const key = `${dir} ${travel} ${phase}`, q = await fresh(true, { reducedMotion: 'no-preference' }); await q.goto(url);
       const c = q.locator('#g-carousel-dots');
       await c.evaluate((el, dir) => { el.dir = dir; }, dir); await c.scrollIntoViewIfNeeded(); await q.mouse.move(5, 5);
@@ -657,13 +697,15 @@ for (const [mode, init] of Object.entries(modes)) {
         }); }); }); });
       }), [travel, phase]);
       await q.close();
-      const f = s.focus, k = s.want, st = s.stop;
+      const f = s.focus, st = s.stop;
       if (s.motion || s.rotating || s.snap === 'none' || s.dirSeen !== dir) {
         failed.push(`${key}: arrange: not a still, snapping row in ${dir} (reduced motion ${s.motion}, rotating ${s.rotating}, snap ${s.snap}, dir ${s.dirSeen})`); continue; }
       if (!(s.pressedTo.ok && s.pressedTo.k === s.stale && !s.pressedTo.pressing)) { failed.push(`${key}: arrange: the press of indicator ${s.stale} did not come to rest there: ${JSON.stringify(s.pressedTo)}`); continue; }
       if (!s.warmed) { failed.push(`${key}: arrange: the row's smooth scroll back to the slide it starts from never ended in 10 s`); continue; }
       if (s.uiAt !== s.stale) { failed.push(`${key}: arrange: the press left uiAt at ${s.uiAt}, not ${s.stale}, so a stale press is not told apart`); continue; }
       if (s.start.timedOut || s.start.k !== s.from || s.start.off > 1) { failed.push(`${key}: arrange: the row did not start at rest on slide ${s.from}: ${JSON.stringify(s.start)}`); continue; }
+      const over = phase === 'before' ? 0.3 : 0.85, k0 = s.moves.findIndex(m => m >= over);
+      if (s.noScroll && k0 >= 0 && again(`moved ${JSON.stringify(s.moves.slice(0, k0 + 1))}`)) continue;
       if (s.noScroll) { failed.push(`${key}: arrange: the scroll never reached the window the focus waits for in 6 s (moved ${JSON.stringify(s.moves.slice(0, 12))})`); continue; }
       if (f.pressing || !(f.offAtFocus > 1)) { failed.push(`${key}: arrange: the focus did not land mid a scroll no press started (pressing ${f.pressing}, ${f.offAtFocus} px off a slide)`); continue; }
       if (!s.active) { failed.push(`${key}: arrange: the focus was not taken`); continue; }
@@ -671,9 +713,10 @@ for (const [mode, init] of Object.entries(modes)) {
       // The focus stopped the scroll between slides, or the re-aim was never asked for.
       if (!st) { failed.push(`${key}: arrange: the focus never stopped the scroll between slides, so the re-aim was not exercised`); continue; }
       // Stopped on the side of the middle the phase names, with no press pending at the stop either.
+      const strayed = !st.pressing && st.k !== s.want && (st.k === s.from || st.k === s.to) && again(`stopped at ${st.frac.toFixed(2)} widths`), k = strayed ? st.k : s.want;
       if (st.k !== k || st.pressing) { failed.push(`${key}: arrange: the scroll stopped at ${st.frac.toFixed(2)} widths, nearest slide ${st.k}, where this cell expects ${k} (pressing ${st.pressing})`); continue; }
       const floor = Math.floor(st.frac), ceil = Math.ceil(st.frac);
-      if (k !== s.from) apart.left++; if (k !== s.uiAt) apart.uiAt++; if (k !== floor) apart.floor++; if (k !== ceil) apart.ceil++;
+      if (!strayed) { if (k !== s.from) apart.left++; if (k !== s.uiAt) apart.uiAt++; if (k !== floor) apart.floor++; if (k !== ceil) apart.ceil++; }
       if (s.off > 1) { failed.push(`${key}: at rest between slides: ${s.sl} of ${s.w}, ${s.off} px off a slide's start (stopped at ${st.frac.toFixed(2)} widths, script scrolls ${JSON.stringify(s.scrolls)})`); continue; }
       if (s.k !== k) failed.push(`${key}: rests on slide ${s.k}, the nearest to the stop at ${st.frac.toFixed(2)} widths was ${k} (left ${s.from}, headed for ${s.to}, uiAt ${s.uiAt})`);
       else if (!s.scrolls.length || s.scrolls.some(([l, b]) => l !== s.sl || b !== 'smooth'))
@@ -703,9 +746,17 @@ for (const [mode, init] of Object.entries(modes)) {
     // row, so rtl's negative positions bite. Not covered: that engines deliver such ends (measured);
     // in WebKit, D's second press has moved the row by the fourth frame, so only Chromium tells the
     // newer press apart from the row; and a real end comes inside a frame, an injected one between.
-    const failed = [], seen = {};
-    for (const dir of ['ltr', 'rtl']) for (const travel of ['up', 'down']) for (const kase of ['A', 'B', 'C', 'D']) {
-      const key = `${kase} ${dir} ${travel}`, q = await fresh(true, { reducedMotion: 'no-preference' }); await q.goto(url);
+    // A Chromium short of frames can carry the row past the half width A and C act within, or all the
+    // way to the slide B stops it short of, with no scroll event inside (measured: 4 of 288 cells in
+    // a battery on a quiet machine, 9 of 64 with other programs at work), or end the press's scroll
+    // within the four frames (2 of 160). The second is judged: the press stands until that end and is
+    // over after it. The first leaves A without its second press, B without its stop and C without
+    // its injected end: what it did show is judged, and only when all of it holds is the cell
+    // arranged again, on a fresh page, five times at most; a fifth leap is a red.
+    const failed = [], seen = {}, leaps = [], cells = [];
+    for (const dir of ['ltr', 'rtl']) for (const travel of ['up', 'down']) for (const kase of ['A', 'B', 'C', 'D']) cells.push([dir, travel, kase, 1]);
+    for (const [dir, travel, kase, attempt] of cells) {
+      const key = `${kase} ${dir} ${travel}${attempt > 1 ? ` (arrange ${attempt})` : ''}`, q = await fresh(true, { reducedMotion: 'no-preference' }); await q.goto(url);
       const c = q.locator('#g-carousel-dots');
       await c.evaluate((el, dir) => { el.dir = dir; }, dir); await c.scrollIntoViewIfNeeded(); await q.mouse.move(5, 5);
       const s = seen[key] = await c.evaluate((el, [travel, kase]) => new Promise(done => {
@@ -723,9 +774,20 @@ for (const [mode, init] of Object.entries(modes)) {
         const own = v.scrollTo.bind(v); let recording = false;
         v.scrollTo = (o) => { if (recording) out.scrolls.push([o && o.left, o && o.behavior]); return own(o); };
         v.addEventListener('scrollend', (e) => { if (e.isTrusted) { const nb = nearest(); out.trusted.push([nb.k, Math.round(nb.off), v.scrollLeft]); } });
+        // The press as the script held it just before the engine's first end on the slide aimed at: a
+        // capturing listener on an ancestor runs before the script's own on the row.
+        let base = null;
+        el.addEventListener('scrollend', (e) => { const nb = nearest();
+          if (base !== null && e.isTrusted && !out.before && nb.k === to && nb.off <= 1) out.before = state(); }, true);
         // Registered after the script's own, so its frames run after the script's.
         const frames = (k, f) => requestAnimationFrame(() => k > 1 ? frames(k - 1, f) : f());
-        const state = () => ({ pressing: el.uiPressing, marks: marks(), uiAt: el.uiAt, sl: v.scrollLeft });
+        const state = () => ({ pressing: el.uiPressing, marks: marks(), uiAt: el.uiAt, sl: v.scrollLeft,
+          // The first press's own end: after a second press aims elsewhere, it says nothing of that one.
+          arrived: base !== null && el.uiAt === to && out.trusted.slice(base).some(([k, off]) => k === to && off <= 1) });
+        // The press on each of the four frames after an injected end, the fourth as `four`.
+        let framed = Promise.resolve();
+        const watch = (then) => { let read; framed = new Promise(r => { read = r; }); out.stood = []; const next = (k) => requestAnimationFrame(() => { out.stood.push(state());
+          if (k < 4) next(k + 1); else { out.four = out.stood[3]; read(); then && then(); } }); next(1); };
         const settle = (then) => { let last = null, same = 0, reads = 0;
           const t = setInterval(() => { const a = v.scrollLeft; same = a === last ? same + 1 : 0; last = a;
             if (same === 2 || ++reads > 40) { clearInterval(t); then(same !== 2); } }, 150); };
@@ -742,33 +804,48 @@ for (const [mode, init] of Object.entries(modes)) {
           // An injected end reaches the script: with no press pending it marks the slide the row is on.
           dots.forEach((b, i) => b.toggleAttribute('aria-current', i === to)); inject();
           out.reach = marks();
-          const base = out.trusted.length, start = v.scrollLeft; recording = true;
+          base = out.trusted.length; const start = v.scrollLeft; recording = true;
           // Past every wait below (10 s for an end, 6 s to settle): only a hang reaches it.
           setTimeout(() => done({ ...out, window: true }), 25000);
           const flight = (f) => v.addEventListener('scroll', () => { const moved = Math.abs(v.scrollLeft - start) / w;
             out.moves.push(Math.round(moved * 100) / 100); f(moved); });
           const atClick = () => { out.atClick = { uiAt: el.uiAt, pressing: el.uiPressing, moved: v.scrollLeft !== start, off: nearest().off, k: nearest().k }; };
+          // Under way, and short of the half width past which the row rounds to the slide aimed at:
+          // where a press counted from the row, or an end on the slide it left, is told apart. The
+          // first event past it, nothing done, is a leap; B's, whose stop lands anywhere short of the
+          // slide aimed at, is a first event on that slide.
+          const leap = (moved) => { out.leapt = moved; Promise.all([ended(to), framed]).then(([ok]) => finish({ endedOk: ok })); };
+          const within = (moved, act) => { if (out.leapt || moved <= 0.1) return; if (moved < 0.5) act(); else leap(moved); };
           if (kase === 'A') {
-            flight(moved => { if (out.second || !(moved > 0.1 && moved < 0.5)) return;
+            flight(moved => { if (out.second) return; within(moved, () => {
               out.second = { moved, off: nearest().off, ends: out.trusted.length - base, pressing: el.uiPressing, before: marks() };
               const last = ended(to2); button.click(); out.second.uiAt = el.uiAt;
-              last.then(ok => finish({ endedOk: ok })); });
-            button.click(); atClick(); inject();
-            frames(4, () => { out.four = state(); });
+              last.then(ok => finish({ endedOk: ok })); }); });
+            button.click(); atClick(); inject(); watch();
           } else if (kase === 'B') {
-            flight(moved => { if (out.stop || !(moved > 0.1)) return;
+            flight(moved => { if (out.stop || out.leapt || !(moved > 0.1)) return;
+              if (nearest().off <= 1) return leap(moved);
               out.stop = { moved, off: nearest().off, ends: out.trusted.length - base, pressing: el.uiPressing };
-              const back = ended(from); own({ left: sign * from * w, behavior: 'instant' });
-              back.then(ok => { out.back = { ok, at: v.scrollLeft };
+              // WebKit takes the stop and, rarely, a frame later puts the row where the stopped scroll
+              // had got to and ends it there (measured: 0, then -250 at 33 ms; 1 in 160 with the CPU
+              // busy). The row is then not where this case puts it: it is stopped again, unless the
+              // script has scrolled since, whose doing is what is judged.
+              const pressed = out.scrolls.length; out.restops = 0;
+              const again = (e) => { if (!e.isTrusted || Math.abs(v.scrollLeft - start) <= 1 || out.scrolls.length !== pressed) return;
+                out.restops++; own({ left: sign * from * w, behavior: 'instant' }); };
+              // After ended's own listener, which would else take the undone stop's end for the new one's.
+              const back = ended(from); v.addEventListener('scrollend', again);
+              own({ left: sign * from * w, behavior: 'instant' });
+              back.then(ok => { v.removeEventListener('scrollend', again); out.back = { ok, at: v.scrollLeft };
                 frames(4, () => { out.four = { ...state(), at: out.back.at };
                   const last = ended(to); button.click(); out.next = { uiAt: el.uiAt }; last.then(ok2 => finish({ endedOk: ok2 })); }); }); });
             button.click();
           } else if (kase === 'C') {
-            flight(moved => { if (out.mid || !(moved > 0.1 && moved < 0.5)) return;
+            flight(moved => { if (out.mid) return; within(moved, () => {
               const slide = v.children[from], d = edge() - slide.getBoundingClientRect().left;
-              slide.style.translate = d + 'px 0'; const on = nearest(); inject(); slide.style.translate = '';
-              out.mid = { moved, on, pressing: el.uiPressing, ends: out.trusted.length - base };
-              const last = ended(to); frames(4, () => { out.four = state(); last.then(ok => finish({ endedOk: ok })); }); });
+              slide.style.translate = d + 'px 0'; const on = nearest(), pressing = el.uiPressing; inject(); slide.style.translate = '';
+              out.mid = { moved, on, pressing, after: state(), ends: out.trusted.length - base };
+              const last = ended(to); watch(() => last.then(ok => finish({ endedOk: ok }))); }); });
             button.click();
           } else {
             button.click(); atClick(); own({ left: sign * from * w, behavior: 'instant' }); out.stopped = v.scrollLeft; inject();
@@ -780,7 +857,10 @@ for (const [mode, init] of Object.entries(modes)) {
       }), [travel, kase]);
       await q.close();
       const ends = JSON.stringify(s.trusted), scrolls = JSON.stringify(s.scrolls);
-      const stands = (f) => f && f.pressing === true && JSON.stringify(f.marks) === JSON.stringify([f.uiAt]);
+      // Pending, its slide marked, until the engine's own end on that slide; over, and there, after it.
+      const stands = (f) => f && f.pressing === !f.arrived && JSON.stringify(f.marks) === JSON.stringify([f.uiAt])
+        && (!f.arrived || (f.uiAt === s.to && Math.abs(Math.abs(f.sl) - s.to * s.w) <= 1));
+      const fell = () => { const k = (s.stood || []).findIndex(f => !stands(f)); return k < 0 ? null : `on frame ${k + 1}: ${JSON.stringify(s.stood[k])}`; };
       const restsOn = (k) => s.endedOk && !s.timedOut && s.rest.k === k && s.rest.off <= 1 && JSON.stringify(s.marks) === JSON.stringify([k]) && s.pressing === false;
       const atRest = (k) => `at rest on ${s.rest && s.rest.k} (${s.rest && Math.round(s.rest.off)} px off), marks ${JSON.stringify(s.marks)}, pressing ${s.pressing}, for slide ${k}: ends ${ends}, script scrolls ${scrolls}`;
       if (s.window) { failed.push(`${key}: arrange: the 25 s window closed first, reached ${JSON.stringify(Object.keys(s).filter(k => ['start', 'atClick', 'second', 'stop', 'back', 'mid', 'four', 'next'].includes(k)))}: moves ${JSON.stringify(s.moves.slice(0, 12))}, ends ${ends}`); continue; }
@@ -791,9 +871,21 @@ for (const [mode, init] of Object.entries(modes)) {
       const a = s.atClick, f = s.four;
       if ((kase === 'A' || kase === 'D') && (!a || a.moved || a.k !== s.from || a.off > 1 || a.uiAt !== s.to || a.pressing !== true)) {
         failed.push(`${key}: arrange: the end was not injected with a press to ${s.to} pending and the row still on slide ${s.from}: ${JSON.stringify(a)}`); continue; }
+      if (kase === 'A' && (!f || fell())) failed.push(`${key}: after an end on slide ${s.from}, injected before the press's scroll moved the row, the press did not stand (pressing, marks [uiAt]) ${fell() || 'with fewer than four frames read'}`);
+      if (s.leapt) {
+        const reds = failed.length, bf = s.before;
+        if (JSON.stringify(s.scrolls) !== JSON.stringify([[(dir === 'rtl' ? -1 : 1) * s.to * s.w, 'smooth']])) failed.push(`${key}: the row leapt to ${s.leapt.toFixed(2)} widths, not by one smooth scroll of the script's to slide ${s.to}: script scrolls ${scrolls}`);
+        if (!bf || bf.pressing !== true || JSON.stringify(bf.marks) !== JSON.stringify([s.to])) failed.push(`${key}: the press had ended before the engine's end on slide ${s.to}: ${JSON.stringify(bf)}`);
+        if (!restsOn(s.to)) failed.push(`${key}: ${atRest(s.to)}`);
+        // Judged above, whatever this attempt was for: a red of the script's own is never arranged again.
+        if (failed.length > reds || failed.some(m => m.startsWith(key + ':'))) continue;
+        leaps.push([key, s.moves.slice(0, 6)]);
+        if (attempt < 5) cells.push([dir, travel, kase, attempt + 1]);
+        else failed.push(`${key}: arrange: the row leapt past where this case acts five times: ${JSON.stringify(leaps.filter(([k]) => k.startsWith(`${kase} ${dir} ${travel}`)))}`);
+        continue;
+      }
       if (kase === 'A') {
         const sec = s.second;
-        if (!stands(f)) failed.push(`${key}: four frames after an end on slide ${s.from}, injected before the press's scroll moved the row, the press did not stand (pressing, marks [uiAt]): ${JSON.stringify(f)}`);
         if (!sec) { failed.push(`${key}: arrange: the row never passed 0.1 to 0.5 widths for the second press (moved ${JSON.stringify(s.moves.slice(0, 12))})`); continue; }
         if (sec.off <= 1 || sec.ends) { failed.push(`${key}: arrange: the second press came on a slide or after an end of the engine's: ${JSON.stringify(sec)}, ends ${ends}`); continue; }
         if (sec.pressing !== true || JSON.stringify(sec.before) !== JSON.stringify([s.to]))
@@ -816,7 +908,9 @@ for (const [mode, init] of Object.entries(modes)) {
         const m = s.mid;
         if (!m) { failed.push(`${key}: arrange: the row never passed 0.1 to 0.5 widths (moved ${JSON.stringify(s.moves.slice(0, 12))})`); continue; }
         if (m.on.k !== s.from || m.on.off > 1 || m.pressing !== true || m.ends) { failed.push(`${key}: arrange: the end was not injected mid-flight with slide ${s.from} on the edge and the press pending: ${JSON.stringify(m)}, ends ${ends}`); continue; }
-        if (!stands(f)) failed.push(`${key}: four frames after an end on slide ${s.from} mid the press's scroll, the press did not stand (pressing, marks [uiAt]): ${JSON.stringify(f)}`);
+        if (m.after.pressing !== true || JSON.stringify(m.after.marks) !== JSON.stringify([s.to])) failed.push(`${key}: an end on slide ${s.from} mid the press's scroll ended the press at once: ${JSON.stringify(m.after)}`);
+        if (!f || fell()) failed.push(`${key}: after an end on slide ${s.from} mid the press's scroll, the press did not stand (pressing, marks [uiAt]) ${fell() || 'with fewer than four frames read'}`);
+        if (!s.before || s.before.pressing !== true || JSON.stringify(s.before.marks) !== JSON.stringify([s.to])) failed.push(`${key}: the press had ended before the engine's end on slide ${s.to}: ${JSON.stringify(s.before)}`);
         if (!restsOn(s.to)) failed.push(`${key}: ${atRest(s.to)}`);
       } else {
         if (Math.abs(Math.abs(s.stopped) - s.from * s.w) > 1) { failed.push(`${key}: arrange: the stop did not hold the row on slide ${s.from}: ${s.stopped}`); continue; }
@@ -825,7 +919,7 @@ for (const [mode, init] of Object.entries(modes)) {
         if (!restsOn(s.to2)) failed.push(`${key}: ${atRest(s.to2)}`);
       }
     }
-    return { failed, seen };
+    return { failed, leaps, seen };
   }, s => s.failed.length === 0);
   await check('spinner and placeholder: a bar takes its width over the last bar\'s shorter one and its size\'s height; spinners take their size; the growing dot runs, and stands whole, filled, where motion was stopped', async () => {
     const failed = [];
@@ -2113,36 +2207,47 @@ for (const [mode, init] of Object.entries(modes)) {
     // are read at every scroll and end of each phase, so one that passes another slide reds too.
     seen.motion = await q.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (seen.motion) failed.push('mid-scroll presses: reduced motion in force, no scroll to press in');
-    if (await q.evaluate(() => window.__ends) !== counted) failed.push('mid-scroll presses: a scrollend outside any step');
-    seen.midPress = await q.evaluate(() => new Promise(done => {
-      const car = document.getElementById('g-carousel-dots'), v = car.querySelector('.ui-carousel__viewport'), w = v.clientWidth;
-      const marks = () => [...car.querySelectorAll('.ui-carousel__indicator')].map(b => b.getAttribute('aria-current') ? 1 : 0).join('');
-      const t0 = performance.now(), t = () => Math.round(performance.now() - t0), phases = [[], [], []], presses = [];
-      let phase = 0;
-      // Every scroll the script asks of the row, a press's own or a re-aim.
-      const scrolls = []; v.scrollTo = function (o) { scrolls.push(Math.round(o.left)); return Element.prototype.scrollTo.apply(this, arguments); };
-      const press = () => { presses.push({ ms: t(), sl: Math.round(v.scrollLeft), ends: window.__ends }); car.querySelector('.ui-carousel__next').click(); phase++; phases[phase].push(marks()); };
-      const onScroll = () => { const a = Math.abs(v.scrollLeft);
-        if (phase === 0 && a > w || phase === 1 && a < 0.9 * w) press(); else phases[phase].push(marks()); };
-      // The scrolls are read two frames on, when a re-aim that rest left pending has been asked.
-      const finish = (timedOut) => { v.removeEventListener('scroll', onScroll); v.removeEventListener('scrollend', onEnd); clearTimeout(timer);
-        const r = { timedOut, presses, phases: phases.map(p => [...new Set(p)]), endsFrom: ends0, ends: window.__ends, sl: v.scrollLeft, w,
-          at: Math.round(Math.abs(v.scrollLeft) / w), marks: marks() };
-        requestAnimationFrame(() => requestAnimationFrame(() => { delete v.scrollTo; done({ ...r, scrolls }); })); };
-      // At rest on a slide's start after both presses; 4 s bounds it, as every step here.
-      const onEnd = () => { phases[phase].push(marks()); const a = Math.abs(v.scrollLeft);
-        if (phase === 2 && Math.abs(a - Math.round(a / w) * w) <= 1) finish(false); };
-      const ends0 = window.__ends, timer = setTimeout(() => finish(true), 4000);
-      v.addEventListener('scroll', onScroll); v.addEventListener('scrollend', onEnd);
-      car.querySelectorAll('.ui-carousel__indicator')[2].click();
-    }));
-    counted = await q.evaluate(() => window.__ends);
-    // The first Next is judged before the second is asked for: one that counted from the scroll
-    // sends the row on to the third slide, which never comes back under 0.9 widths to press.
-    { const m = seen.midPress;
+    // A frame late on a busy machine carries the row up to 390px at once in WebKit, over the
+    // 368px where the first Next tells the two rules apart (measured: past it, at 1107 to
+    // 1123px of 736, in 4 of 92 runs beside other work; in none of 80 quiet ones). A press past
+    // that stretch is judged on all it can show, and the step begins again at the first slide:
+    // five such in a row are a red.
+    // The second Next has such a stretch too: under half a width both rules give the second slide.
+    for (let turn = 1, leapt = true; leapt; turn++) {
+      if (await q.evaluate(() => window.__ends) !== counted) failed.push('mid-scroll presses: a scrollend outside any step');
+      seen.midPress = await q.evaluate(() => new Promise(done => {
+        const car = document.getElementById('g-carousel-dots'), v = car.querySelector('.ui-carousel__viewport'), w = v.clientWidth;
+        const marks = () => [...car.querySelectorAll('.ui-carousel__indicator')].map(b => b.getAttribute('aria-current') ? 1 : 0).join('');
+        const t0 = performance.now(), t = () => Math.round(performance.now() - t0), phases = [[], [], []], presses = [];
+        let phase = 0;
+        // Every scroll the script asks of the row, a press's own or a re-aim.
+        const scrolls = [], ways = []; v.scrollTo = function (o) { scrolls.push(Math.round(o.left)); ways.push(o.behavior); return Element.prototype.scrollTo.apply(this, arguments); };
+        const press = () => { presses.push({ ms: t(), sl: Math.round(v.scrollLeft), ends: window.__ends }); car.querySelector('.ui-carousel__next').click(); phase++; phases[phase].push(marks()); };
+        const onScroll = () => { const a = Math.abs(v.scrollLeft);
+          if (phase === 0 && a > w || phase === 1 && a < 0.9 * w) press(); else phases[phase].push(marks()); };
+        // The scrolls are read two frames on, when a re-aim that rest left pending has been asked.
+        const finish = (timedOut) => { v.removeEventListener('scroll', onScroll); v.removeEventListener('scrollend', onEnd); clearTimeout(timer);
+          const r = { timedOut, presses, phases: phases.map(p => [...new Set(p)]), endsFrom: ends0, ends: window.__ends, sl: v.scrollLeft, w,
+            at: Math.round(Math.abs(v.scrollLeft) / w), marks: marks() };
+          requestAnimationFrame(() => requestAnimationFrame(() => { delete v.scrollTo; done({ ...r, scrolls, ways }); })); };
+        // At rest on a slide's start after both presses; 4 s bounds it, as every step here.
+        const onEnd = () => { phases[phase].push(marks()); const a = Math.abs(v.scrollLeft);
+          if (phase === 2 && Math.abs(a - Math.round(a / w) * w) <= 1) finish(false); };
+        const ends0 = window.__ends, timer = setTimeout(() => finish(true), 4000);
+        v.addEventListener('scroll', onScroll); v.addEventListener('scrollend', onEnd);
+        car.querySelectorAll('.ui-carousel__indicator')[2].click();
+      }));
+      counted = await q.evaluate(() => window.__ends);
+      // The first Next is judged before the second is asked for: one that counted from the scroll
+      // sends the row on to the third slide, which never comes back under 0.9 widths to press.
+      const m = seen.midPress, [first, second] = m.presses;
+      leapt = !!first && first.ends === m.endsFrom && (Math.abs(first.sl) >= 1.5 * m.w || !!second && Math.abs(second.sl) < 0.5 * m.w);
+      if (leapt) (seen.midLeaps ??= []).push(m.presses.map(p => p.sl));
+      // A row that jumps would pass for one that leapt.
+      if (m.ways.some(b => b !== 'smooth')) failed.push(`mid-scroll presses: scrolled ${JSON.stringify(m.ways)}, not smoothly each time`);
+      if (leapt && turn === 5) { leapt = false; failed.push(`mid-scroll presses: fixture, five times a Next came where counting from the scroll gives the same slide, the first past 1.5 widths or the second under 0.5: at ${JSON.stringify(seen.midLeaps)} of ${m.w}px`); }
       if (!m.presses.length) failed.push(`mid-scroll presses: fixture, the row never passed a width: ${JSON.stringify(m)}`);
       else if (m.presses[0].ends !== m.endsFrom) failed.push(`mid-scroll presses: fixture, the first Next came after its scroll ended: ${JSON.stringify(m)}`);
-      else if (Math.abs(m.presses[0].sl) >= 1.5 * m.w) failed.push(`mid-scroll presses: fixture, the first Next came at ${m.presses[0].sl}px of ${m.w}px, past half the second slide, where counting from the scroll also gives the first: ${JSON.stringify(m)}`);
       else if (JSON.stringify(m.phases[1]) !== '["100"]') failed.push(`mid-scroll presses: the first Next marked ${JSON.stringify(m.phases[1])}, not the first slide: ${JSON.stringify(m)}`);
       else if (m.presses.length !== 2) failed.push(`mid-scroll presses: fixture, the row never came back under 0.9 widths: ${JSON.stringify(m)}`);
       else if (m.timedOut || m.at !== 1 || JSON.stringify(m.phases) !== JSON.stringify([['001'], ['100'], ['010']]))
@@ -2152,8 +2257,9 @@ for (const [mode, init] of Object.entries(modes)) {
       // in flight makes WebKit report another end in the same frame, three to six re-aims chained;
       // Chromium reports none mid-flight, so there this names nothing a re-aim could break).
       if (m.presses.length === 2 && !m.timedOut && JSON.stringify(m.scrolls) !== JSON.stringify([2 * m.w, 0, m.w]))
-        failed.push(`mid-scroll presses: the script scrolled the row to ${JSON.stringify(m.scrolls)}, not once per press to ${JSON.stringify([2 * m.w, 0, m.w])}: a re-aim while a scroll was in flight`); }
-    await want('first again after the presses', 0, toFirst)();
+        failed.push(`mid-scroll presses: the script scrolled the row to ${JSON.stringify(m.scrolls)}, not once per press to ${JSON.stringify([2 * m.w, 0, m.w])}: a re-aim while a scroll was in flight`);
+      await want('first again after the presses', 0, toFirst)();
+    }
     // A rest is a slide's start, to within a pixel (measured: a snapped row rests exactly on one,
     // down to a device scale of 0.25): with snapping taken away, an end 2px past the second
     // slide's start, the nearest whole offset beyond that pixel, is no rest and moves no mark,
@@ -2454,7 +2560,11 @@ for (const [mode, init] of Object.entries(modes)) {
     return { seen, failed };
   }, s => s.failed.length === 0);
   await check('scrollspy: the section in view is aria-current=location', async () => {
-    await p.evaluate(() => document.getElementById('cards').scrollIntoView({ block: 'start' })); await p.waitForTimeout(500);
+    await p.evaluate(() => document.getElementById('cards').scrollIntoView({ block: 'start' }));
+    // The observer reports on a rendering frame, which can stall for seconds: waited on the mark,
+    // 5 s a hang guard, and the marks then held exact.
+    await p.waitForFunction(() => document.querySelector('.ui-scrollspy [aria-current]')?.getAttribute('href') === '#cards', null, { timeout: 5000, polling: 50 }).catch(() => {});
+    await p.waitForTimeout(100);
     return await p.evaluate(() => [...document.querySelectorAll('.ui-scrollspy [aria-current]')].map(a => a.getAttribute('href') + '=' + a.getAttribute('aria-current')));
   }, s => s.length === 1 && s[0] === '#cards=location');
   // The older floor's premise: closedby is gone there, so the script's stand-in is what ran;
@@ -3516,7 +3626,10 @@ for (const [mode, init] of Object.entries(modes)) {
   await check('navbar: opened narrow, a resize that stays below its breakpoint leaves it open', async () => {
     const [q, errs] = await pageAt(360, '/');
     await q.locator('.ui-navbar__toggle').click(); await q.waitForTimeout(150);
-    await q.setViewportSize({ width: 420, height: 700 }); await q.waitForTimeout(250);
+    await q.setViewportSize({ width: 420, height: 700 });
+    // Read once the resize has been fitted: observed in one frame, fitted in the next. A fixed
+    // wait would read an open panel a stalled frame had yet to close.
+    await q.waitForFunction(() => innerWidth === 420, null, { timeout: 5000, polling: 50 }); await frames(q); await q.waitForTimeout(250);
     const open = await q.evaluate(() => document.getElementById('g-nav').matches(':popover-open')); await q.close(); return { open, errs };
   }, s => s.open && s.errs.length === 0);
   // Icons, judged by their pixels at two device pixels a CSS pixel against a swatch of the colour
@@ -3690,17 +3803,73 @@ for (const [mode, init] of Object.entries(modes)) {
     for (const path of ['/', '/second', '/third', '/toasts', '/lists', '/cards', '/nav', '/aside', '/aside/bare', '/no-items', '/sections']) {
       const [q, errs] = await pageAt(1024, path), u = await usesOf(q); await q.close();
       if (u.missing.length) failed.push(`${path}: ${u.missing.join(', ')} not in the sprite`);
-      if (u.paths.some(p => p !== '/ui/icons.svg')) failed.push(`${path}: a sprite at ${u.paths.join(', ')}`);
+      // web-base's sprite of the icons, under a release's fingerprint when one serves it: an SVG
+      // of another group is an <img>, never a <use>.
+      if (u.paths.some(p => !/^\/wb\/svg\/icons\.lucide(\.[0-9a-f]{8})?\.svg$/.test(p))) failed.push(`${path}: a sprite at ${u.paths.join(', ')}`);
       if (errs.length) failed.push(`${path}: ${errs.join('; ')}`);
       u.named.forEach(n => named.add(n));
     }
     const unseen = kit.filter(n => !named.has(n)); if (unseen.length) failed.push(`never drawn: ${unseen.join(', ')}`);
     const [q] = await pageAt(1024, '/');
-    await q.evaluate(() => { const d = document.createElement('p'); d.innerHTML = '<svg id="g-absent" class="ui-icon" aria-hidden="true"><use href="/ui/icons.svg#no-such-icon"></use></svg>'; document.querySelector('main').prepend(d); });
+    await q.evaluate(() => { const src = document.querySelector('#g-icons use').href.baseVal.split('#')[0], d = document.createElement('p');
+      d.innerHTML = `<svg id="g-absent" class="ui-icon" aria-hidden="true"><use href="${src}#no-such-icon"></use></svg>`; document.querySelector('main').prepend(d); });
     const control = await usesOf(q), img = pixels(await q.locator('#g-absent').screenshot()); await q.close();
     let marked = 0; for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (img.at(x, y) !== img.at(0, 0)) marked++;
     return { failed, named: named.size, control: control.missing, marked };
   }, s => s.failed.length === 0 && s.control.length === 1 && s.control[0] === 'no-such-icon' && s.marked === 0);
+  // An SVG of a group other than icons/ keeps its own colours: the same pixels light and dark,
+  // where an icon follows the text's ink and changes; its gradient drawn by an <img> of its view
+  // in web-base's stack — through a <use> of another file WebKit draws no gradient (measured); and the edge :border? asks for is the kit's strong border, 1px,
+  // which kit_test audits at 3:1 against every ground. The controls: the icon beside it changes
+  // between the schemes, and the SVG without :border? has no edge at all.
+  await check('svg: one of another group is drawn in its own colours, its gradient too, the same light and dark; :border? adds the kit\'s strong edge', async () => {
+    const shots = {}, failed = [], seen = {};
+    for (const scheme of ['light', 'dark']) {
+      const [q, errs] = await iconsAt('/ 1024', { colorScheme: scheme, steady: true }); await frames(q);
+      const plain = q.locator('#g-svgs > .ui-svg').nth(0), edged = q.locator('#g-svgs > .ui-svg').nth(1);
+      await plain.scrollIntoViewIfNeeded();
+      seen[scheme] = await q.evaluate(() => { const [a, b] = document.querySelectorAll('#g-svgs > .ui-svg'), d = document.createElement('div');
+        d.style.setProperty('color', 'var(--ui-border-strong)'); document.body.append(d); const strong = getComputedStyle(d).color; d.remove();
+        const edge = (e) => { const c = getComputedStyle(e); return [c.borderTopWidth, c.borderTopStyle, c.borderTopColor].join(' '); };
+        return { plain: edge(a), edged: edge(b), strong, box: [a.getBoundingClientRect().width, a.getBoundingClientRect().height],
+                 imgs: [a, b].map(e => e.tagName === 'IMG' && /^\/wb\/svg\/scenes(\.[0-9a-f]{8})?\.svg#sunrise$/.test(new URL(e.src).pathname + new URL(e.src).hash) && e.naturalWidth > 0) }; });
+      // The image, not its box: at a fractional y each engine draws it snapped to the nearest
+      // whole pixel (measured: 639.156 → 639 in WebKit, 638.875 → 639 in Chromium), where an
+      // element's screenshot rounds outward and takes a 33rd row of the page's ground.
+      const at = await plain.evaluate(e => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), width: r.width, height: r.height }; });
+      const img = pixels(await q.screenshot({ clip: at, animations: 'disabled' })), colours = new Set();
+      for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) colours.add(img.at(x, y));
+      // The sky's top row covers the first 1/32 of its gradient, sampled at the row's centre: from
+      // the first stop to 1/32 of the way to the last, a pixel of rounding either side.
+      const sun = await swatch(q, '#ffd966'), snow = await swatch(q, '#ffffff');
+      const [s0, s1, top] = [await swatch(q, '#1d4e89'), await swatch(q, '#f6b26b'), img.at(img.w >> 1, 0)].map(c => c.split(',').map(Number));
+      const inBand = top.every((v, i) => { const lo = Math.min(s0[i], s0[i] + (s1[i] - s0[i]) / 32), hi = Math.max(s0[i], s0[i] + (s1[i] - s0[i]) / 32); return v >= lo - 1 && v <= hi + 1; });
+      // Its gradient, drawn: the sky runs from #1d4e89 to #f6b26b over 32 units, its red rising
+      // 217 over 32 rows — more than one level a row at any scale — so down column 4, clear of
+      // the sun (x 17-31) and above the snow (from row 24), the red rises row by row. A flat sky
+      // rises nowhere; one drawn upside down falls.
+      const scale = img.h / 32, rises = [];
+      for (let y = 1; y < 24 * scale; y++) rises.push(Number(img.at(4 * scale, y).split(',')[0]) > Number(img.at(4 * scale, y - 1).split(',')[0]));
+      const flatAt = rises.indexOf(false);
+      shots[scheme] = { img, colours: colours.size, sun: colours.has(sun), snow: colours.has(snow), top: inBand, topSeen: top.join(','), flatAt, rows: rises.length,
+                        icon: pixels(await q.locator('#g-icons > .ui-icon').first().screenshot({ animations: 'disabled' })) };
+      await q.close(); if (errs.length) failed.push(`${scheme}: ${errs.join('; ')}`);
+    }
+    const same = (a, b) => a.w === b.w && a.h === b.h && Array.from({ length: a.h }, (_, y) => y).every(y => { for (let x = 0; x < a.w; x++) if (a.at(x, y) !== b.at(x, y)) return false; return true; });
+    for (const scheme of ['light', 'dark']) { const s = shots[scheme], e = seen[scheme];
+      if (!s.sun || !s.snow || !s.top) failed.push(`${scheme}: its own colours not all drawn — sun ${s.sun}, snow ${s.snow}, sky's top ${s.top} (${s.topSeen})`);
+      if (s.rows < 23 || s.flatAt !== -1) failed.push(`${scheme}: no gradient drawn — down column 4 the sky's red stops rising at row ${s.flatAt} of ${s.rows}`);
+      if (e.box[0] !== 48 || e.box[1] !== 32) failed.push(`${scheme}: a box of ${e.box}, not the 48×32 it was given`);
+      if (!e.imgs.every(Boolean)) failed.push(`${scheme}: not both an <img> of scenes' stack at #sunrise, loaded: ${e.imgs}`);
+      if (!/^0px none /.test(e.plain)) failed.push(`${scheme}: an edge without :border?: ${e.plain}`);
+      if (e.edged !== `1px solid ${e.strong}`) failed.push(`${scheme}: the edge with :border? is ${e.edged}, not 1px solid ${e.strong}`); }
+    const own = same(shots.light.img, shots.dark.img), iconMoved = !same(shots.light.icon, shots.dark.icon);
+    const rowsApart = []; { const a = shots.light.img, b = shots.dark.img;
+      if (a.w === b.w && a.h === b.h) for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) if (a.at(x, y) !== b.at(x, y)) { rowsApart.push(y); break; } }
+    if (!own) failed.push(`the SVG is drawn differently light and dark, rows ${rowsApart.join(' ') || 'of another size'} of ${shots.light.img.h}: its colours are not its own, or the clip took the page's ground`);
+    if (!iconMoved) failed.push('control: the icon beside it is the same pixels light and dark, so a change could not be seen');
+    return { failed, colours: shots.light.colours, own, iconMoved, strong: [seen.light.strong, seen.dark.strong] };
+  }, s => s.failed.length === 0 && s.own && s.iconMoved && s.strong[0] !== s.strong[1]);
   // Under the template's policy the same-origin sprite loads with no directive objecting, and its
   // icons paint; the witness that an objection would be heard is an image from another origin, which
   // the policy refuses. Measured and pinned (2026-12-13): a <use> pointing at another origin paints
@@ -3714,9 +3883,11 @@ for (const [mode, init] of Object.entries(modes)) {
     await frames(q); const before = await q.evaluate(() => [...window.__csp]);
     const other = new URL(url); other.hostname = other.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
     const at = (path) => other.origin + path;
-    const serves = (await q.request.get(at('/ui/icons.svg'))).status();
+    // The icons' sprite as the page names it: a release serves it under its fingerprint alone.
+    const sprite = await q.evaluate(() => new URL(document.querySelector('#g-icons use').href.baseVal, location.href).pathname);
+    const serves = (await q.request.get(at(sprite))).status();
     await q.evaluate(src => { const d = document.createElement('p'); d.innerHTML = `<svg id="g-foreign" class="ui-icon" aria-hidden="true"><use href="${src}#star"></use></svg>`; document.querySelector('main').prepend(d); },
-                     at('/ui/icons.svg'));
+                     at(sprite));
     await q.waitForTimeout(1000); const foreignPolicy = await q.evaluate(() => [...window.__csp]);
     await q.evaluate(src => { const i = document.createElement('img'); i.alt = ''; i.src = src; document.querySelector('main').prepend(i); }, at('/ui/missing.png'));
     await q.waitForTimeout(500); const control = await q.evaluate(() => [...window.__csp]);
@@ -3724,9 +3895,9 @@ for (const [mode, init] of Object.entries(modes)) {
     for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (img.at(x, y) !== img.at(0, 0)) marked++;
     const star = await inkOf(q, '#g-icons > .ui-icon:first-child', { ctx: '#g-icons' }); await q.close();
     return { policy: policy.replace(/'nonce-[^']+'/, "'nonce-…'"), before, star: inkFailures(star, '/'), serves, foreignPolicy, marked,
-             foreignAsked: asked.some(u => u.startsWith(other.origin + '/ui/icons.svg')), control, errs };
+             sprite, foreignAsked: asked.some(u => u.startsWith(other.origin + sprite)), control, errs };
   }, s => s.policy === "default-src 'self'; script-src 'nonce-…'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-        && s.before.length === 0 && s.star.length === 0 && s.serves === 200 && s.foreignPolicy.length === 0 && s.marked === 0
+        && /^\/wb\/svg\/icons\.lucide(\.[0-9a-f]{8})?\.svg$/.test(s.sprite) && s.before.length === 0 && s.star.length === 0 && s.serves === 200 && s.foreignPolicy.length === 0 && s.marked === 0
         && s.control.length === 1 && s.control[0] === 'img-src' && s.errs.length === 0);
   await check('navbar: its toggle a compact button, a target of 24px at least, clear of the bar\'s edges and centred in it', async () => {
     // 24px is WCAG 2.5.8's target. Clear is declared: the scale's smallest step, spacing-xxs, on
@@ -4168,10 +4339,13 @@ for (const [mode, init] of Object.entries(modes)) {
     await q.close();
   }
   result.modes[mode] = r;
+  over = true;
   await ctx.close();
+  if (relaunch) await relaunch.catch(() => {});
   if (spare) await spare.close();
   for (const old of retired) await old.close();
   await browser.close();
 }
 if (scrolling) await scrolling.close();
+if (steadyBrowser) await (await steadyBrowser).close();
 console.log(JSON.stringify(result, null, 1));

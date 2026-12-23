@@ -1,7 +1,8 @@
 (ns dev.arkaitz.uikit-base.testing-test
   "The kit's actions read back from markup web-base's renderer wrote, for a session that
   holds a token, so its CSRF field is there to be left out."
-  (:require [clojure.string :as str]
+  (:require [dev.arkaitz.uikit-base.served-svg :as served]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is]]
             [dev.arkaitz.uikit-base :as ui]
             [dev.arkaitz.uikit-base.testing :as ut]
@@ -13,7 +14,7 @@
   "`content` as web-base's renderer writes it (HTML, not hiccup2's XHTML), for a request
   whose session holds a token."
   [content]
-  (str (render/html (content {::security/csrf-stored true :anti-forgery-token "T<&" ::security/csrf-used (volatile! false)}))))
+  (str (render/html (content (served/served {::security/csrf-stored true :anti-forgery-token "T<&" ::security/csrf-used (volatile! false)})))))
 
 (def ^:private body
   (fn [q] (list (ui/action q "/a?x=1&y=2" {:label "Remove" :subject "Ada <x> & \"q\"" :hidden {:q "a&b \"c\""}})
@@ -103,35 +104,38 @@
   ;; with a reader that drops the same text from both.
   (let [one (fn [f] (page-of f))
         dismissed (one #(ui/alert % :ok {:heading "H" :dismiss-href "/d" :dismiss-label "Hide"} "Body"))]
-    (is (str/includes? dismissed "role=\"status\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#circle-check\"></use></svg><div class=\"ui-alert__body\">")
+    (is (str/includes? dismissed "role=\"status\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/wb/svg/icons.lucide.svg#circle-check\"></use></svg><div class=\"ui-alert__body\">")
         "witness: the kit draws the kind's icon first, before the alert's body")
     (is (= [{:kind :ok :role "status" :heading "H" :text "Body" :dismiss {:href "/d" :name "Hide"}}] (ut/alerts dismissed))
         "an alert's kind icon is read past: its heading, body and way out intact")
     (is (= [{:kind :info :role "status" :heading "H" :text "Before after" :dismiss nil}]
-           (ut/alerts (one #(ui/alert % :info {:heading "H"} "Before " (ui/icon % :lucide/star) " after"))))
+           (ut/alerts (one #(ui/alert % :info {:heading "H"} "Before " (ui/icon % :icons.lucide/star) " after"))))
         "an icon inside the body costs none of the words around it")
     (is (= [{:kind :error :role "alert" :heading nil :text "Lead" :dismiss nil}]
-           (ut/alerts (one #(ui/alert % :error (ui/icon % :lucide/star {:class "mine"}) "Lead"))))
+           (ut/alerts (one #(ui/alert % :error (ui/icon % :icons.lucide/star {:class "mine"}) "Lead"))))
         "nor one that opens the body")
     (is (= [{:kind :ok :role "status" :heading nil :text "Before after" :dismiss nil}]
-           (ut/alerts (one #(ui/notice % :ok "Before " (ui/icon % :lucide/star) " after"))))
+           (ut/alerts (one #(ui/notice % :ok "Before " (ui/icon % :icons.lucide/star) " after"))))
         "a notice's body, an icon inside it, read whole")
-    (let [fp (one #(ui/alert (assoc % :wb/files {"/ui/icons.svg" "/ui/icons.1a2b3c4d.svg"}) :warning
+    (let [fp (one #(ui/alert (assoc % :wb/files {"/wb/svg/icons.lucide.svg" "/wb/svg/icons.lucide.1a2b3c4d.svg"}) :warning
                              {:heading "H" :dismiss-href "/d" :dismiss-label "Hide"} "Body"))]
-      (is (str/includes? fp "icons.1a2b3c4d.svg#triangle-alert") "witness: the icon under a release's fingerprint")
+      (is (str/includes? fp "/wb/svg/icons.lucide.1a2b3c4d.svg#triangle-alert") "witness: the icon under a release's fingerprint")
       (is (= [{:kind :warning :role "status" :heading "H" :text "Body" :dismiss {:href "/d" :name "Hide"}}] (ut/alerts fp))
           "read past under its fingerprint too"))
     (is (= [{:kind :ok :role "status" :heading nil :text "Rated five <stars> & up" :dismiss nil}]
-           (ut/alerts (one #(ui/notice % :ok "Rated " (ui/icon % :lucide/star {:label "five <stars>"}) " & up"))))
+           (ut/alerts (one #(ui/notice % :ok "Rated " (ui/icon % :icons.lucide/star {:label "five <stars>"}) " & up"))))
         "a named icon in the body is read as its name, as a screen reader says it, its < kept as text")))
 
 (deftest accessible-name-reads-a-named-icon-as-its-name-and-a-decorative-one-as-nothing
-  (let [one (fn [f] (str (render/html (f {}))))]
-    (is (= "Save" (ut/accessible-name (one #(list (ui/icon % :lucide/save) "Save")))) "a decorative icon says nothing")
-    (is (= "Save file" (ut/accessible-name (one #(list (ui/icon % :lucide/save {:label "Save"}) " file")))) "a named one says its name")
-    (is (= "a < b & c" (ut/accessible-name (one #(ui/icon % :lucide/x {:label "a < b & c"})))) "its name's entities read once")
+  (let [one (fn [f] (str (render/html (f (served/served {})))))]
+    (is (= "Save" (ut/accessible-name (one #(list (ui/icon % :icons.lucide/save) "Save")))) "a decorative icon says nothing")
+    (is (= "Save file" (ut/accessible-name (one #(list (ui/icon % :icons.lucide/save {:label "Save"}) " file")))) "a named one says its name")
+    (is (= "a < b & c" (ut/accessible-name (one #(ui/icon % :icons.lucide/x {:label "a < b & c"})))) "its name's entities read once")
     (is (= "" (ut/accessible-name "<svg role=\"presentation\" aria-label=\"No\"><title>T</title></svg>"))
-        "an svg that is no image says nothing, whatever it holds")))
+        "an svg that is no image says nothing, whatever it holds")
+    (is (= "Dawn < day" (ut/accessible-name (one #(list (ui/svg % :scenes/sunrise {:label "Dawn <"}) " day"))))
+        "a drawing in its own colours, named, says its alt, its entities read once")
+    (is (= "day" (ut/accessible-name (one #(list (ui/svg % :scenes/sunrise) " day")))) "a decorative one, its alt empty, says nothing")))
 
 (deftest alerts-reads-a-heading-only-when-the-kit-drew-one-and-a-way-out-only-when-it-is-the-alerts
   ;; Both found by a Phase-3 panel: a body that opens with a paragraph of its own is no
@@ -180,13 +184,23 @@
                           (catch ExceptionInfo e e))))
       "two bars are refused, never one read for the other"))
 
-(deftest icons-reads-the-icons-a-page-draws-from-the-kits-sprite
-  (let [drawn (fn [q] (list (ui/close-button q) (ui/icon q :lucide/info {:label "Note"}) (ui/icon q :lucide/info)))
+(deftest svgs-reads-the-svgs-a-page-draws-from-web-bases-sprites
+  (let [drawn (fn [q] (list (ui/close-button q) (ui/icon q :icons.lucide/info {:label "Note"}) (ui/icon q :icons.lucide/info)
+                            (ui/svg q :scenes/sunrise)))
         plain (page-of drawn)
-        cut   (str (render/html (drawn {:wb/files {"/ui/icons.svg" "/ui/icons.1a2b3c4d.svg"}})))]
-    (is (str/includes? cut "/ui/icons.1a2b3c4d.svg#x") "witness: the second page refers to the sprite under its fingerprint")
-    (is (= #{"x" "info"} (ut/icons plain)) "the icons the kit drew on a page that serves the sprite as is")
-    (is (= #{"x" "info"} (ut/icons cut)) "and on one that serves it under its fingerprint, as a release does")
-    (is (= #{} (ut/icons "<svg><use href=\"/img/other.svg#y\"></use></svg><a href=\"/ui/icons.svg#z\">z</a><svg><use href=\"/ui/icons.svg\"></use></svg>"))
-        "another sprite's symbol, a link into the kit's sprite and a use of it with no symbol name no icon")
-    (is (= #{} (ut/icons (page-of (fn [q] (ui/button {} "Go"))))) "a page that draws none reads none")))
+        cut   (str (render/html (drawn (served/served {:wb/files {"/wb/svg/icons.lucide.svg" "/wb/svg/icons.lucide.1a2b3c4d.svg"
+                                                                  "/wb/svg/scenes.svg" "/wb/svg/scenes.0f9e8d7c.svg"}}))))]
+    (is (= [true true] [(str/includes? cut "/wb/svg/icons.lucide.1a2b3c4d.svg#x") (str/includes? cut "/wb/svg/scenes.0f9e8d7c.svg#sunrise")])
+        "witness: the second page refers to each sprite under its fingerprint")
+    (is (= #{:icons.lucide/x :icons.lucide/info :scenes/sunrise} (ut/svgs plain))
+        "the SVGs the kit drew on a page that serves the sprites as they are, each as the keyword that names it")
+    (is (= #{:icons.lucide/x :icons.lucide/info :scenes/sunrise} (ut/svgs cut))
+        "and on one that serves them under their fingerprints, as a release does")
+    (is (= #{} (ut/svgs (str "<svg><use href=\"/img/other.svg#y\"></use></svg><a href=\"/wb/svg/icons.lucide.svg#z\">z</a>"
+                             "<svg><use href=\"/wb/svg/icons.lucide.svg\"></use></svg><svg><use href=\"/ui/icons.svg#q\"></use></svg>"
+                             "<img src=\"/img/other.svg#y\" /><script src=\"/wb/svg/scenes.svg#q\"></script><img src=\"/wb/svg/scenes.svg\" />"
+                             "<img data-src=\"/wb/svg/scenes.svg#lazy\" src=\"/img/p.png\" /><svg><use data-href=\"/wb/svg/icons.lucide.svg#d\"></use></svg>")))
+        "another sprite's symbol, a link into a sprite, a use of one with no symbol name, the kit's old sprite, another file's image, a script's source, an image of a stack with no name, and a data- attribute that only ends in src or href: none")
+    (is (= #{:icons.my-brand/dot :my-art/sun} (ut/svgs "<svg><use class=\"x\" href=\"/wb/svg/icons.my-brand.svg#dot\"></use></svg><img alt=\"\" src=\"/wb/svg/my-art.0f9e8d7c.svg#sun\" />"))
+        "a group of a hyphenated name, plain and under a fingerprint, its href or src after another attribute")
+    (is (= #{} (ut/svgs (page-of (fn [q] (ui/button {} "Go"))))) "a page that draws none reads none")))

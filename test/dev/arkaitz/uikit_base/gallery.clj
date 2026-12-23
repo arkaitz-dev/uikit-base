@@ -213,8 +213,10 @@
                (ui/toast r {:kind :error} "This one stays until it is closed."))]
    ["text"
     [:p (ui/sentence r :gallery/due (ui/time 1763200000000 "15 Nov"))]
-    [:p#g-icons (ui/icon r :lucide/star) " In the text's colour "
-     (ui/icon r :lucide/arrow-right {:flip? true :label "Next"})]
+    [:p#g-icons (ui/icon r :icons.lucide/star) " In the text's colour "
+     (ui/icon r :icons.lucide/arrow-right {:flip? true :label "Next"})]
+    [:p#g-svgs (ui/svg r :scenes/sunrise {:width 48 :height 32}) " In its own colours "
+     (ui/svg r :scenes/sunrise {:width 48 :height 32 :border? true :label "Sunrise"})]
     (ui/action r "/do" {:label "Archive" :subject "order 1" :hidden {:id "1"}})
     (ui/confirm r "/do" {:label "Delete" :confirm-label "Yes, delete" :subject "order 1" :hidden {:id "1"}})]])
 
@@ -532,6 +534,8 @@
                          ["/do" {:post (fn [_] (response/see-other "/"))}]]
                :session {:key (byte-array 16 (byte 7))}
                :plugins [(web/plugin)]
+               ;; Its own SVGs, under test/resources/public/svg/, as a host's under its :static.
+               :static  {:root "public"}
                :i18n    {:dict dict :default-locale :en :locales [:en :es]}
                :security {:csp csp}
                :asset-manifest manifest}))))

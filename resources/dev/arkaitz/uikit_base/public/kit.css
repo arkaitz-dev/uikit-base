@@ -129,6 +129,11 @@
      * canvas; here it takes the system colour of what it stands in (measured, Chromium 145). */
     @media (forced-colors: active) { .ui-icon { forced-color-adjust: auto; } }
 
+    /* An SVG in its own colours, an image sized by its width and height; its edge, when asked for, the
+     * palette's boundary colour, at 3:1 on every ground. */
+    .ui-svg { display: inline-block; vertical-align: middle; flex-shrink: 0; }
+    .ui-svg--border { border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-sm); }
+
     /* A close button: a mark on the surface, named for a screen reader by text it hides. */
     .ui-close {
       position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;

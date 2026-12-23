@@ -8,11 +8,11 @@
   This namespace never loads the colour engine (`color`, `brand`, `audit`, `emit`,
   `build`): a host's colours are generated once, committed, and served as a file."
   (:refer-clojure :exclude [empty time])
-  (:require [clojure.java.io :as io]
-            [clojure.string :as str]
+  (:require [clojure.string :as str]
             [dev.arkaitz.web-base :as wb]
             [dev.arkaitz.web-base.render :as render]
-            [dev.arkaitz.web-base.security :as security]))
+            [dev.arkaitz.web-base.security :as security]
+            [dev.arkaitz.web-base.svg :as svg]))
 
 (defn- class-str [c]
   (cond (nil? c) nil
@@ -249,45 +249,66 @@
   [l]
   (when-not (and (string? l) (str/blank? l)) l))
 
-(def ^:private sprite-path "dev/arkaitz/uikit_base/public/icons.svg")
-
-(def ^:private lucide
-  "The names of the icons the kit's sprite holds, read from it the first time an icon is
-  drawn. A checkout without a generated sprite is refused naming the command that makes it."
-  (delay (let [r (or (io/resource sprite-path)
-                     (throw (ex-info "uikit-base: the icon sprite is not on the classpath; in a checkout of the kit, run: clojure -T:build icons"
-                                     {:resource sprite-path})))]
-           (set (map second (re-seq #"<symbol id=\"([^\"]+)\"" (slurp r)))))))
-
 (defn icon
-  "`(icon request :lucide/name opts?)` → one of Lucide's icons, drawn from the kit's sprite
-  at `/ui/icons.svg` — under its fingerprint in a release, through `wb/asset-path` — in the
-  colour of the text around it, as tall as a line of it. Decorative unless `:label` names
-  it: then a screen reader reads it as an image of that name; otherwise it is hidden from
-  one, and the text beside it says what it means. It has no colour of its own: the text's
-  is solved at 7:1 on the ground the kit paints it on, so the icon is too, and an icon in a
-  family's ink is one inside text in that ink (`ui-text-danger` on the element holding
-  both). `:flip? true` mirrors it on a right-to-left page, for an icon that points along
-  the line. The rest of `opts` are its attributes; its role, name and hiding are its own. A name the served sprite does not hold
-  is refused: one Lucide lacks, or one a release's cut left out."
+  "`(icon request :icons.lucide/name opts?)` → an icon: an SVG of a group under `svg/icons/`
+  — Lucide's, copied into `svg/icons/lucide/` (`dev.arkaitz.uikit-base.lucide`), or one of
+  your own beside them — drawn from its group's sprite through `wb/svg-href`, under its
+  fingerprint in a release, in the colour of the text around it, as tall as a line of it.
+  Decorative unless `:label` names it: then a screen reader reads it as an image of that
+  name; otherwise it is hidden from one, and the text beside it says what it means. It has
+  no colour of its own — web-base admits under `svg/icons/` only drawings in `currentColor`
+  — and the text's is solved at 7:1 on the ground the kit paints it on, so the icon is too,
+  and an icon in a family's ink is one inside text in that ink (`ui-text-danger` on the
+  element holding both). `:flip? true` mirrors it on a right-to-left page, for an icon that
+  points along the line. The rest of `opts` are its attributes; its role, name and hiding
+  are its own. An SVG of any other group is refused — `svg` draws it, in its own colours —
+  and so is a name its group's served sprite does not hold: one never copied, or one a
+  release's cut left out."
   [request icon-name & [opts]]
   (let [{:keys [label flip?]} opts]
-    (when-not (and (keyword? icon-name) (= "lucide" (namespace icon-name)))
-      (throw (ex-info "uikit-base: an icon is named :lucide/<name>" {:icon icon-name})))
-    (when-not (contains? @lucide (name icon-name))
-      (throw (ex-info (str "uikit-base: the kit's sprite has no icon named " (name icon-name)
-                           " — Lucide has none, or a release's cut left it out: see :safelist-icons in the shake step")
+    (when-not (and (keyword? icon-name) (some-> (namespace icon-name) svg/icon-group?))
+      (throw (ex-info (str "uikit-base: an icon is named :icons.<source>/<name>, after its file under svg/icons/, not "
+                           (pr-str icon-name) " — draw an SVG of another group with svg")
                       {:icon icon-name})))
     (when (some? label) (named! "an icon with a :label" label))
-    [:svg (with-attrs (cond-> {:class (str "ui-icon" (when flip? " ui-icon--flip"))}
-                        (some? label) (assoc :role "img" :aria-label label)
-                        (nil? label) (assoc :aria-hidden "true"))
-                      ;; Dropped rather than kept: a decorative icon has no role or name of
-                      ;; its own to keep, and a named one no hiding, so `kept` would pass the
-                      ;; caller's through.
-                      (dissoc (normalised (dissoc opts :label :flip?)) :role :aria-label :aria-hidden)
-                      [])
-     [:use {:href (str (wb/asset-path request "/ui/icons.svg") "#" (name icon-name))}]]))
+    (let [href (wb/svg-href request icon-name)]
+      [:svg (with-attrs (cond-> {:class (str "ui-icon" (when flip? " ui-icon--flip"))}
+                          (some? label) (assoc :role "img" :aria-label label)
+                          (nil? label) (assoc :aria-hidden "true"))
+                        ;; Dropped rather than kept: a decorative icon has no role or name of its
+                        ;; own to keep, and a named one no hiding, so `kept` would pass the
+                        ;; caller's through.
+                        (dissoc (normalised (dissoc opts :label :flip?)) :role :aria-label :aria-hidden)
+                        [])
+       [:use {:href href}]])))
+
+(defn svg
+  "`(svg request :flags/es opts?)` → an SVG of a group outside `svg/icons/` — a flag, an
+  illustration, a logo — in its own colours: an `<img>` of its view in its group's stack,
+  through `wb/svg-href`, under its fingerprint in a release (web-base 0.34.0: an image, so its
+  gradients, clips, masks and patterns draw in WebKit too). Give it `:width` and `:height` in
+  its drawing's proportion, or a class of yours that does; the drawing scales into it.
+  Decorative unless `:label` names it: then the label is its `alt`, the name a screen reader
+  reads; otherwise its `alt` is empty and a screen reader passes over it. `:border? true`
+  sets it off from what surrounds it — a flag whose white would melt into the page — with a 1px edge in `--ui-border-strong`,
+  the palette's boundary colour, held at 3:1 against every ground the kit paints, and the
+  kit's small radius. The rest of `opts` are its attributes; its `src`, `alt`, role,
+  `aria-label`, `aria-labelledby` and hiding are its own. An icon is refused — `icon` draws
+  it, in the colour of the text — and so is a name its group's served stack does not hold."
+  [request k & [opts]]
+  (let [{:keys [label border?]} opts]
+    (when-not (and (keyword? k) (namespace k) (not (svg/icon-group? (namespace k))))
+      (throw (ex-info (str "uikit-base: an SVG is named :<group>/<name>, after its file under svg/, not "
+                           (pr-str k) " — draw an icon, a file under svg/icons/, with icon")
+                      {:svg k})))
+    (when (some? label) (named! "an SVG with a :label" label))
+    [:img (with-attrs {:class (str "ui-svg" (when border? " ui-svg--border"))
+                       :src   (wb/svg-href request k)
+                       :alt   (or label "")}
+                      ;; An image is named by its alt alone: a role or an aria name of the
+                      ;; caller's would say something other than what the label says.
+                      (dissoc (normalised (dissoc opts :label :border?)) :role :aria-label :aria-labelledby :aria-hidden)
+                      [:src :alt])]))
 
 (defn close-button
   "`(close-button request opts?)` → a button that closes something: a mark the eye reads,
@@ -300,7 +321,7 @@
     (refuse-attrs! (normalised attrs) [:formaction :formmethod :form] "close-button"
                    "a submitter's own target would send its form, token and all, where the form does not")
     [:button (with-attrs {:type "button" :class "ui-close"} attrs [])
-     (icon request :lucide/x)
+     (icon request :icons.lucide/x)
      [:span.ui-sr-only (kit-word request label :uikit-base/close)]]))
 
 (defn- word
@@ -530,7 +551,7 @@
 
 (def ^:private kind-icons
   "The icon each kind of message is drawn with, beside the words that say it."
-  {:ok :lucide/circle-check :info :lucide/info :warning :lucide/triangle-alert :error :lucide/circle-x})
+  {:ok :icons.lucide/circle-check :info :icons.lucide/info :warning :icons.lucide/triangle-alert :error :icons.lucide/circle-x})
 
 (defn notice
   "`(notice request kind attrs? & body)` → a line saying what an action answered: `kind` is
@@ -599,7 +620,7 @@
              (icon request (kind-icons kind))
              (into (cond-> [:div.ui-alert__body] (some? heading) (conj [:p.ui-alert__heading heading])) body)]
       (some? dismiss-href) (conj (wb/link dismiss-href {:class "ui-close ui-alert__dismiss"}
-                                          (icon request :lucide/x)
+                                          (icon request :icons.lucide/x)
                                           [:span.ui-sr-only (kit-word request dismiss-label :uikit-base/close)])))))
 
 (defn cell
@@ -955,7 +976,7 @@
       ;; its parent's first child, the toggle, as it places a dropdown's menu.
       (seq items) (conj [:div.ui-navbar__collapse
                   [:button {:type "button" :class "ui-btn ui-navbar__toggle" :popovertarget id}
-                   (icon request :lucide/menu)
+                   (icon request :icons.lucide/menu)
                    [:span.ui-sr-only (kit-word request nil :uikit-base/menu)]]
                   (cond-> [:div {:id id :popover "auto" :class "ui-navbar__panel"}
                            [:nav {:aria-label label :data-wb-nav (if sections? "sections" true)}
@@ -1683,9 +1704,9 @@
        interval-ms (conj [:button {:type "button" :class "ui-btn ui-btn--sm ui-carousel__rotate"}
                           [:span.ui-carousel__stop (w :uikit-base/stop-rotation)] [:span.ui-carousel__start (w :uikit-base/start-rotation)]])
        true (conj (button {:type "button" :size :sm :class "ui-carousel__prev"}
-                          (icon request :lucide/chevron-left {:flip? true}) [:span.ui-sr-only (w :uikit-base/previous-slide)])
+                          (icon request :icons.lucide/chevron-left {:flip? true}) [:span.ui-sr-only (w :uikit-base/previous-slide)])
                   (button {:type "button" :size :sm :class "ui-carousel__next"}
-                          (icon request :lucide/chevron-right {:flip? true}) [:span.ui-sr-only (w :uikit-base/next-slide)])))
+                          (icon request :icons.lucide/chevron-right {:flip? true}) [:span.ui-sr-only (w :uikit-base/next-slide)])))
      (into [:div {:class "ui-carousel__viewport" :tabindex "0" :aria-live "polite"}]
            (map-indexed (fn [i s] [:div {:class "ui-carousel__slide" :role "group" :aria-roledescription (w :uikit-base/slide)
                                          :aria-label (kit-said request :uikit-base/slide-of [(inc i) n])} s])

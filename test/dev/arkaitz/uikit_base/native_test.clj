@@ -36,14 +36,20 @@
   (is (not (re-matches (glob->regex "a/*.css") "a/cxcss")) "the rest of a glob is literal: a dot is a dot")
   (is (re-matches (glob->regex "a/**/*.css") "a/b/c/d.css") "both stars in one glob, each by its own rule"))
 
-(deftest every-file-the-kit-ships-is-registered-for-a-native-image--and-nothing-else
-  (let [gs    (globs)
-        files (shipped "dev/arkaitz/uikit_base/public")
-        hit?  (fn [path] (some #(re-matches (glob->regex %) path) gs))]
+(deftest every-file-the-kit-serves-is-registered-for-a-native-image--and-nothing-else
+  ;; Its SVGs under svg/ are sources, not files it serves: web-base's optimise! reads them at
+  ;; build time and a release serves the sprite it writes, so an image needs none of them.
+  (let [gs      (globs)
+        all     (shipped "dev/arkaitz/uikit_base/public")
+        source? #(str/starts-with? % "dev/arkaitz/uikit_base/public/svg/")
+        files   (remove source? all)
+        hit?    (fn [path] (some #(re-matches (glob->regex %) path) gs))]
     (is (seq gs) (str "the metadata is on the classpath at " metadata-path))
-    (is (= 5 (count files)) (str "witness: the files the kit ships, read from resources/ — the icon sprite among them once generated: " files))
-    (is (= [] (remove hit? files)) "every one of them is matched by a glob")
+    (is (= 4 (count files)) (str "witness: the files the kit serves, read from resources/ — its sheets and its script: " (vec files)))
+    (is (= 9 (count (filter source? all))) (str "witness: and its SVG sources, eight icons and their licence: " (vec (filter source? all))))
+    (is (= [] (remove hit? files)) "every file it serves is matched by a glob")
+    (is (= [] (filter hit? (filter source? all))) "and no SVG source is: the image carries the sprite a release writes, not them")
     (is (not (hit? "dev/arkaitz/uikit_base/public"))
         "and the directory is not: a registered directory is served as a listing of its names")
     (is (= [] (remove (fn [g] (some #(re-matches (glob->regex g) %) files)) gs))
-        "no glob names something the jar does not ship")))
+        "no glob names something the kit does not serve")))

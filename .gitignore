@@ -73,6 +73,5 @@ out/
 /demo-events.db-wal
 /demo-events.db-shm
 
-# The pinned Lucide release, fetched by `clojure -T:build icons`, and the sprite it writes.
+# A local copy of a Lucide release, as builds before 0.12.0 fetched it.
 /.cache/
-/resources/dev/arkaitz/uikit_base/public/icons.svg

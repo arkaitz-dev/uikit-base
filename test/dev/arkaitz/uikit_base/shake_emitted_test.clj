@@ -35,23 +35,24 @@
   ["/" "/second" "/third" "/no-items" "/no-items/short" "/sections" "/sections/items/3" "/toasts" "/lists" "/cards" "/nav"
    "/aside" "/aside/two" "/aside/bare" "/aside/plain" "/aside/themed" "/aligned" "/aligned/tall" "/measure" "/measure/themed"])
 
-(defn- drawn-icons
-  "The icons the Hiccup `h` draws: the `#name` of every `<use>` it holds."
+(defn- drawn-svgs
+  "The SVGs the Hiccup `h` draws, as the keywords that name them: `:<group>/<name>` for every
+  `<use>` of a web-base sprite, `/wb/svg/<group>.svg#<name>`, it holds."
   [h]
   (set (keep (fn [n] (when (and (vector? n) (= :use (first n)) (map? (second n)))
-                       (second (re-find #"#(.+)$" (str (:href (second n)))))))
+                       (when-let [[_ group nm] (re-find #"/wb/svg/([a-z0-9.-]+?)(?:\.[0-9a-f]{8})?\.svg#(.+)$" (str (:href (second n))))]
+                         (keyword group nm))))
              (nodes h))))
 
-(defn- handed-icons
-  "The icons among a call's arguments: a `:lucide/` keyword the caller named, or an icon it
+(defn- handed-svgs
+  "The SVGs among a call's arguments: a `:<group>/<name>` keyword the caller named, or one it
   had already drawn and handed in — what the caller drew, not the component."
   [args]
-  (into (drawn-icons args)
-        (keep #(when (and (keyword? %) (= "lucide" (namespace %))) (name %)) (nodes args))))
+  (into (drawn-svgs args) (filter #(and (keyword? %) (namespace %)) (nodes args))))
 
 (defn- emitted-by-component
   "`{qualified-symbol #{…}}`: what each public component of the kit wrote of its own while
-  the gallery's pages were rendered — its `ui-` classes, or with `:icons` the icons it drew."
+  the gallery's pages were rendered — its `ui-` classes, or with `:svg` the SVGs it drew."
   ([] (emitted-by-component :classes))
   ([what]
   (let [seen     (atom {})
@@ -61,8 +62,8 @@
                             [v (fn [& args]
                                  (let [result (apply f args)]
                                    (swap! seen update qualified (fnil into #{})
-                                          (if (= :icons what)
-                                            (remove (handed-icons args) (drawn-icons result))
+                                          (if (= :svg what)
+                                            (remove (handed-svgs args) (drawn-svgs result))
                                             (remove (handed args) (filter #(str/starts-with? % "ui-") (written result)))))
                                    result))]))]
     (with-redefs-fn wrapped
@@ -98,17 +99,20 @@
                                     (not-kept emitted (update registry 'dev.arkaitz.uikit-base/badge assoc :prefixes #{}))))))
         "witness: with badge's entry weakened, every badge kind the gallery drew is named — the comparison can fail")))
 
-(deftest every-icon-a-component-draws-is-one-its-own-entry-keeps
-  ;; `icon` itself nets to nothing: every icon it draws is the one its caller named.
-  (let [emitted  (emitted-by-component :icons)
+(deftest every-svg-a-component-draws-is-one-its-own-entry-keeps
+  ;; `icon` and `svg` themselves net to nothing: every SVG they draw is the one their caller named.
+  (let [emitted  (emitted-by-component :svg)
         registry (shake/registry)
-        missing  (fn [registry] (sort (for [[sym icons] emitted icon icons :when (not (contains? (:icons (get registry sym)) icon))] [sym icon])))]
-    (is (= #{"circle-check" "circle-x"} (get emitted 'dev.arkaitz.uikit-base/notice)) "witness: the gallery's notices drew the icons of their two kinds")
-    (is (= #{"chevron-left" "chevron-right"} (get emitted 'dev.arkaitz.uikit-base/carousel)) "witness: its carousel drew both chevrons")
-    (is (contains? (get emitted 'dev.arkaitz.uikit-base/navbar) "menu") "witness: its navbar drew the menu")
-    (is (contains? (get emitted 'dev.arkaitz.uikit-base/close-button) "x") "witness: a close-button drew the x it was not handed")
+        missing  (fn [registry] (sort (for [[sym svgs] emitted k svgs :when (not (contains? (:svg (get registry sym)) k))] [sym k])))]
+    (is (= #{:icons.lucide/circle-check :icons.lucide/circle-x} (get emitted 'dev.arkaitz.uikit-base/notice))
+        "witness: the gallery's notices drew the icons of their two kinds")
+    (is (= #{:icons.lucide/chevron-left :icons.lucide/chevron-right} (get emitted 'dev.arkaitz.uikit-base/carousel)) "witness: its carousel drew both chevrons")
+    (is (contains? (get emitted 'dev.arkaitz.uikit-base/navbar) :icons.lucide/menu) "witness: its navbar drew the menu")
+    (is (contains? (get emitted 'dev.arkaitz.uikit-base/close-button) :icons.lucide/x) "witness: a close-button drew the x it was not handed")
+    (is (= [#{} #{}] [(get emitted 'dev.arkaitz.uikit-base/icon) (get emitted 'dev.arkaitz.uikit-base/svg)])
+        "witness: icon and svg drew, and drew only what they were handed")
     (is (= [] (missing registry))
-        "an icon a component draws and its own entry does not keep is a symbol cut from the sprite of a host that calls only that component")
-    (is (= '[[dev.arkaitz.uikit-base/notice "circle-check"] [dev.arkaitz.uikit-base/notice "circle-x"]]
-           (filter #(= 'dev.arkaitz.uikit-base/notice (first %)) (missing (assoc-in registry ['dev.arkaitz.uikit-base/notice :icons] #{}))))
-        "witness: with notice's icons emptied, the two it drew are named — the comparison can fail")))
+        "an SVG a component draws and its own entry does not keep is a symbol cut from the sprite of a host that calls only that component")
+    (is (= '[[dev.arkaitz.uikit-base/notice :icons.lucide/circle-check] [dev.arkaitz.uikit-base/notice :icons.lucide/circle-x]]
+           (filter #(= 'dev.arkaitz.uikit-base/notice (first %)) (missing (assoc-in registry ['dev.arkaitz.uikit-base/notice :svg] #{}))))
+        "witness: with notice's SVGs emptied, the two it drew are named — the comparison can fail")))

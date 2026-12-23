@@ -16,9 +16,9 @@
 //
 // What it does not see: :hover, :focus and the other states nobody is in while a style is
 // read, and classes the kit's script adds later — the probe keeps every class the script names.
-// The sprite is judged the same way, by pixels since no style sees inside a <use>: each page
-// with icons is drawn with the whole sprite and with the sprite cut to the icons its <use>s
-// name, and every icon must come out byte for byte the same, each with a mark of its own; the
+// The icons' sprite, web-base's /wb/svg/icons.lucide.svg, is judged the same way, by pixels
+// since no style sees inside a <use>: each page with icons is drawn with the whole sprite and
+// with the sprite cut by web-base to the icons its <use>s of that sprite name, and every icon must come out byte for byte the same, each with a mark of its own; the
 // control drops one icon the page draws, and those icons must come out different.
 //
 // Prints `{engine version pages {name {...}} controls {name {...}} icons {name {...}}
@@ -29,7 +29,11 @@ const { webkit, chromium } = await import(process.env.PLAYWRIGHT_CORE || 'playwr
 const [engine, base = 'http://localhost:3017'] = process.argv.slice(2);
 const type = { webkit, chromium }[engine];
 if (!type) { console.error('usage: shake-check.mjs webkit|chromium <url>'); process.exit(2); }
-const browser = await type.launch(engine === 'chromium' && process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+const launch = (opts = {}) => type.launch({ ...opts, ...(engine === 'chromium' && process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+const browser = await launch();
+// The icons are held equal byte for byte, and headless Chromium drawing with the GPU does not always
+// draw one page the same twice (measured: gallery-check.mjs says how often); without it, it does.
+const steady = engine === 'chromium' ? await launch({ args: ['--disable-gpu'] }) : browser;
 
 const routes = ['/', '/second', '/toasts', '/lists', '/cards', '/nav', '/aside', '/aside/bare'];
 const widths = [390, 1280];
@@ -161,23 +165,24 @@ async function compareIcons(route, width, drop) {
   const options = { viewport: { width, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'reduce' };
   // A toast on a timer leaves while the page is shot: the pages are read without them.
   const still = (page) => page.evaluate(() => document.querySelectorAll('.ui-toast[data-timeout-ms]').forEach(t => t.remove()));
-  const wholeContext = await browser.newContext(options);
+  const wholeContext = await steady.newContext(options);
   let named, whole, wholeLength, cut;
   try {
     const page = await wholeContext.newPage(); await page.goto(base + route, { waitUntil: 'load' }); await still(page); await page.waitForTimeout(200);
-    named = await page.evaluate(() => [...new Set([...document.querySelectorAll('use')].map(u => new URL(u.href.baseVal, location.href).hash.slice(1)))].sort());
+    named = await page.evaluate(() => [...new Set([...document.querySelectorAll('use')].map(u => new URL(u.href.baseVal, location.href))
+                                         .filter(u => u.pathname === '/wb/svg/icons.lucide.svg').map(u => u.hash.slice(1)))].sort());
     whole = await iconShots(page);
-    wholeLength = (await (await wholeContext.request.get(base + '/ui/icons.svg')).text()).length;
+    wholeLength = (await (await wholeContext.request.get(base + '/wb/svg/icons.lucide.svg')).text()).length;
     const kept = named.filter(n => n !== drop);
     const answer = await wholeContext.request.post(base + '/__cut-sprite', { data: kept.join('\n'), headers: { 'Content-Type': 'text/plain' } });
     if (!answer.ok()) throw new Error('the probe refused the sprite cut: ' + answer.status());
     cut = await answer.text();
   } finally { await wholeContext.close(); }
   // A context of its own, so no sprite the whole page fetched is reused from its cache.
-  const cutContext = await browser.newContext(options);
+  const cutContext = await steady.newContext(options);
   try {
     let served = 0;
-    await cutContext.route('**/ui/icons.svg*', r => { served++; return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: cut }); });
+    await cutContext.route('**/wb/svg/icons.lucide.svg*', r => { served++; return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: cut }); });
     const page = await cutContext.newPage(); await page.goto(base + route, { waitUntil: 'load' }); await still(page); await page.waitForTimeout(200);
     const after = await iconShots(page), drawn = whole.filter(Boolean);
     const differing = whole.reduce((n, w, i) => n + ((w === null) === (after[i] === null) && (w === null || w.equals(after[i])) ? 0 : 1), 0);
@@ -203,4 +208,5 @@ for (const [name, route, width, drop] of [['an icon the page draws, left out of 
 }
 
 console.log(JSON.stringify({ engine, version: browser.version(), pages, controls, icons, iconControls }));
+if (steady !== browser) await steady.close();
 await browser.close();

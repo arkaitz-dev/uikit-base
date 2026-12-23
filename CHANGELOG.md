@@ -5,6 +5,59 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
+## 0.12.0 — unreleased
+
+SVGs by directory: the kit's icons are Lucide's files, copied, served by web-base 0.34.0
+with every other SVG of a host, each group one file; a drawing with colours of its own is
+drawn too, as an image.
+
+- **Breaking:** an icon is named after its file under `svg/icons/`: `:lucide/x` is
+  `:icons.lucide/x`. A keyword of any other namespace is refused by `ui/icon`, saying so.
+- **Breaking:** uikit-base depends on web-base 0.34.0, and a component that draws an icon —
+  `icon`, `close-button`, `alert`, `notice`, `toast`, `navbar`, `carousel`, `dialog`,
+  `offcanvas` — needs the request web-base hands a handler: it names the sprite through
+  `wb/svg-href`, which reads the groups from it. A test rendering one with a bare map gives
+  it what web-base would.
+- **Breaking:** the jar carries no sprite. `/ui/icons.svg` is gone, with `clojure -T:build
+  icons`, `build/icons.edn` and `shake/cut-sprite`: the kit ships its eight icons as
+  Lucide's own files under `svg/icons/lucide/`, Lucide's `LICENSE` beside them, and web-base
+  serves them as `/wb/svg/icons.lucide.svg`, one sprite with yours.
+- **Breaking:** `shake/kept-classes` and `shake/cut!` take `:roots`, the asset roots
+  `optimise!` is given, and read the SVG groups from them; `:safelist-icons #{"star"}` is
+  `:safelist-svg #{:icons.lucide/star}`, keywords of any group; what they answer under
+  `:icons` is `:svg`, a set of keywords. `cut!` writes the sheets and the script only: the
+  sprites are `optimise!`'s, cut by its `:svg {:keep …}` to `(:kept (:svg cut))`.
+- **Breaking:** `testing/icons` is `testing/svgs`, and answers keywords —
+  `#{:icons.lucide/x :flags/es}` — of every web-base sprite a page draws from.
+- New: `(ui/svg request :flags/es opts?)` draws an SVG of a group outside `svg/icons/` in
+  its own colours, as an `<img>` of its view in web-base's stack (through a `<use>` Safari
+  draws no gradient, pattern, clip or mask), its size the caller's — both `:width` and
+  `:height`, in its proportion — its `alt` empty unless `:label` names it, and with
+  `:border? true` set off by a 1px edge in the kit's strong border (`ui-svg--border`, the
+  edge audited at 3:1). An icon's keyword is refused there.
+- New: `dev.arkaitz.uikit-base.lucide/copy!`, run as `clojure -X:lucide :names '[star …]'`,
+  copies the Lucide icons a host names into `resources/public/svg/icons/lucide/`, byte for
+  byte from the pinned release (1.91.0, npm's sha512 checked), with its `LICENSE`. It
+  refuses a name the release lacks and an icon web-base would not admit before writing
+  anything, and never writes over a file that holds something else.
+
+### In your app
+
+- `deps.edn`: `dev.arkaitz/uikit-base {:mvn/version "0.12.0"}` and web-base 0.34.0, and the
+  `:lucide` alias of the README if you draw Lucide icons of your own.
+- Every `:lucide/<name>` becomes `:icons.lucide/<name>`, and each icon you draw that the kit
+  does not is copied: `clojure -X:lucide :names '[…]'`, then commit the files.
+- `build.clj`: give `shake/cut!` your `:roots`, rename `:safelist-icons` to `:safelist-svg`
+  with keywords, drop `"/ui/icons.svg"` from `optimise!`'s `:files`, and pass it
+  `:svg {:keep (:kept (:svg cut))}`.
+- `build.clj` again: what `cut!` answers under `:icons` is under `:svg` — print `(:svg cut)`.
+- The native image's metadata: drop `dev/arkaitz/uikit_base/public/icons.svg` and its
+  fingerprinted name; a release serves the groups `optimise!` writes.
+- Tests: `ut/icons` is `ut/svgs`, `shake/kept-classes` takes your `:roots` and answers
+  `:svg`, and a component rendered outside a web-base handler needs `:wb/svg` on its
+  request, as web-base puts it there: `{"icons.lucide" {:path "/wb/svg/icons.lucide.svg"
+  :names #{"x" …}} …}`, one entry per group.
+
 ## 0.11.3 — 2026-12-20
 
 - **Changed:** uikit-base depends on web-base 0.32.4, where it named 0.32.3. Nothing of

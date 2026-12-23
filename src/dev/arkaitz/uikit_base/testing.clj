@@ -17,8 +17,8 @@
   utility, two fills. A text utility on a background utility is always an audited pair,
   which the kit's own tests prove in every palette.
 
-  `icons` reads which of the kit's icons a page draws, for a test that holds them to the
-  set a release's cut keeps."
+  `svgs` reads which SVGs a page draws from web-base, icons and drawings in their own
+  colours alike, for a test that holds them to the set a release's cut keeps."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]))
 
@@ -27,14 +27,17 @@
       (str/replace "&#39;" "'") (str/replace "&apos;" "'") (str/replace "&amp;" "&")))
 
 (defn- named-images
-  "`html` with each `<svg>` read as a reader reads it: an image (`role=\"img\"`) as its
-  `aria-label`, any other as nothing. The label stays escaped, so the tags dropped after it
-  cannot take a `<` it spells for one."
+  "`html` with each `<svg>` and `<img>` read as a reader reads it: an svg image
+  (`role=\"img\"`) as its `aria-label`, an `<img>` as its `alt`, any other svg as nothing.
+  The name stays escaped, so the tags dropped after it cannot take a `<` it spells for one."
   [html]
-  (str/replace html #"(?s)<svg(\s[^>]*)?>.*?</svg>"
-               (fn [[_ as]]
-                 (let [as (or as "")]
-                   (str " " (when (re-find #"\srole=\"img\"" as) (second (re-find #"\saria-label=\"([^\"]*)\"" as))) " ")))))
+  (-> html
+      (str/replace #"(?s)<svg(\s[^>]*)?>.*?</svg>"
+                   (fn [[_ as]]
+                     (let [as (or as "")]
+                       (str " " (when (re-find #"\srole=\"img\"" as) (second (re-find #"\saria-label=\"([^\"]*)\"" as))) " "))))
+      (str/replace #"<img(\s[^>]*)?>"
+                   (fn [[_ as]] (str " " (second (re-find #"\salt=\"([^\"]*)\"" (or as ""))) " ")))))
 
 (defn accessible-name
   "The text of an HTML fragment as a screen reader reads it: tags dropped, a named image read
@@ -66,12 +69,14 @@
      :label  (some-> button visible-label)
      :name   (some-> button accessible-name)}))
 
-(defn icons
-  "The names of the icons `html` draws from the kit's sprite: each `<use>` whose `href`
-  ends in `#name`, under the fingerprint a release serves it at or not. A test of a host
-  holds them to the `:icons` the release's cut keeps, since one it left out paints nothing."
+(defn svgs
+  "The SVGs `html` draws from web-base's sprites, as the keywords that name them —
+  `:icons.lucide/x`, `:flags/es`: each `<use>` whose `href`, and each `<img>` whose `src`, is
+  `/wb/svg/<group>.svg#name`, under the fingerprint a release serves it at or not. A test of a host holds them to the
+  `:svg` `:kept` of the release's cut, since one it left out paints nothing."
   [html]
-  (set (map second (re-seq #"<use\s[^>]*\bhref=\"[^\"#]*/ui/icons(?:\.[0-9a-f]+)?\.svg#([^\"]+)\"" (str html)))))
+  (set (for [[_ group n] (re-seq #"<(?:use\s(?:[^>]*\s)?href|img\s(?:[^>]*\s)?src)=\"[^\"#]*/wb/svg/([a-z0-9][a-z0-9.-]*?)(?:\.[0-9a-f]{8})?\.svg#([^\"]+)\"" (str html))]
+         (keyword group n))))
 
 (defn actions
   "Every `action` and `confirm` the kit drew on `html`, in page order, each

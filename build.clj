@@ -1,11 +1,10 @@
 (ns build
   (:require [clojure.tools.build.api :as b]
             [deps-deploy.deps-deploy :as deploy*]
-            [icons]
             [release]))
 
 (def lib 'dev.arkaitz/uikit-base)
-(def version "0.11.3")
+(def version "0.12.0")
 (def url "https://github.com/arkaitz-dev/uikit-base")
 (def class-dir "target/classes")
 (def jar-file (format "target/%s-%s.jar" (name lib) version))
@@ -17,18 +16,12 @@
 (defn clean [_]
   (b/delete {:path "target"}))
 
-(defn icons
-  "The icon sprite, generated from the pinned Lucide release — see the `icons` namespace."
-  [opts]
-  (icons/icons opts))
-
 (defn jar
-  "The library jar: src and resources (the kit's stylesheet, the default colours, the icon
-  sprite this generates first, Lucide's licence and the native-image metadata). Tests,
+  "The library jar: src and resources (the kit's stylesheet, the default colours, the icons
+  it draws, copied from Lucide with its licence, and the native-image metadata). Tests,
   fixtures and the build never enter it."
   [_]
   (clean nil)
-  (icons nil)
   (b/write-pom {:class-dir class-dir
                 :lib       lib
                 :version   version
@@ -91,6 +84,5 @@
   holds the jar to the tag — see `release/verify-release!`."
   [_]
   (b/delete {:path "target/verify-release"})
-  (println (release/verify-release! nil {:lib lib :version version :tag tag :local-dir "target/verify-release"
-                                         :generated {"dev/arkaitz/uikit_base/public/icons.svg" icons/spec-file}})
+  (println (release/verify-release! nil {:lib lib :version version :tag tag :local-dir "target/verify-release"})
            lib version))

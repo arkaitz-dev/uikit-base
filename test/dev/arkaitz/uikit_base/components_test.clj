@@ -5,7 +5,8 @@
   the stack's). A caller's attributes are kept, its `:class` joined to the kit's, and what
   a component's correctness needs survives any attribute: a form's method, action and
   token, a refused field's ARIA, a notice's role."
-  (:require [clojure.string :as str]
+  (:require [dev.arkaitz.uikit-base.served-svg :as served]
+            [clojure.string :as str]
             [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]
             [dev.arkaitz.uikit-base :as ui]
@@ -24,16 +25,16 @@
 (def ^:private req
   "A request as web-base renders a signed-in page: its stored token, and a translator."
   {::security/csrf-stored true :anti-forgery-token "T<&\"" ::security/csrf-used (volatile! false)
-   :wb/tr (fn [k args] (str "tr:" k ":" (pr-str args)))})
+   :wb/tr (fn [k args] (str "tr:" k ":" (pr-str args))) :wb/svg served/index})
 
 (defn- refusal [f] (try (f) nil (catch ExceptionInfo e [(ex-message e) (ex-data e)])))
 
 (def ^:private kind-icon
   "Each kind's icon as the kit draws it, written out: a kind given another's icon reds."
-  {:ok      "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#circle-check\"></use></svg>"
-   :info    "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#info\"></use></svg>"
-   :warning "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#triangle-alert\"></use></svg>"
-   :error   "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#circle-x\"></use></svg>"})
+  {:ok      "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/wb/svg/icons.lucide.svg#circle-check\"></use></svg>"
+   :info    "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/wb/svg/icons.lucide.svg#info\"></use></svg>"
+   :warning "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/wb/svg/icons.lucide.svg#triangle-alert\"></use></svg>"
+   :error   "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/wb/svg/icons.lucide.svg#circle-x\"></use></svg>"})
 
 ;; --- button ---------------------------------------------------------------------------
 
@@ -252,46 +253,94 @@
   ;; Literal strings only: an expected value built through ui/icon or wb/asset-path would agree
   ;; with any defect the two share.
   (let [svg (fn [attrs href] (str "<svg " attrs "><use href=\"" href "\"></use></svg>"))]
-    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/ui/icons.svg#x") (html (ui/icon req :lucide/x)))
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/wb/svg/icons.lucide.svg#x") (html (ui/icon req :icons.lucide/x)))
         "decorative: hidden from a reader, drawn from the sprite by its id")
-    (is (= (svg "aria-label=\"About &lt;it&gt; &amp; &quot;q&quot;\" class=\"ui-icon\" role=\"img\"" "/ui/icons.svg#info")
-           (html (ui/icon req :lucide/info {:label "About <it> & \"q\""})))
+    (is (= (svg "aria-label=\"About &lt;it&gt; &amp; &quot;q&quot;\" class=\"ui-icon\" role=\"img\"" "/wb/svg/icons.lucide.svg#info")
+           (html (ui/icon req :icons.lucide/info {:label "About <it> & \"q\""})))
         "named: an image of that name, escaped, and not hidden")
-    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon ui-icon--flip\"" "/ui/icons.svg#x") (html (ui/icon req :lucide/x {:flip? true})))
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/wb/svg/icons.my-brand.svg#dot") (html (ui/icon req :icons.my-brand/dot)))
+        "an icon of a group of the host's own, of a hyphenated name, beside Lucide's")
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon ui-icon--flip\"" "/wb/svg/icons.lucide.svg#x") (html (ui/icon req :icons.lucide/x {:flip? true})))
         "mirrored right to left by a class")
-    (is (= (html (ui/icon req :lucide/x)) (html (ui/icon req :lucide/x {:flip? false}))) "and not unless asked")
-    (is (= (svg "aria-label=\"L\" class=\"ui-icon ui-icon--flip\" role=\"img\"" "/ui/icons.svg#x")
-           (html (ui/icon req :lucide/x {:flip? true :label "L"})))
+    (is (= (html (ui/icon req :icons.lucide/x)) (html (ui/icon req :icons.lucide/x {:flip? false}))) "and not unless asked")
+    (is (= (svg "aria-label=\"L\" class=\"ui-icon ui-icon--flip\" role=\"img\"" "/wb/svg/icons.lucide.svg#x")
+           (html (ui/icon req :icons.lucide/x {:flip? true :label "L"})))
         "mirror and name together")
-    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon mine\" data-x=\"1\" id=\"i\"" "/ui/icons.svg#x")
-           (html (ui/icon req :lucide/x {:id "i" :class "mine" :data-x "1" :aria-hidden "false"})))
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon mine\" data-x=\"1\" id=\"i\"" "/wb/svg/icons.lucide.svg#x")
+           (html (ui/icon req :icons.lucide/x {:id "i" :class "mine" :data-x "1" :aria-hidden "false"})))
         "the caller's attributes kept, its class after the kit's, its hiding not")
-    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/ui/icons.svg#x") (html (ui/icon req :lucide/x {"ARIA-HIDDEN" "false"})))
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/wb/svg/icons.lucide.svg#x") (html (ui/icon req :icons.lucide/x {"ARIA-HIDDEN" "false"})))
         "in any case")
-    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/ui/icons.svg#x")
-           (html (ui/icon req :lucide/x {:role "button" "Aria-Label" "evil"})))
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/wb/svg/icons.lucide.svg#x")
+           (html (ui/icon req :icons.lucide/x {:role "button" "Aria-Label" "evil"})))
         "a decorative icon takes no role and no name from the caller")
-    (is (= (svg "aria-label=\"L\" class=\"ui-icon a b\" role=\"img\"" "/ui/icons.svg#x")
-           (html (ui/icon req :lucide/x {:label "L" :role "button" :aria-label "evil" :aria-hidden "true" :class ["a" "b"]})))
+    (is (= (svg "aria-label=\"L\" class=\"ui-icon a b\" role=\"img\"" "/wb/svg/icons.lucide.svg#x")
+           (html (ui/icon req :icons.lucide/x {:label "L" :role "button" :aria-label "evil" :aria-hidden "true" :class ["a" "b"]})))
         "a named one keeps its role and name, and is never hidden by the caller")
-    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/ui/icons.1a2b3c4d.svg#x")
-           (html (ui/icon {:wb/files {"/ui/icons.svg" "/ui/icons.1a2b3c4d.svg"}} :lucide/x)))
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/wb/svg/icons.lucide.1a2b3c4d.svg#x")
+           (html (ui/icon (served/served {:wb/files {"/wb/svg/icons.lucide.svg" "/wb/svg/icons.lucide.1a2b3c4d.svg"}}) :icons.lucide/x)))
         "a release's sprite, under its fingerprint")
-    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/ui/icons.svg#x")
-           (html (ui/icon {:wb/files {"/ui/kit.css" "/ui/kit.1a2b3c4d.css"}} :lucide/x)))
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/wb/svg/icons.lucide.svg#x")
+           (html (ui/icon (served/served {:wb/files {"/ui/kit.css" "/ui/kit.1a2b3c4d.css"}}) :icons.lucide/x)))
         "and never another file's")))
 
-(deftest an-icon-refuses-what-lucide-or-the-kit-has-not
-  (is (not (str/includes? (slurp (io/resource "dev/arkaitz/uikit_base/public/icons.svg")) "id=\"no-such-icon\""))
-      "witness: the sprite has no icon of that name, so its refusal is about absence")
-  (doseq [n [:x :feather/x "x" nil 'lucide/x]]
-    (is (= ["uikit-base: an icon is named :lucide/<name>" {:icon n}] (refusal #(ui/icon req n))) (pr-str n)))
-  (is (= ["uikit-base: the kit's sprite has no icon named no-such-icon — Lucide has none, or a release's cut left it out: see :safelist-icons in the shake step" {:icon :lucide/no-such-icon}] (refusal #(ui/icon req :lucide/no-such-icon))))
-  (is (= ["uikit-base: the kit's sprite has no icon named X — Lucide has none, or a release's cut left it out: see :safelist-icons in the shake step" {:icon :lucide/X}] (refusal #(ui/icon req :lucide/X))) "a name is Lucide's own spelling")
+(deftest an-icon-refuses-what-is-no-icon-or-is-not-served
+  (is (= [true false true] [(contains? (get-in served/index ["icons.lucide" :names]) "x")
+                            (contains? (get-in served/index ["icons.lucide" :names]) "no-such-icon")
+                            (contains? (get-in served/index ["scenes" :names]) "sunrise")])
+      "witness: the served icons hold x and no no-such-icon, and scenes/sunrise is served too")
+  (doseq [n [:x "x" nil 'icons.lucide/x :lucide/x :iconsx/x :scenes/sunrise]]
+    (is (= [(str "uikit-base: an icon is named :icons.<source>/<name>, after its file under svg/icons/, not " (pr-str n)
+                 " — draw an SVG of another group with svg")
+            {:icon n}]
+           (refusal #(ui/icon req n)))
+        (pr-str n)))
+  (is (= ["web-base: SVG group icons.lucide has no no-such-icon" {:wb/svg :icons.lucide/no-such-icon}]
+         (refusal #(ui/icon req :icons.lucide/no-such-icon)))
+      "a name the served group does not hold: web-base's refusal")
+  (is (= ["web-base: SVG group icons.lucide has no X" {:wb/svg :icons.lucide/X}] (refusal #(ui/icon req :icons.lucide/X)))
+      "a name is its file's own spelling")
+  (is (= ["web-base: SVG group icons.lucide has no no-such-icon, or a release's cut left it out" {:wb/svg :icons.lucide/no-such-icon}]
+         (refusal #(ui/icon (assoc req :wb/files {"/wb/svg/icons.lucide.svg" "/wb/svg/icons.lucide.1a2b3c4d.svg"}) :icons.lucide/no-such-icon)))
+      "in a release, the cut is named as the other cause")
+  (is (= ["web-base: no SVG group icons.lucide is served: its files go in svg/icons/lucide/ of the application's or a plugin's assets"
+          {:wb/svg :icons.lucide/x}]
+         (refusal #(ui/icon (dissoc req :wb/svg) :icons.lucide/x)))
+      "a request web-base did not hand over draws nothing")
   (doseq [l ["" "  " :k false]]
-    (is (= ["uikit-base: an icon with a :label is named by its label" {:label l}] (refusal #(ui/icon req :lucide/x {:label l})))
+    (is (= ["uikit-base: an icon with a :label is named by its label" {:label l}] (refusal #(ui/icon req :icons.lucide/x {:label l})))
         (pr-str l)))
-  (is (= (html (ui/icon req :lucide/x)) (html (ui/icon req :lucide/x {:label nil}))) "no label is a decorative icon"))
+  (is (= (html (ui/icon req :icons.lucide/x)) (html (ui/icon req :icons.lucide/x {:label nil}))) "no label is a decorative icon"))
+
+(deftest an-svg-is-an-image-of-its-view-in-its-own-colours-unnamed-unless-labelled
+  ;; Literal strings only, as for an icon.
+  (let [img (fn [attrs] (str "<img " attrs " />"))]
+    (is (= (img "alt=\"\" class=\"ui-svg\" src=\"/wb/svg/scenes.svg#sunrise\"") (html (ui/svg req :scenes/sunrise)))
+        "decorative: an image of its view in its group's stack, its alt empty so a reader passes over it")
+    (is (= (img "alt=\"Dawn &lt;1&gt;\" class=\"ui-svg\" src=\"/wb/svg/scenes.svg#sunrise\"")
+           (html (ui/svg req :scenes/sunrise {:label "Dawn <1>"})))
+        "named: its label is its alt, escaped")
+    (is (= (img "alt=\"\" class=\"ui-svg ui-svg--border\" src=\"/wb/svg/scenes.svg#sunrise\"")
+           (html (ui/svg req :scenes/sunrise {:border? true})))
+        "set off by the kit's edge when asked")
+    (is (= (html (ui/svg req :scenes/sunrise)) (html (ui/svg req :scenes/sunrise {:border? false}))) "and not unless asked")
+    (is (= (img "alt=\"\" class=\"ui-svg mine\" height=\"20\" src=\"/wb/svg/scenes.svg#sunrise\" width=\"30\"")
+           (html (ui/svg req :scenes/sunrise {:width 30 :height 20 :class "mine" :role "button" "Aria-Label" "evil" :aria-hidden "false"
+                                              :alt "evil" "SRC" "/evil.svg" :aria-labelledby "evil"})))
+        "its size and class the caller's; its alt, source, role, name — by label or by reference — and hiding its own")
+    (is (= (img "alt=\"\" class=\"ui-svg\" src=\"/wb/svg/scenes.1a2b3c4d.svg#sunrise\"")
+           (html (ui/svg (assoc req :wb/files {"/wb/svg/scenes.svg" "/wb/svg/scenes.1a2b3c4d.svg"}) :scenes/sunrise)))
+        "a release's stack, under its fingerprint"))
+  (doseq [n [:x "x" nil 'scenes/sunrise :icons.lucide/x :icons/x]]
+    (is (= [(str "uikit-base: an SVG is named :<group>/<name>, after its file under svg/, not " (pr-str n)
+                 " — draw an icon, a file under svg/icons/, with icon")
+            {:svg n}]
+           (refusal #(ui/svg req n)))
+        (pr-str n)))
+  (is (= ["web-base: SVG group scenes has no sunset" {:wb/svg :scenes/sunset}] (refusal #(ui/svg req :scenes/sunset))))
+  (doseq [l ["" "  " :k false]]
+    (is (= ["uikit-base: an SVG with a :label is named by its label" {:label l}] (refusal #(ui/svg req :scenes/sunrise {:label l})))
+        (pr-str l))))
 
 (deftest a-notice-has-its-kinds-class-role-and-icon-and-keeps-its-role
   (doseq [k [:ok :info :warning]]
@@ -304,7 +353,7 @@
   (is (= (str "<p class=\"ui-notice ui-notice--error x\" id=\"flash\" role=\"alert\">" (kind-icon :error) "<span class=\"ui-notice__body\">No</span></p>")
          (html (ui/notice req :error {:role "none" :id "flash" :class "x"} "No")))
       "the caller's id and class kept, its role not")
-  (is (str/includes? (html (ui/notice {:wb/files {"/ui/icons.svg" "/ui/icons.1a2b3c4d.svg"}} :ok "x")) "href=\"/ui/icons.1a2b3c4d.svg#circle-check\"")
+  (is (str/includes? (html (ui/notice (served/served {:wb/files {"/wb/svg/icons.lucide.svg" "/wb/svg/icons.lucide.1a2b3c4d.svg"}}) :ok "x")) "href=\"/wb/svg/icons.lucide.1a2b3c4d.svg#circle-check\"")
       "the icon through the release's fingerprinted sprite")
   (is (= ["uikit-base: a notice is :ok, :info, :warning or :error" {:kind :bad}] (refusal #(ui/notice req :bad "x")))))
 
@@ -361,7 +410,7 @@
                             (ui/tabs-nav req {:label "S" :items [["/a" "A"]] :current "/a"})
                             (ui/page-head {:title "t" :subtitle "s" :actions [(ui/link-button "/a" "x")]})
                             (for [k [:ok :info :warning :error]] (ui/notice req k "x"))
-                            (ui/icon req :lucide/x {:flip? true})
+                            (ui/icon req :icons.lucide/x {:flip? true})
                             (ui/table {:caption "c" :head ["h"] :rows [["a" "b"]] :row-header? true :scroll-label "s"})
                             (ui/pager req {:previous "/a" :next "/b" :where "w"})
                             (ui/rows (ui/row "x"))
@@ -372,7 +421,7 @@
                             (for [v [:outline-primary :outline-secondary :outline-success :outline-danger :outline-warning :outline-info :link]] (ui/button {:variant v} "x"))
                             (ui/button {:block? true} "x")
                             (ui/button-group {:label "g"} (ui/button "x"))
-                            (ui/close-button {})
+                            (ui/close-button (served/served {}))
                             (ui/field req {:id "z" :label "Z" :size :sm}) (ui/field req {:id "z" :label "Z" :size :lg})
                             (ui/field req {:id "w" :label "W" :type "switch"}) (ui/field req {:id "r" :label "R" :type "range"})
                             (ui/field req {:id "f" :label "F" :floating? true :before nil :attrs {:placeholder "p"}})
@@ -1049,18 +1098,18 @@
     (is (= ["uikit-base: a button-group is named by its label" {:label l}] (refusal #(ui/button-group {:label l} (ui/button "A")))) (pr-str l))))
 
 (deftest a-close-button-is-a-hidden-mark-named-in-the-readers-language
-  (is (= "<button class=\"ui-close\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#x\"></use></svg><span class=\"ui-sr-only\">Close</span></button>"
-         (html (ui/close-button {})))
+  (is (= "<button class=\"ui-close\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/wb/svg/icons.lucide.svg#x\"></use></svg><span class=\"ui-sr-only\">Close</span></button>"
+         (html (ui/close-button (served/served {}))))
       "with no translator, the kit's English")
-  (is (= "<button class=\"ui-close\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#x\"></use></svg><span class=\"ui-sr-only\">Cerrar</span></button>"
-         (html (ui/close-button {:wb/tr (tr-for :es)})))
+  (is (= "<button class=\"ui-close\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/wb/svg/icons.lucide.svg#x\"></use></svg><span class=\"ui-sr-only\">Cerrar</span></button>"
+         (html (ui/close-button (served/served {:wb/tr (tr-for :es)}))))
       "in Spanish, through the plugin's dictionary")
-  (is (= "<button class=\"ui-close x\" id=\"c\" type=\"submit\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#x\"></use></svg><span class=\"ui-sr-only\">Dismiss &lt;it&gt;</span></button>"
-         (html (ui/close-button {:wb/tr (tr-for :es)} {:label "Dismiss <it>" :class "x" :id "c" :type "submit"})))
+  (is (= "<button class=\"ui-close x\" id=\"c\" type=\"submit\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/wb/svg/icons.lucide.svg#x\"></use></svg><span class=\"ui-sr-only\">Dismiss &lt;it&gt;</span></button>"
+         (html (ui/close-button (served/served {:wb/tr (tr-for :es)}) {:label "Dismiss <it>" :class "x" :id "c" :type "submit"})))
       "its own label wins, and the caller's type")
-  (is (= (html (ui/close-button {})) (html (ui/close-button {} {:label " "}))) "a blank label is none")
+  (is (= (html (ui/close-button (served/served {}))) (html (ui/close-button (served/served {}) {:label " "}))) "a blank label is none")
   (is (= "uikit-base: a close-button takes no formaction: a submitter's own target would send its form, token and all, where the form does not"
-         (first (refusal #(ui/close-button {} {"FormAction" "/x"}))))))
+         (first (refusal #(ui/close-button (served/served {}) {"FormAction" "/x"}))))))
 
 ;; --- K10: forms -------------------------------------------------------------------------
 
@@ -1203,24 +1252,24 @@
 
 ;; --- K11: feedback ----------------------------------------------------------------------
 
-(defn- dismiss [href word] (str/replace (L href nil (str "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#x\"></use></svg><span class=\"ui-sr-only\">" word "</span>"))
+(defn- dismiss [href word] (str/replace (L href nil (str "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/wb/svg/icons.lucide.svg#x\"></use></svg><span class=\"ui-sr-only\">" word "</span>"))
                                         "<a href" "<a class=\"ui-close ui-alert__dismiss\" href"))
 
 (deftest an-alert-is-a-notice-with-a-heading-and-a-link-back-to-the-page-without-it
   (is (= (str "<div class=\"ui-notice ui-notice--ok ui-alert x\" id=\"flash\" role=\"status\">" (kind-icon :ok) "<div class=\"ui-alert__body\"><p class=\"ui-alert__heading\">Saved &lt;1&gt;</p>"
               "The order <b>A1</b></div>" (dismiss "/orders" "Close") "</div>")
-         (html (ui/alert {} :ok {:heading "Saved <1>" :dismiss-href "/orders" :class "x" :id "flash" :role "none"} "The order " [:b "A1"])))
+         (html (ui/alert (served/served {}) :ok {:heading "Saved <1>" :dismiss-href "/orders" :class "x" :id "flash" :role "none"} "The order " [:b "A1"])))
       "heading, body and the way out; the caller's id and class kept, its role not")
   (is (= (str "<div class=\"ui-notice ui-notice--error ui-alert\" role=\"alert\">" (kind-icon :error) "<div class=\"ui-alert__body\">No</div></div>")
-         (html (ui/alert {} :error "No")))
+         (html (ui/alert (served/served {}) :error "No")))
       "a refusal is an alert; no heading, no way out, none drawn")
   (is (= (str "<div class=\"ui-notice ui-notice--info ui-alert\" role=\"status\">" (kind-icon :info) "<div class=\"ui-alert__body\">x</div>" (dismiss "/o?tab=a&amp;b=1" "Cerrar") "</div>")
-         (html (ui/alert {:wb/tr (tr-for :es)} :info {:dismiss-href "/o?tab=a&b=1"} "x")))
+         (html (ui/alert (served/served {:wb/tr (tr-for :es)}) :info {:dismiss-href "/o?tab=a&b=1"} "x")))
       "named in the reader's language")
-  (is (str/includes? (html (ui/alert {} :warning {:dismiss-href "/o" :dismiss-label "Hide &"} "x")) "<span class=\"ui-sr-only\">Hide &amp;</span>"))
-  (is (str/includes? (html (ui/alert {} :warning {:dismiss-href "/o" :dismiss-label " "} "x")) "<span class=\"ui-sr-only\">Close</span>") "a blank label is none")
-  (is (= ["web-base: link's href must be a path on this origin" {:wb/link :href}] (refusal #(ui/alert {} :ok {:dismiss-href "https://evil.test/"} "x"))))
-  (is (= ["uikit-base: an alert is :ok, :info, :warning or :error" {:kind :success}] (refusal #(ui/alert {} :success "x")))))
+  (is (str/includes? (html (ui/alert (served/served {}) :warning {:dismiss-href "/o" :dismiss-label "Hide &"} "x")) "<span class=\"ui-sr-only\">Hide &amp;</span>"))
+  (is (str/includes? (html (ui/alert (served/served {}) :warning {:dismiss-href "/o" :dismiss-label " "} "x")) "<span class=\"ui-sr-only\">Close</span>") "a blank label is none")
+  (is (= ["web-base: link's href must be a path on this origin" {:wb/link :href}] (refusal #(ui/alert (served/served {}) :ok {:dismiss-href "https://evil.test/"} "x"))))
+  (is (= ["uikit-base: an alert is :ok, :info, :warning or :error" {:kind :success}] (refusal #(ui/alert (served/served {}) :success "x")))))
 
 (deftest a-count-says-what-it-counts-and-a-corner-badge-sits-at-the-inline-end
   (is (= "<span class=\"ui-badge ui-badge--info\">3<span class=\"ui-sr-only\"> unread &lt;msgs&gt;</span></span>" (html (ui/badge :info {:label "unread <msgs>"} 3))))
@@ -1345,22 +1394,22 @@
            ["out%63ome=saved&b=1&outcome%3D=2" "/orders?b=1&amp;outcome%3D=2" "a name compared as Ring decodes it; one that decodes to another name stays"]
            ["%zz=1&outcome=2" "/orders?%zz=1" "a name that does not decode is kept, as spelt"]]]
     (is (= (str "<div class=\"ui-notice ui-notice--ok ui-alert\" role=\"status\">" (kind-icon :ok) "<div class=\"ui-alert__body\">x</div>" (dismiss href "Close") "</div>")
-           (html (ui/alert {:uri "/orders" :query-string qs} :ok {:dismiss-param "outcome"} "x")))
+           (html (ui/alert (served/served {:uri "/orders" :query-string qs}) :ok {:dismiss-param "outcome"} "x")))
         (str why ": " (pr-str qs))))
   (is (= (str "<div class=\"ui-notice ui-notice--ok ui-alert\" role=\"status\">" (kind-icon :ok) "<div class=\"ui-alert__body\">x</div>" (dismiss "/?outcome=1" "Close") "</div>")
-         (html (ui/alert {:uri "/" :query-string "outcome=1&day=3&day=4"} :ok {:dismiss-param "day"} "x")))
+         (html (ui/alert (served/served {:uri "/" :query-string "outcome=1&day=3&day=4"}) :ok {:dismiss-param "day"} "x")))
       "the name is the caller's: here day goes, outcome stays")
   (is (= ["uikit-base: an alert's :dismiss-param builds its way out from the request's :uri, which this request lacks" {}]
-         (refusal #(ui/alert {} :ok {:dismiss-param "outcome"} "x")))
+         (refusal #(ui/alert (served/served {}) :ok {:dismiss-param "outcome"} "x")))
       "no :uri: refused, never an alert with no way out")
   (is (= ["uikit-base: an alert's way out is :dismiss-href or :dismiss-param, never both" {}]
-         (refusal #(ui/alert {:uri "/o"} :ok {:dismiss-href "/o" :dismiss-param "outcome"} "x"))))
+         (refusal #(ui/alert (served/served {:uri "/o"}) :ok {:dismiss-href "/o" :dismiss-param "outcome"} "x"))))
   (doseq [p ["" "out come" "a&b" "a=b" :outcome 1]]
     (is (= ["uikit-base: an alert's :dismiss-param is a query parameter's name: letters, digits, -, ., _ or ~" {:dismiss-param p}]
-           (refusal #(ui/alert {:uri "/o"} :ok {:dismiss-param p} "x")))
+           (refusal #(ui/alert (served/served {:uri "/o"}) :ok {:dismiss-param p} "x")))
         (pr-str p)))
   (is (= ["web-base: link's href must be a path on this origin" {:wb/link :href}]
-         (refusal #(ui/alert {:uri "//evil.test/x" :query-string "outcome=1"} :ok {:dismiss-param "outcome"} "x")))
+         (refusal #(ui/alert (served/served {:uri "//evil.test/x" :query-string "outcome=1"}) :ok {:dismiss-param "outcome"} "x")))
       "the path is web-base's to judge, as for any link"))
 
 (defn- with-class [link cls] (str/replace link "<a href" (str "<a class=\"" cls "\" href")))
@@ -1641,35 +1690,35 @@
 
 ;; --- K16: dialogs -----------------------------------------------------------------------
 
-(def ^:private close-en "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#x\"></use></svg><span class=\"ui-sr-only\">Close</span></button>")
+(def ^:private close-en "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/wb/svg/icons.lucide.svg#x\"></use></svg><span class=\"ui-sr-only\">Close</span></button>")
 
 (deftest a-dialog-is-a-modal-named-by-its-title-that-its-close-button-closes
   (is (= (str "<dialog aria-labelledby=\"edit-title\" class=\"ui-dialog x\" closedby=\"any\" id=\"edit\"><div class=\"ui-dialog__head\">"
               "<h2 class=\"ui-dialog__title\" id=\"edit-title\">Edit &lt;it&gt;</h2>"
               "<button class=\"ui-close\" command=\"close\" commandfor=\"edit\" type=\"button\">" close-en "</div>"
               "<div class=\"ui-dialog__body\"><p>body</p></div><div class=\"ui-dialog__foot\"><b>f</b></div></dialog>")
-         (html (ui/dialog {} {:id "edit" :title "Edit <it>" :footer [:b "f"] :attrs {:class "x" :open true "ID" "o" :aria-labelledby "o"}} [:p "body"])))
+         (html (ui/dialog (served/served {}) {:id "edit" :title "Edit <it>" :footer [:b "f"] :attrs {:class "x" :open true "ID" "o" :aria-labelledby "o"}} [:p "body"])))
       "named by its heading, closed by its button, Esc or the backdrop; never drawn open, its id and name its own")
   (is (= (str "<dialog aria-labelledby=\"d-title\" class=\"ui-dialog ui-dialog--lg ui-dialog--fullscreen ui-dialog--scrollable\" closedby=\"none\" id=\"d\">"
               "<div class=\"ui-dialog__head\"><h2 class=\"ui-dialog__title\" id=\"d-title\">T</h2>"
               "<button class=\"ui-close\" command=\"close\" commandfor=\"d\" type=\"button\">" close-en "</div>"
               "<div class=\"ui-dialog__body\" tabindex=\"0\">b</div></dialog>")
-         (html (ui/dialog {} {:id "d" :title "T" :size :lg :fullscreen? true :scrollable? true :static? true :attrs {:closedby "any"}} "b")))
+         (html (ui/dialog (served/served {}) {:id "d" :title "T" :size :lg :fullscreen? true :scrollable? true :static? true :attrs {:closedby "any"}} "b")))
       "static: neither Esc nor the backdrop closes it, whatever the attrs say; a scrolling body the keyboard reaches")
-  (is (str/includes? (html (ui/dialog {:wb/tr (tr-for :es)} {:id "d" :title "T"})) "<span class=\"ui-sr-only\">Cerrar</span>")
+  (is (str/includes? (html (ui/dialog (served/served {:wb/tr (tr-for :es)}) {:id "d" :title "T"})) "<span class=\"ui-sr-only\">Cerrar</span>")
       "its close button speaks the reader's language")
   (doseq [id [nil "" "two words" "1d" :d "a\"b"]]
     (is (= ["uikit-base: a dialog's :id is one word, a letter first, that an element carries as its id" {:id id}]
-           (refusal #(ui/dialog {} {:id id :title "T"}))) (pr-str id)))
+           (refusal #(ui/dialog (served/served {}) {:id id :title "T"}))) (pr-str id)))
   (doseq [t [nil "" "  "]]
-    (is (= ["uikit-base: a dialog has a title, which names it" {:id "d"}] (refusal #(ui/dialog {} {:id "d" :title t}))) (pr-str t)))
-  (is (= ["uikit-base: a dialog's :size is :sm, :lg or :xl" {:size :md}] (refusal #(ui/dialog {} {:id "d" :title "T" :size :md}))))
+    (is (= ["uikit-base: a dialog has a title, which names it" {:id "d"}] (refusal #(ui/dialog (served/served {}) {:id "d" :title t}))) (pr-str t)))
+  (is (= ["uikit-base: a dialog's :size is :sm, :lg or :xl" {:size :md}] (refusal #(ui/dialog (served/served {}) {:id "d" :title "T" :size :md}))))
   (doseq [f [nil "" " " [] () [nil] (list nil " ") [nil ""]]]
-    (is (not (str/includes? (html (ui/dialog {} {:id "d" :title "T" :footer f} "b")) "ui-dialog__foot")) (str "a footer of nothing draws no foot " (pr-str f))))
-  (is (str/includes? (html (ui/dialog {} {:id "d" :title "T" :footer 0} "b")) "<div class=\"ui-dialog__foot\">0</div>") "witness: a footer of something is drawn"))
+    (is (not (str/includes? (html (ui/dialog (served/served {}) {:id "d" :title "T" :footer f} "b")) "ui-dialog__foot")) (str "a footer of nothing draws no foot " (pr-str f))))
+  (is (str/includes? (html (ui/dialog (served/served {}) {:id "d" :title "T" :footer 0} "b")) "<div class=\"ui-dialog__foot\">0</div>") "witness: a footer of something is drawn"))
 
 (deftest a-dialog-is-extra-large-full-screen-below-a-breakpoint-or-at-the-top-and-refuses-the-rest
-  (let [tag #(re-find #"<dialog[^>]*>" (html (ui/dialog {} (merge {:id "d" :title "T"} %) "b")))]
+  (let [tag #(re-find #"<dialog[^>]*>" (html (ui/dialog (served/served {}) (merge {:id "d" :title "T"} %) "b")))]
     (is (= "<dialog aria-labelledby=\"d-title\" class=\"ui-dialog\" closedby=\"any\" id=\"d\">" (tag {})) "witness: a plain dialog's class is the kit's alone")
     (is (= "<dialog aria-labelledby=\"d-title\" class=\"ui-dialog ui-dialog--xl ui-dialog--top ui-dialog--fullscreen-md ui-dialog--scrollable\" closedby=\"any\" id=\"d\">"
            (tag {:size :xl :align :top :fullscreen :md :scrollable? true}))
@@ -1678,12 +1727,12 @@
       (is (= (str "<dialog aria-labelledby=\"d-title\" class=\"ui-dialog ui-dialog--fullscreen-" (name bp) "\" closedby=\"any\" id=\"d\">") (tag {:fullscreen bp})) (name bp))))
   (doseq [v [:xl true "sm" :xs]]
     (is (= ["uikit-base: a dialog's :fullscreen is :sm, :md or :lg, the breakpoint it fills the screen below" {:fullscreen v}]
-           (refusal #(ui/dialog {} {:id "d" :title "T" :fullscreen v}))) (pr-str v)))
+           (refusal #(ui/dialog (served/served {}) {:id "d" :title "T" :fullscreen v}))) (pr-str v)))
   (is (= ["uikit-base: a dialog fills the screen always (:fullscreen? true) or below a breakpoint (:fullscreen), not both" {}]
-         (refusal #(ui/dialog {} {:id "d" :title "T" :fullscreen? true :fullscreen :md}))))
+         (refusal #(ui/dialog (served/served {}) {:id "d" :title "T" :fullscreen? true :fullscreen :md}))))
   (doseq [v [:center :bottom "top"]]
     (is (= ["uikit-base: a dialog's :align is :top, or none for the middle of the screen" {:align v}]
-           (refusal #(ui/dialog {} {:id "d" :title "T" :align v}))) (pr-str v))))
+           (refusal #(ui/dialog (served/served {}) {:id "d" :title "T" :align v}))) (pr-str v))))
 
 (deftest a-replacing-dialog-button-says-so-whatever-the-attrs-and-a-plain-one-does-not
   (is (= "<button class=\"ui-btn\" command=\"show-modal\" commandfor=\"b\" data-ui-replace=\"data-ui-replace\" type=\"button\">x</button>"
@@ -1709,21 +1758,21 @@
               "<div class=\"ui-dialog__head\"><h2 class=\"ui-dialog__title\" id=\"nav-title\">Menu</h2>"
               "<button class=\"ui-close\" command=\"close\" commandfor=\"nav\" type=\"button\">" close-en "</div>"
               "<div class=\"ui-dialog__body\" tabindex=\"0\"><p>b</p></div></dialog>")
-         (html (ui/offcanvas {} {:id "nav" :title "Menu" :side :end :attrs {:class "x"}} [:p "b"]))))
-  (is (str/includes? (html (ui/offcanvas {} {:id "nav" :title "Menu"} "b")) "class=\"ui-dialog ui-dialog--scrollable ui-offcanvas ui-offcanvas--start\"")
+         (html (ui/offcanvas (served/served {}) {:id "nav" :title "Menu" :side :end :attrs {:class "x"}} [:p "b"]))))
+  (is (str/includes? (html (ui/offcanvas (served/served {}) {:id "nav" :title "Menu"} "b")) "class=\"ui-dialog ui-dialog--scrollable ui-offcanvas ui-offcanvas--start\"")
       "the inline start unless told")
-  (is (str/includes? (html (ui/offcanvas {} {:id "nav" :title "Menu" :static? true} "b")) "closedby=\"none\"") "static as a dialog is")
+  (is (str/includes? (html (ui/offcanvas (served/served {}) {:id "nav" :title "Menu" :static? true} "b")) "closedby=\"none\"") "static as a dialog is")
   (doseq [side [:left :right "end" :middle]]
-    (is (= ["uikit-base: an offcanvas's :side is :start, :end, :top or :bottom" {:side side}] (refusal #(ui/offcanvas {} {:id "n" :title "M" :side side}))) (pr-str side)))
+    (is (= ["uikit-base: an offcanvas's :side is :start, :end, :top or :bottom" {:side side}] (refusal #(ui/offcanvas (served/served {}) {:id "n" :title "M" :side side}))) (pr-str side)))
   (doseq [side [:top :bottom]]
-    (is (str/includes? (html (ui/offcanvas {} {:id "n" :title "M" :side side} "b")) (str "class=\"ui-dialog ui-dialog--scrollable ui-offcanvas ui-offcanvas--" (name side) "\""))
+    (is (str/includes? (html (ui/offcanvas (served/served {}) {:id "n" :title "M" :side side} "b")) (str "class=\"ui-dialog ui-dialog--scrollable ui-offcanvas ui-offcanvas--" (name side) "\""))
         (pr-str side)))
-  (is (str/includes? (html (ui/offcanvas {} {:id "n" :title "M" :side :end :responsive :md :attrs {:class "x"}} "b"))
+  (is (str/includes? (html (ui/offcanvas (served/served {}) {:id "n" :title "M" :side :end :responsive :md :attrs {:class "x"}} "b"))
                      "class=\"ui-dialog ui-dialog--scrollable ui-offcanvas ui-offcanvas--end ui-offcanvas--responsive-md x\"")
       "inline from md up")
   (doseq [r [:xl :xs "md" true]]
-    (is (= ["uikit-base: an offcanvas's :responsive is :sm, :md or :lg" {:responsive r}] (refusal #(ui/offcanvas {} {:id "n" :title "M" :responsive r}))) (pr-str r)))
-  (is (= ["uikit-base: an offcanvas has a title, which names it" {:id "n"}] (refusal #(ui/offcanvas {} {:id "n"})))))
+    (is (= ["uikit-base: an offcanvas's :responsive is :sm, :md or :lg" {:responsive r}] (refusal #(ui/offcanvas (served/served {}) {:id "n" :title "M" :responsive r}))) (pr-str r)))
+  (is (= ["uikit-base: an offcanvas has a title, which names it" {:id "n"}] (refusal #(ui/offcanvas (served/served {}) {:id "n"})))))
 
 (def ^:private nav-attrs "hx-push-url=\"true\" hx-select=\"main\" hx-swap=\"outerHTML show:top showTarget:body\" hx-target=\"main\"")
 
@@ -1815,20 +1864,20 @@
   (is (= (str "<div aria-live=\"polite\" class=\"ui-toasts x\"><div class=\"ui-toast ui-toast--ok\" data-timeout-ms=\"4000\" id=\"t1\">"
               (kind-icon :ok) "<div class=\"ui-toast__body\"><p class=\"ui-toast__heading\">Saved &lt;it&gt;</p>Body</div>"
               "<button class=\"ui-close ui-toast__close\" type=\"button\">" close-en "</div></div>")
-         (html (ui/toasts {:class "x" :aria-live "off"} (ui/toast {} {:kind :ok :heading "Saved <it>" :timeout-ms 4000 :attrs {:id "t1" "DATA-TIMEOUT-MS" 1}} "Body"))))
+         (html (ui/toasts {:class "x" :aria-live "off"} (ui/toast (served/served {}) {:kind :ok :heading "Saved <it>" :timeout-ms 4000 :attrs {:id "t1" "DATA-TIMEOUT-MS" 1}} "Body"))))
       "the region is live whatever the attrs say; the timeout is the toast's own, a number")
   (is (= "<div aria-live=\"polite\" class=\"ui-toasts\"></div>" (html (ui/toasts))) "on the page before any toast")
   (is (= (str "<div class=\"ui-toast\"><div class=\"ui-toast__body\">B</div><button class=\"ui-close ui-toast__close\" type=\"button\">"
-              "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#x\"></use></svg><span class=\"ui-sr-only\">Cerrar</span></button></div>")
-         (html (ui/toast {:wb/tr (tr-for :es)} {:heading " "} "B")))
+              "<svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/wb/svg/icons.lucide.svg#x\"></use></svg><span class=\"ui-sr-only\">Cerrar</span></button></div>")
+         (html (ui/toast (served/served {:wb/tr (tr-for :es)}) {:heading " "} "B")))
       "no kind, no timeout, no blank heading; its close button in the reader's language")
   (is (= (str "<div class=\"ui-toast\" id=\"t\"><div class=\"ui-toast__body\">x</div><button class=\"ui-close ui-toast__close\" type=\"button\">" close-en "</div>")
-         (html (ui/toast {} {:attrs {:id "t" :data-timeout-ms 10 "data-TIMEOUT-ms" 20}} "x")))
+         (html (ui/toast (served/served {}) {:attrs {:id "t" :data-timeout-ms 10 "data-TIMEOUT-ms" 20}} "x")))
       "a host's own data-timeout-ms, without :timeout-ms, gives the toast no timeout")
   (doseq [k [:success "ok" :danger]]
-    (is (= ["uikit-base: a toast's :kind is :ok, :info, :warning or :error" {:kind k}] (refusal #(ui/toast {} {:kind k} "x"))) (pr-str k)))
+    (is (= ["uikit-base: a toast's :kind is :ok, :info, :warning or :error" {:kind k}] (refusal #(ui/toast (served/served {}) {:kind k} "x"))) (pr-str k)))
   (doseq [t [0 -1 1.5 "5000" 5000N]]
-    (is (= ["uikit-base: a toast's :timeout-ms is a whole number of milliseconds above zero" {:timeout-ms t}] (refusal #(ui/toast {} {:timeout-ms t} "x"))) (pr-str t))))
+    (is (= ["uikit-base: a toast's :timeout-ms is a whole number of milliseconds above zero" {:timeout-ms t}] (refusal #(ui/toast (served/served {}) {:timeout-ms t} "x"))) (pr-str t))))
 
 (deftest toasts-stand-where-placement-says-and-placement-is-never-an-attribute
   ;; Literal classes, not built from the keyword the way the source builds them, so a shared
@@ -1851,55 +1900,55 @@
   (doseq [[kind class] {:ok "ui-toast ui-toast--ok ui-toast--filled" :info "ui-toast ui-toast--info ui-toast--filled"
                         :warning "ui-toast ui-toast--warning ui-toast--filled" :error "ui-toast ui-toast--error ui-toast--filled"}]
     (is (= (str "<div class=\"" class "\">" (kind-icon kind) "<div class=\"ui-toast__body\">x</div><button class=\"ui-close ui-toast__close\" type=\"button\">" close-en "</div>")
-           (html (ui/toast {} {:kind kind :filled? true} "x")))
+           (html (ui/toast (served/served {}) {:kind kind :filled? true} "x")))
         (str "filled, and its kind kept, which the filled rule needs beside it " kind)))
   (is (= (str "<div class=\"ui-toast ui-toast--ok\">" (kind-icon :ok) "<div class=\"ui-toast__body\">x</div><button class=\"ui-close ui-toast__close\" type=\"button\">" close-en "</div>")
-         (html (ui/toast {} {:kind :ok :filled? false} "x")) (html (ui/toast {} {:kind :ok :filled? nil} "x")) (html (ui/toast {} {:kind :ok} "x")))
+         (html (ui/toast (served/served {}) {:kind :ok :filled? false} "x")) (html (ui/toast (served/served {}) {:kind :ok :filled? nil} "x")) (html (ui/toast (served/served {}) {:kind :ok} "x")))
       "not filled unless asked")
-  (is (= (html (ui/toast {} {} "x")) (html (ui/toast {} {:filled? false} "x"))) "an unfilled toast needs no kind")
-  (is (= ["uikit-base: a filled toast is filled with its :kind's colour, so it needs one" {}] (refusal #(ui/toast {} {:filled? true} "x"))))
-  (is (= ["uikit-base: a toast's :kind is :ok, :info, :warning or :error" {:kind :bogus}] (refusal #(ui/toast {} {:kind :bogus :filled? true} "x")))))
+  (is (= (html (ui/toast (served/served {}) {} "x")) (html (ui/toast (served/served {}) {:filled? false} "x"))) "an unfilled toast needs no kind")
+  (is (= ["uikit-base: a filled toast is filled with its :kind's colour, so it needs one" {}] (refusal #(ui/toast (served/served {}) {:filled? true} "x"))))
+  (is (= ["uikit-base: a toast's :kind is :ok, :info, :warning or :error" {:kind :bogus}] (refusal #(ui/toast (served/served {}) {:kind :bogus :filled? true} "x")))))
 
 (deftest a-carousel-is-a-named-region-of-numbered-slides-whose-buttons-wait-for-the-script
   (is (= (str "<section aria-label=\"Featured &lt;new&gt;\" aria-roledescription=\"carousel\" class=\"ui-carousel x\" data-interval-ms=\"5000\">"
               "<div class=\"ui-carousel__controls\" hidden=\"hidden\"><button class=\"ui-btn ui-btn--sm ui-carousel__rotate\" type=\"button\">"
               "<span class=\"ui-carousel__stop\">Stop automatic slide show</span><span class=\"ui-carousel__start\">Start automatic slide show</span></button>"
-              "<button class=\"ui-btn ui-btn--sm ui-carousel__prev\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon ui-icon--flip\"><use href=\"/ui/icons.svg#chevron-left\"></use></svg><span class=\"ui-sr-only\">Previous slide</span></button>"
-              "<button class=\"ui-btn ui-btn--sm ui-carousel__next\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon ui-icon--flip\"><use href=\"/ui/icons.svg#chevron-right\"></use></svg><span class=\"ui-sr-only\">Next slide</span></button></div>"
+              "<button class=\"ui-btn ui-btn--sm ui-carousel__prev\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon ui-icon--flip\"><use href=\"/wb/svg/icons.lucide.svg#chevron-left\"></use></svg><span class=\"ui-sr-only\">Previous slide</span></button>"
+              "<button class=\"ui-btn ui-btn--sm ui-carousel__next\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon ui-icon--flip\"><use href=\"/wb/svg/icons.lucide.svg#chevron-right\"></use></svg><span class=\"ui-sr-only\">Next slide</span></button></div>"
               "<div aria-live=\"polite\" class=\"ui-carousel__viewport\" tabindex=\"0\">"
               "<div aria-label=\"1 of 2\" aria-roledescription=\"slide\" class=\"ui-carousel__slide\" role=\"group\">A</div>"
               "<div aria-label=\"2 of 2\" aria-roledescription=\"slide\" class=\"ui-carousel__slide\" role=\"group\"><b>B</b></div></div></section>")
-         (html (ui/carousel {} {:label "Featured <new>" :slides ["A" [:b "B"]] :interval-ms 5000
+         (html (ui/carousel (served/served {}) {:label "Featured <new>" :slides ["A" [:b "B"]] :interval-ms 5000
                                 :attrs {:class "x" "ARIA-LABEL" "o" :aria-roledescription "o" :data-interval-ms 1}})))
       "the rotation button first, then previous and next, all hidden until the script; each slide numbered")
-  (let [es (html (ui/carousel {:wb/tr (tr-for :es)} {:label "Destacados" :slides ["A" "B" "C"]}))]
+  (let [es (html (ui/carousel (served/served {:wb/tr (tr-for :es)}) {:label "Destacados" :slides ["A" "B" "C"]}))]
     (is (not (str/includes? es "ui-carousel__rotate")) "no interval, no rotation button")
     (is (not (str/includes? es "data-interval-ms")) "and no interval")
     (doseq [w ["aria-roledescription=\"carrusel\"" "aria-label=\"3 de 3\"" "aria-roledescription=\"diapositiva\"" ">Diapositiva anterior<" ">Diapositiva siguiente<"]]
       (is (str/includes? es w) (str "in Spanish: " w))))
-  (is (str/includes? (html (ui/carousel {:wb/tr (tr-for :es)} {:label "D" :slides ["A"] :interval-ms 334})) ">Detener el pase automático</span><span class=\"ui-carousel__start\">Iniciar el pase automático<")
+  (is (str/includes? (html (ui/carousel (served/served {:wb/tr (tr-for :es)}) {:label "D" :slides ["A"] :interval-ms 334})) ">Detener el pase automático</span><span class=\"ui-carousel__start\">Iniciar el pase automático<")
       "the rotation's two labels in Spanish")
-  (is (str/includes? (html (ui/carousel {:wb/tr (fn [k args] (str "tr:" k ":" (pr-str args)))} {:label "D" :slides ["A" "B"]})) "aria-label=\"tr::uikit-base/slide-of:[2 2]\"")
+  (is (str/includes? (html (ui/carousel (served/served {:wb/tr (fn [k args] (str "tr:" k ":" (pr-str args)))}) {:label "D" :slides ["A" "B"]})) "aria-label=\"tr::uikit-base/slide-of:[2 2]\"")
       "a slide's number goes to the translator as the word's two arguments")
   (doseq [l [nil "" " "]]
-    (is (= ["uikit-base: a carousel is named by its label" {:label l}] (refusal #(ui/carousel {} {:label l :slides ["A"]}))) (pr-str l)))
-  (is (= ["uikit-base: a carousel's slides are one or more" {}] (refusal #(ui/carousel {} {:label "C" :slides []}))))
+    (is (= ["uikit-base: a carousel is named by its label" {:label l}] (refusal #(ui/carousel (served/served {}) {:label l :slides ["A"]}))) (pr-str l)))
+  (is (= ["uikit-base: a carousel's slides are one or more" {}] (refusal #(ui/carousel (served/served {}) {:label "C" :slides []}))))
   (doseq [i [0 333 2147483648 "5" 2.5 400N]]
     (is (= ["uikit-base: a carousel's :interval-ms is a whole number of milliseconds from 334 to 2147483647" {:interval-ms i}]
-           (refusal #(ui/carousel {} {:label "C" :slides ["A"] :interval-ms i}))) (pr-str i)))
+           (refusal #(ui/carousel (served/served {}) {:label "C" :slides ["A"] :interval-ms i}))) (pr-str i)))
   (doseq [i [334 2147483647]]
-    (is (str/includes? (html (ui/carousel {} {:label "C" :slides ["A"] :interval-ms i})) (str "data-interval-ms=\"" i "\""))
+    (is (str/includes? (html (ui/carousel (served/served {}) {:label "C" :slides ["A"] :interval-ms i})) (str "data-interval-ms=\"" i "\""))
         (str "the edge " i " is taken: three changes a second at most, and the most a browser's timer holds")))
   (doseq [sl ["AB" [:div "x"] [:img {:src "/a.png"}] {:a 1} 7]]
     (is (= ["uikit-base: a carousel's :slides is a sequence of slides, never one element or a string" {}]
-           (refusal #(ui/carousel {} {:label "C" :slides sl}))) (pr-str sl)))
-  (is (str/includes? (html (ui/carousel {} {:label "C" :slides (list [:div "x"] [:div "y"])})) "aria-label=\"2 of 2\"")
+           (refusal #(ui/carousel (served/served {}) {:label "C" :slides sl}))) (pr-str sl)))
+  (is (str/includes? (html (ui/carousel (served/served {}) {:label "C" :slides (list [:div "x"] [:div "y"])})) "aria-label=\"2 of 2\"")
       "a list of elements is a sequence of slides"))
 
 (deftest a-carousels-indicators-are-a-hidden-button-per-slide-named-as-its-slide
   (let [opts  {:label "C" :slides ["A" [:b "B"]]}
-        plain (html (ui/carousel {} opts))
-        dots  (html (ui/carousel {} (assoc opts :indicators? true)))]
+        plain (html (ui/carousel (served/served {}) opts))
+        dots  (html (ui/carousel (served/served {}) (assoc opts :indicators? true)))]
     (is (str/ends-with? plain "<b>B</b></div></div></section>") "witness: the plain carousel ends at its viewport")
     (is (= (str (subs plain 0 (- (count plain) (count "</section>")))
                 "<div class=\"ui-carousel__indicators\" hidden=\"hidden\">"
@@ -1908,24 +1957,24 @@
            dots)
         "after the viewport, hidden until the script, a button per slide: its index from 0, its slide's name, and nothing else changes")
     (doseq [v [nil false]]
-      (is (= plain (html (ui/carousel {} (assoc opts :indicators? v)))) (str "no indicators with " (pr-str v)))))
-  (let [es (html (ui/carousel {:wb/tr (tr-for :es)} {:label "D" :slides ["A" "B" "C"] :indicators? true}))
+      (is (= plain (html (ui/carousel (served/served {}) (assoc opts :indicators? v)))) (str "no indicators with " (pr-str v)))))
+  (let [es (html (ui/carousel (served/served {:wb/tr (tr-for :es)}) {:label "D" :slides ["A" "B" "C"] :indicators? true}))
         named (fn [cls] (map second (re-seq (re-pattern (str "<[a-z]+ aria-label=\"([^\"]+)\"[^>]*class=\"" cls "\"")) es)))]
     (is (= ["1 de 3" "2 de 3" "3 de 3"] (named "ui-carousel__indicator")) "in Spanish, each indicator named as its slide")
     (is (= ["1 de 3" "2 de 3" "3 de 3"] (named "ui-carousel__slide")) "witness: the slides' own names, read from their own markup"))
-  (let [marked (html (ui/carousel {:wb/tr (fn [k args] (str "tr:" k ":" (pr-str args)))} {:label "D" :slides ["A" "B"] :indicators? true}))]
+  (let [marked (html (ui/carousel (served/served {:wb/tr (fn [k args] (str "tr:" k ":" (pr-str args)))}) {:label "D" :slides ["A" "B"] :indicators? true}))]
     (is (= 2 (count (re-seq #"aria-label=\"tr::uikit-base/slide-of:\[2 2\]\"" marked)))
         "the indicator's name is the slide's word with the same two arguments, translated once for each")))
 
 (deftest a-fading-carousel-differs-from-a-scrolling-one-only-by-its-class
   (let [opts   {:label "C" :slides ["A" "B"] :indicators? true :attrs {:class "x"}}
-        plain  (html (ui/carousel {} opts))
-        faded  (html (ui/carousel {} (assoc opts :fade? true)))]
+        plain  (html (ui/carousel (served/served {}) opts))
+        faded  (html (ui/carousel (served/served {}) (assoc opts :fade? true)))]
     (is (not= plain faded) "witness: the option changes something")
     (is (= faded (str/replace-first plain "class=\"ui-carousel x\"" "class=\"ui-carousel ui-carousel--fade x\""))
         "the region's class gains the fade's, before the host's, and nothing else changes: the fade is the script's and the stylesheet's")
     (doseq [v [nil false]]
-      (is (= plain (html (ui/carousel {} (assoc opts :fade? v)))) (str "no fade with " (pr-str v))))))
+      (is (= plain (html (ui/carousel (served/served {}) (assoc opts :fade? v)))) (str "no fade with " (pr-str v))))))
 
 (deftest every-word-of-the-kit-is-spoken-in-both-its-languages
   (let [ks (fn [l] (set (keys (get-in ui/words [l :uikit-base]))))]
@@ -1957,7 +2006,7 @@
    (str "<a " before "href=\"" path "\" hx-get=\"" path "\" " nav-attrs after ">" body "</a>")))
 
 (def ^:private toggle-html
-  "<div class=\"ui-navbar__collapse\"><button class=\"ui-btn ui-navbar__toggle\" popovertarget=\"nav\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/ui/icons.svg#menu\"></use></svg><span class=\"ui-sr-only\">Menu</span></button>")
+  "<div class=\"ui-navbar__collapse\"><button class=\"ui-btn ui-navbar__toggle\" popovertarget=\"nav\" type=\"button\"><svg aria-hidden=\"true\" class=\"ui-icon\"><use href=\"/wb/svg/icons.lucide.svg#menu\"></use></svg><span class=\"ui-sr-only\">Menu</span></button>")
 
 (deftest a-navbar-is-a-brand-a-toggle-and-a-panel-of-one-named-nav
   (is (= (str "<div class=\"ui-navbar ui-navbar--expand-md ui-navbar--sticky mine\" data-x=\"1\">"
@@ -1968,18 +2017,18 @@
               "<li>" (nav-link "aria-current=\"page\" class=\"ui-navbar__link x\" " "/cart" "Ca&lt;rt") "</li>"
               "<li><a href=\"/o\" hx-swap-oob=\"true\" id=\"cart\">O</a></li></ul></nav>"
               "<div class=\"ui-navbar__end\"><b>me</b></div></div></div></div>")
-         (html (ui/navbar {} {:id "nav" :brand ["/" "Sh<op"] :label "Main <\"x" :current "/cart" :end [:b "me"] :sticky? true
+         (html (ui/navbar (served/served {}) {:id "nav" :brand ["/" "Sh<op"] :label "Main <\"x" :current "/cart" :end [:b "me"] :sticky? true
                               :attrs {:class "mine" :data-x 1}
                               :items [["/" "Home"] ["/cart" "Ca<rt" {"CLASS" "x"}] [nil [:a {:href "/o" :hx-swap-oob "true" :id "cart"} "O"]]]})))
       "the brand, the toggle naming its panel, one nav handed to nav.js, the current item marked, a raw item as it is, the end")
   (is (= (str "<div class=\"ui-navbar ui-navbar--expand-lg\">" toggle-html
               "<div class=\"ui-navbar__panel\" id=\"nav\" popover=\"auto\"><nav aria-label=\"M\" data-wb-nav=\"data-wb-nav\"><ul class=\"ui-navbar__items\">"
               "<li>" (nav-link "class=\"ui-navbar__link\" " "/h" "H" " id=\"home\"") "</li></ul></nav></div></div></div>")
-         (html (ui/navbar {} {:id "nav" :label "M" :expand :lg :end " " :items [["/h" "H" {:id "home"}]]})))
+         (html (ui/navbar (served/served {}) {:id "nav" :label "M" :expand :lg :end " " :items [["/h" "H" {:id "home"}]]})))
       "no brand, no current, a blank end left out; an item's id kept for an out-of-band swap")
   (doseq [[x c] [[:sm "ui-navbar--expand-sm"] [:md "ui-navbar--expand-md"] [nil "ui-navbar--expand-md"]]]
-    (is (str/starts-with? (html (ui/navbar {} {:id "n" :label "M" :expand x :items [["/" "H"]]})) (str "<div class=\"ui-navbar " c "\">")) (pr-str x)))
-  (is (str/includes? (html (ui/navbar {:wb/tr (tr-for :es)} {:id "n" :label "M" :items [["/" "H"]]})) "<span class=\"ui-sr-only\">Menú</span>")
+    (is (str/starts-with? (html (ui/navbar (served/served {}) {:id "n" :label "M" :expand x :items [["/" "H"]]})) (str "<div class=\"ui-navbar " c "\">")) (pr-str x)))
+  (is (str/includes? (html (ui/navbar (served/served {:wb/tr (tr-for :es)}) {:id "n" :label "M" :items [["/" "H"]]})) "<span class=\"ui-sr-only\">Menú</span>")
       "the toggle is named in the reader's language"))
 
 (deftest a-sidenav-is-one-named-nav-of-links-headers-and-groups
@@ -2037,32 +2086,32 @@
 
 (deftest a-navbar-refuses-what-would-leave-it-unnamed-ambiguous-or-unplaced
   (let [ok {:id "n" :label "Main" :items [["/a" "A"]]}]
-    (is (some? (ui/navbar {} ok)) "witness: the base options are taken")
+    (is (some? (ui/navbar (served/served {}) ok)) "witness: the base options are taken")
     (doseq [l [nil "" " " :main]]
-      (is (= ["uikit-base: a navbar is named by its label" {:label l}] (refusal #(ui/navbar {} (assoc ok :label l)))) (pr-str l)))
+      (is (= ["uikit-base: a navbar is named by its label" {:label l}] (refusal #(ui/navbar (served/served {}) (assoc ok :label l)))) (pr-str l)))
     (doseq [id [nil "" "two words" "1n"]]
       (is (= ["uikit-base: a navbar's :id is one word, a letter first, that an element carries as its id" {:id id}]
-             (refusal #(ui/navbar {} (assoc ok :id id)))) (pr-str id)))
+             (refusal #(ui/navbar (served/served {}) (assoc ok :id id)))) (pr-str id)))
     (doseq [x [:xl :xs "md" 768]]
-      (is (= ["uikit-base: a navbar's :expand is :sm, :md or :lg" {:expand x}] (refusal #(ui/navbar {} (assoc ok :expand x)))) (pr-str x)))
-    (is (= ["uikit-base: every item of a navbar has a label" {}] (refusal #(ui/navbar {} (assoc ok :items [["/a" " "]])))))
-    (is (= ["uikit-base: every item of a navbar has a label" {}] (refusal #(ui/navbar {} (assoc ok :items [[nil nil]])))) "a raw item holds something")
-    (is (= ["uikit-base: a navbar item's attributes are a map" {:attributes "x"}] (refusal #(ui/navbar {} (assoc ok :items [["/a" "A" "x"]])))))
-    (is (= ["uikit-base: a navbar's items are each its own path" {}] (refusal #(ui/navbar {} (assoc ok :items [["/a" "A"] ["/a" "B"]])))))
-    (is (some? (ui/navbar {} (assoc ok :items [[nil "x"] [nil "y"] ["/a" "A"]]))) "raw items have no path, and two are no duplicate")
+      (is (= ["uikit-base: a navbar's :expand is :sm, :md or :lg" {:expand x}] (refusal #(ui/navbar (served/served {}) (assoc ok :expand x)))) (pr-str x)))
+    (is (= ["uikit-base: every item of a navbar has a label" {}] (refusal #(ui/navbar (served/served {}) (assoc ok :items [["/a" " "]])))))
+    (is (= ["uikit-base: every item of a navbar has a label" {}] (refusal #(ui/navbar (served/served {}) (assoc ok :items [[nil nil]])))) "a raw item holds something")
+    (is (= ["uikit-base: a navbar item's attributes are a map" {:attributes "x"}] (refusal #(ui/navbar (served/served {}) (assoc ok :items [["/a" "A" "x"]])))))
+    (is (= ["uikit-base: a navbar's items are each its own path" {}] (refusal #(ui/navbar (served/served {}) (assoc ok :items [["/a" "A"] ["/a" "B"]])))))
+    (is (some? (ui/navbar (served/served {}) (assoc ok :items [[nil "x"] [nil "y"] ["/a" "A"]]))) "raw items have no path, and two are no duplicate")
     (doseq [c ["/b" "" 404]]
-      (is (= [nil false] (let [r (refusal #(html (ui/navbar {} (assoc ok :current c))))]
-                           [r (str/includes? (html (ui/navbar {} (assoc ok :current c))) "aria-current")]))
+      (is (= [nil false] (let [r (refusal #(html (ui/navbar (served/served {}) (assoc ok :current c))))]
+                           [r (str/includes? (html (ui/navbar (served/served {}) (assoc ok :current c))) "aria-current")]))
           (str "a current that is no item's path — a page the nav does not list, a 404 — is taken and marks none: " (pr-str c))))
-    (is (str/includes? (html (ui/navbar {} (assoc ok :current "/a"))) "aria-current=\"page\"") "witness: an item's own path marks it")
-    (let [h (html (ui/navbar {} (assoc ok :current "/a" :items [["/a" "A" {:aria-current "true"}] ["/s" "S" {:aria-current "true"}] ["/l" "L" {:aria-current "location"}]])))]
+    (is (str/includes? (html (ui/navbar (served/served {}) (assoc ok :current "/a"))) "aria-current=\"page\"") "witness: an item's own path marks it")
+    (let [h (html (ui/navbar (served/served {}) (assoc ok :current "/a" :items [["/a" "A" {:aria-current "true"}] ["/s" "S" {:aria-current "true"}] ["/l" "L" {:aria-current "location"}]])))]
       (is (= ["true" "true" "location"] (map second (re-seq #"aria-current=\"([^\"]+)\"" h)))
           "a section the host marks true or location is kept, on the current page too, as nav.js keeps it (since 0.8.0; the page's mark used to replace it)"))
     (doseq [b [["/"] ["/" ""] ["/" nil] "/" ["/" "B" "C"]]]
-      (is (= ["uikit-base: a navbar's brand is [path label], the label something to read" {}] (refusal #(ui/navbar {} (assoc ok :brand b)))) (pr-str b)))
-    (is (= ["web-base: link's href must be a path on this origin" {:wb/link :href}] (refusal #(ui/navbar {} (assoc ok :items [["https://x.test/" "X"]])))))
+      (is (= ["uikit-base: a navbar's brand is [path label], the label something to read" {}] (refusal #(ui/navbar (served/served {}) (assoc ok :brand b)))) (pr-str b)))
+    (is (= ["web-base: link's href must be a path on this origin" {:wb/link :href}] (refusal #(ui/navbar (served/served {}) (assoc ok :items [["https://x.test/" "X"]])))))
     (is (= ["web-base: link's attrs may not give an href or an htmx attribute" {:wb/link :attrs}]
-           (refusal #(ui/navbar {} (assoc ok :items [["/a" "A" {:hx-swap-oob "true"}]]))))
+           (refusal #(ui/navbar (served/served {}) (assoc ok :items [["/a" "A" {:hx-swap-oob "true"}]]))))
         "an item that needs htmx of its own is a raw [:a]")))
 
 (deftest a-navbar-with-no-items-is-its-brand-and-its-end-and-no-nav
@@ -2072,31 +2121,31 @@
         end   "<div class=\"ui-navbar__end\"><b>me</b></div>"]
     (doseq [items [[] nil]]
       (is (= (str "<div class=\"ui-navbar ui-navbar--expand-md ui-navbar--sticky\">" brand end "</div>")
-             (html (ui/navbar {} {:brand ["/" "Sh<op"] :end [:b "me"] :sticky? true :items items}))) (str "brand and end, " (pr-str items)))
+             (html (ui/navbar (served/served {}) {:brand ["/" "Sh<op"] :end [:b "me"] :sticky? true :items items}))) (str "brand and end, " (pr-str items)))
       (doseq [e [nil "" " "]]
         (is (= (str "<div class=\"ui-navbar ui-navbar--expand-md\">" brand "</div>")
-               (html (ui/navbar {} {:brand ["/" "Sh<op"] :end e :items items})))
+               (html (ui/navbar (served/served {}) {:brand ["/" "Sh<op"] :end e :items items})))
             (str "brand alone, as an error page's, with no end drawn for end " (pr-str e) ", items " (pr-str items))))
       (is (= (str "<div class=\"ui-navbar ui-navbar--expand-lg\">" end "</div>")
-             (html (ui/navbar {} {:end [:b "me"] :expand :lg :items items}))) (str "end alone, " (pr-str items)))
+             (html (ui/navbar (served/served {}) {:end [:b "me"] :expand :lg :items items}))) (str "end alone, " (pr-str items)))
       (doseq [e [nil "" " "]]
-        (is (= ["uikit-base: a navbar holds a brand, items or an end" {}] (refusal #(ui/navbar {} {:end e :items items})))
+        (is (= ["uikit-base: a navbar holds a brand, items or an end" {}] (refusal #(ui/navbar (served/served {}) {:end e :items items})))
             (str "a bar that would draw nothing, end " (pr-str e) ", items " (pr-str items))))
-      (is (= ["uikit-base: a navbar's :expand is :sm, :md or :lg" {:expand :xl}] (refusal #(ui/navbar {} {:brand ["/" "B"] :expand :xl :items items})))
+      (is (= ["uikit-base: a navbar's :expand is :sm, :md or :lg" {:expand :xl}] (refusal #(ui/navbar (served/served {}) {:brand ["/" "B"] :expand :xl :items items})))
           "its :expand is still checked")
-      (is (= ["uikit-base: a navbar's brand is [path label], the label something to read" {}] (refusal #(ui/navbar {} {:brand ["/" ""] :end "x" :items items})))
+      (is (= ["uikit-base: a navbar's brand is [path label], the label something to read" {}] (refusal #(ui/navbar (served/served {}) {:brand ["/" ""] :end "x" :items items})))
           "its brand is still checked"))
     ;; Paired witnesses: with items the panel and nav are drawn, so their id and name are still
     ;; demanded; a bar with no items passing would otherwise prove only that the checks were deleted.
-    (is (= ["uikit-base: a navbar is named by its label" {:label nil}] (refusal #(ui/navbar {} {:id "n" :items [["/a" "A"]]}))))
+    (is (= ["uikit-base: a navbar is named by its label" {:label nil}] (refusal #(ui/navbar (served/served {}) {:id "n" :items [["/a" "A"]]}))))
     (is (= ["uikit-base: a navbar's :id is one word, a letter first, that an element carries as its id" {:id nil}]
-           (refusal #(ui/navbar {} {:label "M" :items [["/a" "A"]]}))))))
+           (refusal #(ui/navbar (served/served {}) {:label "M" :items [["/a" "A"]]}))))))
 
 (deftest a-navbar-link-is-the-bars-own-link-and-out-of-band-differs-by-one-attribute
   (let [plain   (nav-link "class=\"ui-navbar__link x\" " "/cart" "Ca&lt;rt" " id=\"cart\"")
         current (nav-link "aria-current=\"page\" class=\"ui-navbar__link x\" " "/cart" "Ca&lt;rt" " id=\"cart\"")
         item    ["/cart" "Ca<rt" {:id "cart" :class "x"}]
-        bar     (fn [c] (html (ui/navbar {} {:id "n" :label "M" :current c :items [["/" "H"] item]})))]
+        bar     (fn [c] (html (ui/navbar (served/served {}) {:id "n" :label "M" :current c :items [["/" "H"] item]})))]
     (is (= plain (html (ui/navbar-link item))) "no opts: the kit's class joined to the item's, its id, the link's htmx")
     (is (= plain (html (ui/navbar-link item {:current "/other" :oob? false}))) "another page, and no oob")
     (is (= current (html (ui/navbar-link item {:current "/cart"}))) "the page's own, marked")
@@ -2135,7 +2184,7 @@
 (deftest a-navbar-with-sections-marks-by-the-rule-on-web-base-0-28-0s-cases
   ;; The cases nav-check.mjs runs against nav.js. That nav.js leaves the server's marks as they
   ;; are is the gallery's browser check; here, the rule itself.
-  (let [bar (fn [c & [sections?]] (html (ui/navbar {} {:id "n" :label "M" :current c :sections? sections? :items section-items})))
+  (let [bar (fn [c & [sections?]] (html (ui/navbar (served/served {}) {:id "n" :label "M" :current c :sections? sections? :items section-items})))
         loc {"/sec/loc" "location"}]
     (is (str/includes? (bar "/x" true) "data-wb-nav=\"sections\"") "the nav asks nav.js for its section marks")
     (is (str/includes? (bar "/x") "data-wb-nav=\"data-wb-nav\"") "witness: without the option it asks only for the page's")
@@ -2152,20 +2201,20 @@
       (is (= (merge loc want) (marks-of (bar c true))) (str "on " (pr-str c)))
       (is (= (merge loc (into {} (filter #(= "page" (val %)) want))) (marks-of (bar c)))
           (str "control, without :sections?: the page's mark alone, on " (pr-str c))))
-    (is (= {"/a" "true"} (marks-of (html (ui/navbar {} {:id "n" :label "M" :current "/a/b" :sections? true :items [["/a" "A"] ["/a/" "A/"]]}))))
+    (is (= {"/a" "true"} (marks-of (html (ui/navbar (served/served {}) {:id "n" :label "M" :current "/a/b" :sections? true :items [["/a" "A"] ["/a/" "A/"]]}))))
         "of two equal prefixes, the first")
-    (is (= {"/a" "true"} (marks-of (html (ui/navbar {} {:id "n" :label "M" :current "/a/b" :sections? true :items [["/a/b#top" "Top"] ["/a" "A"]]}))))
+    (is (= {"/a" "true"} (marks-of (html (ui/navbar (served/served {}) {:id "n" :label "M" :current "/a/b" :sections? true :items [["/a/b#top" "Top"] ["/a" "A"]]}))))
         "a path with a fragment is neither the page nor a section")
-    (is (= {"/a/b?x" "page"} (marks-of (html (ui/navbar {} {:id "n" :label "M" :current "/a/b" :sections? true :items [["/a/b?x" "X"] ["/a" "A"]]}))))
+    (is (= {"/a/b?x" "page"} (marks-of (html (ui/navbar (served/served {}) {:id "n" :label "M" :current "/a/b" :sections? true :items [["/a/b?x" "X"] ["/a" "A"]]}))))
         "an item that is the page but for its query is the page, so no section is marked")
-    (is (= {} (marks-of (html (ui/navbar {} {:id "n" :label "M" :current "/a/c" :sections? true :items [["/a?x#f" "F"] ["/b" "B"]]}))))
+    (is (= {} (marks-of (html (ui/navbar (served/served {}) {:id "n" :label "M" :current "/a/c" :sections? true :items [["/a?x#f" "F"] ["/b" "B"]]}))))
         "a path with a query and a fragment is no section either")
-    (is (= {"/a?x=1" "true"} (marks-of (html (ui/navbar {} {:id "n" :label "M" :current "/a/b" :sections? true :items [["/a?x=1" "A"]]}))))
+    (is (= {"/a?x=1" "true"} (marks-of (html (ui/navbar (served/served {}) {:id "n" :label "M" :current "/a/b" :sections? true :items [["/a?x=1" "A"]]}))))
         "a path's query is no part of its prefix")
-    (is (= (html (ui/navbar {} {:brand ["/" "B"] :end "x"})) (html (ui/navbar {} {:brand ["/" "B"] :end "x" :sections? true})))
+    (is (= (html (ui/navbar (served/served {}) {:brand ["/" "B"] :end "x"})) (html (ui/navbar (served/served {}) {:brand ["/" "B"] :end "x" :sections? true})))
         "on a bar with no items the option does nothing: one bar drawn for every page passes it where there are no links (0.8.1)")
-    (is (str/includes? (html (ui/navbar {} {:brand ["/" "B"] :end "x" :sections? true})) "<div class=\"ui-navbar__end\">x</div>")
+    (is (str/includes? (html (ui/navbar (served/served {}) {:brand ["/" "B"] :end "x" :sections? true})) "<div class=\"ui-navbar__end\">x</div>")
         "witness: that bar is drawn, its end in it")
     (is (= ["uikit-base: with :sections? the section mark is the bar's, so no item carries aria-current \"true\" of its own" {:item "/s"}]
-           (refusal #(ui/navbar {} {:id "n" :label "M" :sections? true :items [["/s" "S" {:aria-current "true"}]]}))))
-    (is (some? (ui/navbar {} {:id "n" :label "M" :items [["/s" "S" {:aria-current "true"}]]})) "witness: without the option a host's true is its own")))
+           (refusal #(ui/navbar (served/served {}) {:id "n" :label "M" :sections? true :items [["/s" "S" {:aria-current "true"}]]}))))
+    (is (some? (ui/navbar (served/served {}) {:id "n" :label "M" :items [["/s" "S" {:aria-current "true"}]]})) "witness: without the option a host's true is its own")))

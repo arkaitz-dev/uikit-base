@@ -12,10 +12,10 @@ in the kit. Anything you want different, you write in your own stylesheet, and i
 overrides the kit without a fight.
 
 ```clojure
-dev.arkaitz/uikit-base {:mvn/version "0.11.3"}
+dev.arkaitz/uikit-base {:mvn/version "0.12.0"}
 ```
 
-It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, 0.28.0 or later from 0.8.0, 0.32.0 from 0.11.0, 0.32.2 from 0.11.1, 0.32.3 from 0.11.2, and 0.32.4 from 0.11.3.
+It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, 0.28.0 or later from 0.8.0, 0.32.0 from 0.11.0, 0.32.2 from 0.11.1, 0.32.3 from 0.11.2, 0.32.4 from 0.11.3, and 0.34.0 from 0.12.0.
 
 ## In a host
 
@@ -114,21 +114,24 @@ It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, 0.28.0
    The cut reads the kit's own sheets and no other: your stylesheet and your colours are
    minified and compressed by `optimise!`, never cut.
 
-   Since 0.11.0 it also writes `icons.svg`, the kit's sprite holding only the icons you can
-   draw: those of the components you can reach (a notice keeps its four kinds, a close
-   button its `x`), every `:lucide/<name>` your files write, prose and markup included, and
-   `:safelist-icons #{"star" …}` for the rest — a name you build at run time with
-   `(keyword "lucide" n)`, a file outside `:sources`, or an icon another library's component
-   draws. A `:lucide/` name the sprite does not hold is refused, naming the file and the
-   line. Pass the sprite to `optimise!` as one of its `:files`, so it is fingerprinted and
-   served `immutable`:
+   Since 0.12.0 it also says which SVGs you draw, for web-base's `optimise!` to cut each
+   group's sprite to (see "Icons and other SVGs"): those of the components you can reach (a
+   notice keeps its four kinds, a close button its `x`), every `:<group>/<name>` your files
+   write whose group is one web-base serves, prose and markup included, and
+   `:safelist-svg #{:flags/es …}` for the rest — a keyword you build at run time with
+   `(keyword "flags" code)`, a file outside `:sources`, or a drawing another library's
+   component draws. A keyword of a served group that does not hold that name is refused,
+   naming the file and the line. It reads the groups from `:roots`, the very roots you give
+   `optimise!`, so `cut!` is given them too:
 
    ```clojure
-   (optimise! {… :files ["/ui/icons.svg"]})
+   (let [cut (shake/cut! {:sources ["src"] :out "target/classes" :roots asset-roots})]
+     (optimise! {:roots asset-roots … :svg {:keep (:kept (:svg cut))}}))
    ```
 
-   `cut!` answers `:icons {:kept #{…} :before 2509 :after 9}`. Add the icons to your
-   witness: every name `(ut/icons html)` reads from a page is one the cut keeps.
+   `cut!` answers `:svg {:kept #{:icons.lucide/x …} :before 8 :after 5}`: what it keeps,
+   and how many drawings the groups hold and how many it kept. Add them to your witness: every keyword `(ut/svgs html)`
+   reads from a page is one the cut keeps.
 
 ## The palette
 
@@ -495,33 +498,109 @@ else wins, except what correctness needs, which no attribute changes:
 - A `carousel`'s `:interval-ms` runs from 334 to 2147483647 and is refused outside; it
   stops once the focus enters, and never starts under reduced motion.
 
-## Icons
+## Icons and other SVGs
 
-Since 0.11.0 the kit draws [Lucide](https://lucide.dev)'s icons, from one sprite the jar
-carries (`/ui/icons.svg`, Lucide 1.91.0 under its ISC licence, shipped beside it):
+Since 0.12.0 the kit draws SVGs that web-base serves (0.34.0, its README's "SVG"): files
+grouped by the directory they sit in under `svg/`, each group one file — a sprite an icon is
+drawn from by a `<use>`, or a stack a drawing of colours is drawn from by an `<img>`. Where a file sits
+decides its keyword and what it may be:
+
+| File | Keyword | Drawn with | Colour |
+|---|---|---|---|
+| `resources/public/svg/icons/lucide/star.svg` | `:icons.lucide/star` | `ui/icon` | the text's |
+| `resources/public/svg/icons/brand/logo.svg` | `:icons.brand/logo` | `ui/icon` | the text's |
+| `resources/public/svg/flags/es.svg` | `:flags/es` | `ui/svg` | its own |
+| `resources/public/svg/animals/farm/cow.svg` | `:animals.farm/cow` | `ui/svg` | its own |
+
+`resources/public/` is your `:static` root: web-base reads `svg/` there and under each
+plugin's root, and nowhere else — `resources/svg/` is never read.
+
+**Under `svg/icons/…` it is an icon**, drawn with `ui/icon`:
 
 ```clojure
-(ui/icon request :lucide/star)                                    ; decorative: aria-hidden
-(ui/icon request :lucide/trash-2 {:label "Delete"})               ; role="img", named
-(ui/icon request :lucide/arrow-right {:flip? true})               ; mirrored right to left
-[:span.ui-text-danger (ui/icon request :lucide/circle-alert) " Failed"] ; in its words' ink
+(ui/icon request :icons.lucide/star)                                    ; decorative: aria-hidden
+(ui/icon request :icons.lucide/trash-2 {:label "Delete"})               ; role="img", named
+(ui/icon request :icons.lucide/arrow-right {:flip? true})               ; mirrored right to left
+[:span.ui-text-danger (ui/icon request :icons.lucide/circle-alert) " Failed"] ; in its words' ink
 ```
 
 - An icon is drawn in the colour of the text around it (`currentColor`), 1.25em square, so
   it follows the words it stands beside, a button's ink, forced colours and print. It has
-  no colour of its own: the kit solves its text at 7:1 on every ground it paints it on, so
-  its icons read at AAA there too. An icon in a family's ink is one inside text in that
-  ink, as `ui-text-danger` above; a colour a host sets in place of the kit's is the host's
-  to hold.
-- A name Lucide has no icon for, a keyword outside `lucide` or a blank label is refused,
-  naming it. So is a name a release's cut left out of the sprite: see `:safelist-icons`
-  above.
-- The kit's own marks are icons: a close button's `x`, a navbar's toggle `menu`, a
-  carousel's chevrons (mirrored right to left, their words kept for screen readers), and
-  a notice's, an alert's and a kinded toast's kind — `circle-check`, `info`,
-  `triangle-alert`, `circle-x` — before its body, decorative, since the words say it.
-- The sprite is same-origin, so the template's policy (`default-src 'self'`) serves it
-  as it is. In a release `wb/asset-path` names it fingerprinted, served `immutable`.
+  no colour of its own — web-base refuses an icon file that names one — and the kit solves
+  its text at 7:1 on every ground it paints it on, so its icons read at AAA there too. An
+  icon in a family's ink is one inside text in that ink, as `ui-text-danger` above; a colour
+  a host sets in place of the kit's is the host's to hold.
+- A keyword of a group outside `icons`, or of none, and a blank label are refused, naming
+  them; so is a name its group does not hold, or that a release's cut left out (see
+  `:safelist-svg` above), in web-base's words.
+- The kit's own marks are icons of its own `svg/icons/lucide/`: a close button's `x`, a
+  navbar's toggle `menu`, a carousel's chevrons (mirrored right to left, their words kept
+  for screen readers), and a notice's, an alert's and a kinded toast's kind —
+  `circle-check`, `info`, `triangle-alert`, `circle-x` — before its body, decorative, since
+  the words say it. They merge with yours into one `icons.lucide` group: copying one of them
+  as well is harmless, since the same bytes in two roots are one drawing.
+
+**Anywhere else under `svg/` it keeps its own colours**, drawn with `ui/svg` as an `<img>`
+of its view in web-base's stack, light and dark alike — an image, so its gradients, clips,
+masks and patterns draw in Safari too:
+
+```clojure
+(ui/svg request :flags/es {:width 30 :height 20 :label "Spain"})  ; alt="Spain", named
+(ui/svg request :flags/es {:width 30 :height 20})                 ; decorative: alt=""
+(ui/svg request :flags/es {:width 30 :height 20 :border? true})   ; set off by a subtle edge
+```
+
+- Its size is yours: give it both `:width` and `:height`, in its drawing's proportion, or
+  a class of yours that does. Its drawing scales into it by its own `viewBox`; given only a
+  width, Chromium and Safari size it differently (web-base's README says how).
+- Its label is its `alt`, and its `src` and `alt` are its own: a caller's are not kept, nor
+  a `role`, an `aria-label`, an `aria-labelledby` or an `aria-hidden`, which would say
+  something the label does not. It is an image, so
+  CSS `color` or `fill` does not reach the drawing, and a `currentColor` in it is black.
+- `:border? true` adds `ui-svg--border`: a 1px edge in the kit's strong border, the one the
+  kit audits at 3:1 against every ground, with its small radius. Use it when a drawing's
+  own edge is the colour of what is around it — a white band on a white page.
+- An icon's keyword is refused here, and this one's in `ui/icon`: the colours a drawing is
+  held to are decided by its directory, and the function says which you meant.
+
+So **moving a file across that line changes two things**: its keyword, and the rules
+web-base holds it to. A flag moved under `svg/icons/` is refused at start for its colours;
+an icon moved out of it is drawn black unless the file says otherwise — an image takes no
+colour from the text — and every call to it changes from `ui/icon` to `ui/svg`.
+
+**Lucide's icons are copied, only those you use.** The kit pins one release, 1.91.0, by
+the digest npm publishes, and copies the icons you name, byte for byte, with Lucide's
+`LICENSE` beside them. Add an alias to your `deps.edn`:
+
+```clojure
+:lucide {:extra-deps {dev.arkaitz/uikit-base {:mvn/version "0.12.0"}}
+         :exec-fn    dev.arkaitz.uikit-base.lucide/copy!}
+```
+
+and run it with the names [lucide.dev](https://lucide.dev/icons) gives them:
+
+```
+clojure -X:lucide :names '[star trash-2 arrow-right]'
+```
+
+It writes `resources/public/svg/icons/lucide/<name>.svg` (`:dir` to choose another) and
+`LICENSE`, and commits nothing for you: the files are yours to commit. The release is
+fetched within a deadline (`:timeout-ms`, 60 s), refused unless its digest is the pinned
+one, and read in memory. A name the release has no icon of is refused, all of them named,
+and so is every icon web-base would not admit, before anything is written. A file already
+there with the same bytes is left as it is and reported; one holding anything else, or a
+link, is never overwritten — move it, and run the copy again.
+
+**An icon from somewhere else** goes in a directory of its own under `svg/icons/`, the
+directory naming where it comes from — `svg/icons/brand/logo.svg` is `:icons.brand/logo`,
+with that source's licence as `LICENSE` beside it if it has one. It must say no colour but
+`currentColor` and `none`, as Lucide's do: an editor's export usually needs its fills and
+strokes replaced by `currentColor` first. A drawing that needs its colours is not an icon:
+it goes outside `svg/icons/`.
+
+In development every drawing of a group is served; a release serves the drawings the cut
+kept, each group's sprite fingerprinted and served `immutable`. The sprites are
+same-origin, so the template's policy (`default-src 'self'`) serves them as they are.
 
 ## The script
 
@@ -603,7 +682,7 @@ unverified is written there, under `:not-verified`.
 (ut/unaudited-pairs html)   ; [] unless an element combines colour utilities basaku never audited
 (ut/navbar html)    ; {:brand {:href "/" :text "Shop"} :label "Main" :end "Sign out"
                     ;  :items [{:href "/orders" :text "Orders" :current "page"} …]}
-(ut/icons html)     ; #{"circle-check" "x"}: the kit's icons the page draws, since 0.11.0
+(ut/svgs html)      ; #{:icons.lucide/x :flags/es}: the SVGs the page draws, since 0.12.0
 ```
 
 A confirm is read in two places, its first step and its form; `actions` gives both.
