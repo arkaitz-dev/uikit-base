@@ -5,6 +5,15 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
+## 0.12.1 — unreleased
+
+- **Fixed: a native binary answered `GET /ui/svg` with a listing of names.** The jar
+  registered `public/*` for GraalVM, which since 0.12.0 also matched the directory its icons'
+  files sit in, and an image serves a registered directory as a listing: 200, where a jar
+  answers 404. It registers `public/*.*` now — a name with an extension, which every file the
+  kit serves has. Nothing changes on a JVM.
+- **Changed:** uikit-base depends on web-base 0.34.1, which does the same for `/wb/svg`.
+
 ## 0.12.0 — 2026-12-23
 
 SVGs by directory: the kit's icons are Lucide's files, copied, served by web-base 0.34.0

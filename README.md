@@ -12,10 +12,10 @@ in the kit. Anything you want different, you write in your own stylesheet, and i
 overrides the kit without a fight.
 
 ```clojure
-dev.arkaitz/uikit-base {:mvn/version "0.12.0"}
+dev.arkaitz/uikit-base {:mvn/version "0.12.1"}
 ```
 
-It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, 0.28.0 or later from 0.8.0, 0.32.0 from 0.11.0, 0.32.2 from 0.11.1, 0.32.3 from 0.11.2, 0.32.4 from 0.11.3, and 0.34.0 from 0.12.0.
+It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, 0.28.0 or later from 0.8.0, 0.32.0 from 0.11.0, 0.32.2 from 0.11.1, 0.32.3 from 0.11.2, 0.32.4 from 0.11.3, 0.34.0 from 0.12.0, and 0.34.1 from 0.12.1.
 
 ## In a host
 
@@ -573,7 +573,7 @@ the digest npm publishes, and copies the icons you name, byte for byte, with Luc
 `LICENSE` beside them. Add an alias to your `deps.edn`:
 
 ```clojure
-:lucide {:extra-deps {dev.arkaitz/uikit-base {:mvn/version "0.12.0"}}
+:lucide {:extra-deps {dev.arkaitz/uikit-base {:mvn/version "0.12.1"}}
          :exec-fn    dev.arkaitz.uikit-base.lucide/copy!}
 ```
 

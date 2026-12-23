@@ -43,13 +43,24 @@
         all     (shipped "dev/arkaitz/uikit_base/public")
         source? #(str/starts-with? % "dev/arkaitz/uikit_base/public/svg/")
         files   (remove source? all)
-        hit?    (fn [path] (some #(re-matches (glob->regex %) path) gs))]
+        hit?    (fn [path] (some #(re-matches (glob->regex %) path) gs))
+        ;; Every directory from public/ down to a shipped file's own.
+        dirs    (->> all
+                     (mapcat #(rest (take-while some? (iterate (fn [p] (.getParent (io/file p))) %))))
+                     (map #(str/replace % "\\" "/"))
+                     (filter #(str/starts-with? % "dev/arkaitz/uikit_base/public"))
+                     distinct
+                     sort)]
     (is (seq gs) (str "the metadata is on the classpath at " metadata-path))
     (is (= 4 (count files)) (str "witness: the files the kit serves, read from resources/ — its sheets and its script: " (vec files)))
     (is (= 9 (count (filter source? all))) (str "witness: and its SVG sources, eight icons and their licence: " (vec (filter source? all))))
     (is (= [] (remove hit? files)) "every file it serves is matched by a glob")
     (is (= [] (filter hit? (filter source? all))) "and no SVG source is: the image carries the sprite a release writes, not them")
-    (is (not (hit? "dev/arkaitz/uikit_base/public"))
-        "and the directory is not: a registered directory is served as a listing of its names")
+    (is (= ["dev/arkaitz/uikit_base/public" "dev/arkaitz/uikit_base/public/svg"
+            "dev/arkaitz/uikit_base/public/svg/icons" "dev/arkaitz/uikit_base/public/svg/icons/lucide"]
+           dirs)
+        "witness: the directories the kit ships under public/")
+    (is (= [] (filter hit? dirs))
+        "and no directory is matched: a registered directory is served as a listing of its names")
     (is (= [] (remove (fn [g] (some #(re-matches (glob->regex g) %) files)) gs))
         "no glob names something the kit does not serve")))
