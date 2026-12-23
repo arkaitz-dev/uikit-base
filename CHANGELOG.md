@@ -5,7 +5,7 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
-## 0.12.0 — unreleased
+## 0.12.0 — 2026-12-23
 
 SVGs by directory: the kit's icons are Lucide's files, copied, served by web-base 0.34.0
 with every other SVG of a host, each group one file; a drawing with colours of its own is
