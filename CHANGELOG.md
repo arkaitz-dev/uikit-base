@@ -5,7 +5,7 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
-## 0.12.1 — unreleased
+## 0.12.1 — 2026-12-24
 
 - **Fixed: a native binary answered `GET /ui/svg` with a listing of names.** The jar
   registered `public/*` for GraalVM, which since 0.12.0 also matched the directory its icons'
