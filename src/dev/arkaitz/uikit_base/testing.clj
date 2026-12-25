@@ -72,8 +72,10 @@
 (defn svgs
   "The SVGs `html` draws from web-base's sprites, as the keywords that name them —
   `:icons.lucide/x`, `:flags/es`: each `<use>` whose `href`, and each `<img>` whose `src`, is
-  `/wb/svg/<group>.svg#name`, under the fingerprint a release serves it at or not. A test of a host holds them to the
-  `:svg` `:kept` of the release's cut, since one it left out paints nothing."
+  `/wb/svg/<group>.svg#name`, under the fingerprint a release serves it at or not: the two are
+  told apart because web-base (since 0.35.0) serves no group whose name ends in what reads as
+  a fingerprint. A test of a host holds them to the `:svg` `:kept` of the release's cut, since
+  one it left out paints nothing."
   [html]
   (set (for [[_ group n] (re-seq #"<(?:use\s(?:[^>]*\s)?href|img\s(?:[^>]*\s)?src)=\"[^\"#]*/wb/svg/([a-z0-9][a-z0-9.-]*?)(?:\.[0-9a-f]{8})?\.svg#([^\"]+)\"" (str html))]
          (keyword group n))))
