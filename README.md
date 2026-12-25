@@ -665,11 +665,24 @@ gaps forced, and prints what it saw as JSON:
     PLAYWRIGHT_BROWSERS_PATH=<where Playwright's browsers are> \
     node test/browser/gallery-check.mjs <webkit|chromium> http://localhost:3010/
 
-`CHROMIUM=<executable>` runs a Chromium Playwright did not install. The results live in
-`test/resources/browser-checks.edn`, with the sha256 of kit.css, ui-utilities.css, ui.js
-and the script they ran against: a change to any of the four reds `browser_checks_test`
-until the checks are run again in each engine and that file regenerated. What stays
-unverified is written there, under `:not-verified`.
+`CHROMIUM=<executable>` runs a Chromium Playwright did not install.
+
+The suite holds what the engines saw in four files, `test/resources/*-checks.edn`, each with
+the sha256 of the files its checks ran against. A change to the kit's sheets or script, to the
+gallery, to the cut, to the checks themselves or to web-base's version reds a `*_checks_test`
+until the checks are run again in both engines and the files rewritten:
+
+    PLAYWRIGHT_CORE=… node test/browser/battery.mjs run webkit     # up to two hours
+    PLAYWRIGHT_CORE=… node test/browser/battery.mjs run chromium   # some two and a half hours
+    node test/browser/battery.mjs records                          # writes the four files
+
+`run` takes the jobs to run after the engine, and runs all nine unless told: the gallery
+(`gc`), the gallery bundled (`bc`), the cut sheets (`sk`), and the gallery with each cut of the
+script (`sc-…`), where the checks of what was left out must fail. What each saw goes to
+`target/battery/`; `records` writes nothing while a job is missing or was run before a change
+to a file it covers. The checks time frames: leave the machine alone meanwhile, on mains power
+and out of low power mode, where Chromium drops frames. What stays unverified is written in
+`browser-checks.edn`, under `:not-verified`.
 
 ## Testing your pages
 

@@ -76,17 +76,23 @@ Commands go here only once they have been run and observed to work. Observed:
 
     clojure -M:test                        # whole suite; prints "Ran N tests containing M assertions."
     clojure -M:test -n <namespace>         # one namespace
-    clojure -M:build-test                  # the release guards and the icon generator, against real git
-    clojure -T:build icons                 # the icon sprite, from the Lucide release build/icons.edn pins
+    clojure -M:build-test                  # the release guards, against real git
+    clojure -X:lucide :names '[x menu]'    # Lucide's icons the kit draws, copied beside its components
+    node test/browser/battery.mjs run webkit      # the browser checks, all nine jobs; then `run chromium`
+    node test/browser/battery.mjs records         # the four test/resources/*-checks.edn, from what both saw
 
-**The icon sprite is generated, never committed** (user decision 2026-12-12):
-`resources/…/public/icons.svg` is gitignored, and so is `.cache/`, where the pinned tarball
-is kept after its sha512 is checked. A fresh clone runs `clojure -T:build icons` once
-before `clojure -M:test`, whose `icons_test` reds naming that command until it has; `jar`
-runs it itself, and `verify-release` holds the jar's sprite to the sha256 pinned at the tag.
-Moving to another Lucide release is a change of `build/icons.edn` — version, url, npm's
-integrity, count, and the sprite's sha256, which the first run prints when it refuses —
-and, if its terms changed, of `LUCIDE-LICENSE`, which the run compares byte for byte.
+**The kit's icons are files, committed** (since 0.12.0, when the generated sprite went):
+`resources/…/public/svg/icons/lucide/` holds exactly the ones its components draw, byte for
+byte Lucide's, with its `LICENSE`; `icons_test` holds them to it. `lucide.clj` pins the
+release and its digest.
+
+**The browser battery** (`PLAYWRIGHT_CORE` and `CHROMIUM` as README, "Browsers", says) is what
+turns a `*_checks_test` green again after a change to a file it hashes, never an edit of the
+record. It takes some four hours and its checks time frames. On 2026-12-24 the Mac lost mains
+power near the end, low power mode came on, and the two Chromium jobs that ran after it redded on
+carousel and navbar checks their cut does not touch, taking twice their time. Repeated on mains the
+next day both came out as expected, under a load average of 8 to 32: check the power first
+(`pmset -g`), and run again only the jobs that need it, `battery.mjs run chromium sc-no-toast`.
 
 The default colours the kit ships (`resources/…/public/ui-colors.css`, from
 `default-brand.edn`) are regenerated, after a change to the engine or the brand, by
