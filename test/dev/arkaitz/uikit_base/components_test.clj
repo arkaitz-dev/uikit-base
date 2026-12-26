@@ -2226,3 +2226,83 @@
     (is (= ["uikit-base: with :sections? the section mark is the bar's, so no item carries aria-current \"true\" of its own" {:item "/s"}]
            (refusal #(ui/navbar (served/served {}) {:id "n" :label "M" :sections? true :items [["/s" "S" {:aria-current "true"}]]}))))
     (is (some? (ui/navbar (served/served {}) {:id "n" :label "M" :items [["/s" "S" {:aria-current "true"}]]})) "witness: without the option a host's true is its own")))
+
+(def ^:private taking-attributes
+  "`{component (fn [attrs] drawings)}`: every public component, given a caller's attributes
+  at each place it takes them."
+  (let [item (fn [a] [["/a" "A" a]])]
+    {'button        (fn [a] [(ui/button a "x")])
+     'toggle-button (fn [a] [(ui/toggle-button req "/a" {:label "x" :pressed? true :attrs a}) (ui/toggle-button req "/a" {:label "x" :pressed? true :button a})])
+     'button-group  (fn [a] [(ui/button-group (assoc a :label "g") (ui/button "x"))])
+     'close-button  (fn [a] [(ui/close-button req a)])
+     'link-button   (fn [a] [(ui/link-button "/a" a "x") (ui/link-button "/f.csv" (assoc a :download? true) "x")])
+     'action        (fn [a] [(ui/action req "/a" {:label "x" :attrs a}) (ui/action req "/a" {:label "x" :button a})])
+     'confirm       (fn [a] (for [k [:attrs :button :first :details]] (ui/confirm req "/a" {:label "x" :confirm-label "y" k a})))
+     'empty         (fn [a] [(ui/empty a "x")])
+     'pairs         (fn [a] [(ui/pairs a [["a" "b"]])])
+     'time          (fn [a] [(ui/time (java.time.LocalDate/of 2026 1 15) a "x")])
+     'page-head     (fn [a] [(ui/page-head {:title "t" :attrs a})])
+     'crumbs        (fn [a] [(ui/crumbs req {:items [["/a" "A"] [nil "B"]] :attrs a})])
+     'tabs-nav      (fn [a] [(ui/tabs-nav req {:label "S" :items [["/a" "A"]] :current "/a" :attrs a})])
+     'list-group    (fn [a] [(ui/list-group {:items [["/a" "A"]] :attrs a}) (ui/list-group {:items (item a)})])
+     'secret        (fn [a] [(ui/secret req {:id "s" :label "S" :value "v" :attrs a})])
+     'thread        (fn [a] [(ui/thread a (ui/message {:meta "m"} "x"))])
+     'message       (fn [a] [(ui/message {:meta "m" :attrs a} "x")])
+     'post-form     (fn [a] [(ui/post-form req "/a" a (ui/button "x"))])
+     'field         (fn [a] (for [t [nil "select" "textarea" "file" "checkbox" "radio" "switch" "range"]]
+                              (ui/field req {:id "f" :label "F" :type t :options [["a" "A"]] :attrs a})))
+     'input-group   (fn [a] [(ui/input-group {:before "€" :attrs a} [:input {:class "ui-input"}])])
+     'notice        (fn [a] [(ui/notice req :ok a "x")])
+     'icon          (fn [a] [(ui/icon req :icons.lucide/x a)])
+     'svg           (fn [a] [(ui/svg req :scenes/sunrise a)])
+     'table         (fn [a] [(ui/table {:head ["h"] :rows [["a"]] :attrs a}) (ui/table {:head ["h"] :rows [["a"]] :row-attrs (constantly a)})])
+     'cell          (fn [a] [(ui/table {:head [(ui/cell a "h")] :rows [["a"]]}) (ui/table {:head ["h"] :rows [[(ui/cell a "a")]]})])
+     'rows          (fn [a] [(ui/rows a (ui/row "x"))])
+     'row           (fn [a] [(ui/row a "x")])
+     'pager         (fn [a] [(ui/pager req {:next "/b" :attrs a})])
+     'badge         (fn [a] [(ui/badge :info a "x")])
+     'card          (fn [a] [(ui/card a "x") (ui/card {:image {:src "/i.png" :alt "i" :attrs a}} "x")])
+     'card-group    (fn [a] [(ui/card-group a (ui/card "x"))])
+     'figure        (fn [a] [(ui/figure {:image {:src "/i.png" :alt "i"} :caption "c" :attrs a}) (ui/figure {:image {:src "/i.png" :alt "i" :attrs a} :caption "c"})])
+     'collapse      (fn [a] [(ui/collapse {:summary "s" :attrs a} "x")])
+     'accordion     (fn [a] [(ui/accordion {:items [["a" "x"]] :attrs a})])
+     'scroller      (fn [a] [(ui/scroller {:label "s" :attrs a} "x")])
+     'alert         (fn [a] [(ui/alert req :ok a "x")])
+     'progress      (fn [a] [(ui/progress {:label "p" :value 1 :attrs a})])
+     'meter         (fn [a] [(ui/meter {:label "m" :value 0.5 :attrs a})])
+     'spinner       (fn [a] [(ui/spinner req a)])
+     'placeholder   (fn [a] [(ui/placeholder req a)])
+     'dialog        (fn [a] [(ui/dialog req {:id "d" :title "t" :attrs a} "x")])
+     'dialog-button (fn [a] [(ui/dialog-button (assoc a :dialog "d") "x")])
+     'offcanvas     (fn [a] [(ui/offcanvas req {:id "o" :title "t" :attrs a} "x")])
+     'dropdown      (fn [a] [(ui/dropdown {:id "m" :label "m" :items [["/a" "A"]] :attrs a}) (ui/dropdown {:id "m" :label "m" :items (item a)})])
+     'popover       (fn [a] [(ui/popover {:id "p" :label "p" :title "t" :attrs a} "x")])
+     'tooltip       (fn [a] [(ui/tooltip {:id "tt" :text "t"} [:button a "x"])])
+     'toasts        (fn [a] [(ui/toasts a (ui/toast req {:kind :ok} "x"))])
+     'toast         (fn [a] [(ui/toast req {:kind :ok :attrs a} "x")])
+     'carousel      (fn [a] [(ui/carousel req {:label "c" :slides ["a"] :attrs a})])
+     'scrollspy     (fn [a] [(ui/scrollspy {:label "s" :items [["#a" "A"]] :attrs a})])
+     'sidenav       (fn [a] [(ui/sidenav req {:label "S" :items [["/a" "A"]] :attrs a}) (ui/sidenav req {:label "S" :items (item a)})])
+     'navbar-link   (fn [a] [(ui/navbar-link ["/x" "X" a])])
+     'navbar        (fn [a] [(ui/navbar req {:id "n" :brand ["/" "B"] :label "M" :items (item a)})])}))
+
+(defn- not-a-name [k n]
+  [(str "uikit-base: " (pr-str n) " names no attribute: a name is not empty and has no space, control character, quote, >, / or =")
+   {:attribute k}])
+
+(deftest a-name-a-browser-would-not-read-as-one-is-refused-wherever-a-component-takes-attributes
+  (is (= (set (keys taking-attributes)) (set (remove '#{words sentence} (keys (ns-publics 'dev.arkaitz.uikit-base)))))
+      "every public component takes a caller's attributes here, a sentence apart, so a new one needs its row")
+  (doseq [[component draw] taking-attributes
+          place (range (count (draw {})))
+          :let [where (str component ", place " place)]]
+    (is (str/includes? (html (nth (draw {:data-x "v"}) place)) " data-x=\"v\"") (str "witness: " where " writes the caller's attribute"))
+    (is (= (not-a-name " data-x" " data-x") (refusal #(html (nth (draw {" data-x" "v"}) place)))) (str where ": the same name after a space is refused")))
+  (doseq [n (concat ["" " " " aria-label" "x aria-label" "aria-label " "/aria-label" "aria-label=x"]
+                    (for [c ["\t" "\n" "\f" "\r" "\u0000" "\u001f" "\u007f" "\u0085" "\"" "'" ">" "/" "="], place ["%sa" "a%sb" "a%s"]] (format place c)))
+          k [n (keyword nil n)]]
+    (is (= (not-a-name k n) (refusal #(ui/button {k "v"} "Go"))) (str (pr-str k) ": refused, and named")))
+  (doseq [k [:hx-on:click "hx-on::after-request" "@click" ":class" "x-on:click.prevent" "xlink:href" :hx-get:inherited "data-ñ" "_"]]
+    (is (= #{"<button" "class=\"ui-btn\"" "type=\"submit\"" (str (name k) "=\"v\"")}
+           (set (str/split (first (str/split (html (ui/button {k "v"} "Go")) #">")) #" ")))
+        (str (name k) ": a name like any other"))))

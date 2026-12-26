@@ -5,6 +5,15 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
+## 0.13.0 — unreleased
+
+- **Breaking: an attribute's name no browser reads as one name is refused**, naming it: empty,
+  or with a space, a control character, a quote, `>`, `/` or `=`. Such a key, `" aria-label"`
+  say, was written as it came, and the browser read it as a second `aria-label` beside the
+  component's and kept the first, the caller's, past every attribute a component keeps for
+  itself. **In your app:** nothing, but for a typo it now names. `:hx-on:click`, `"@click"` and
+  their kin are names like any other.
+
 ## 0.12.2 — 2026-12-26
 
 - **Fixed: `ui/icon` let a caller's `aria-labelledby` through.** It outranks an `aria-label`,

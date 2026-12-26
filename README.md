@@ -12,7 +12,7 @@ in the kit. Anything you want different, you write in your own stylesheet, and i
 overrides the kit without a fight.
 
 ```clojure
-dev.arkaitz/uikit-base {:mvn/version "0.12.2"}
+dev.arkaitz/uikit-base {:mvn/version "0.13.0"}
 ```
 
 It needs web-base 0.25.0 or later, 0.27.0 or later from uikit-base 0.7.0, 0.28.0 or later from 0.8.0, 0.32.0 from 0.11.0, 0.32.2 from 0.11.1, 0.32.3 from 0.11.2, 0.32.4 from 0.11.3, 0.34.0 from 0.12.0, and 0.34.1 from 0.12.1.
@@ -417,8 +417,10 @@ gallery's `/` does. Pages that do not share an aside should then load whole when
 crosses between them, or the aside keeps the contents of a page it no longer stands beside:
 the gallery answers such a swap with `HX-Redirect`, reading htmx's `HX-Current-URL`.
 
-Every component takes its own attributes. A `:class` is added to the kit's, and anything
-else wins, except what correctness needs, which no attribute changes:
+Every component takes its own attributes. A name no browser reads as one — empty, or with a
+space, a control character, a quote, `>`, `/` or `=` — is refused (since 0.13.0). A `:class` is
+added to the kit's, and anything else wins, except what correctness needs, which no attribute
+changes:
 
 - `post-form` always posts to its action, with its CSRF field first. It refuses the htmx
   attributes that would send it another way (`hx-get`, `hx-method`, `hx-action`,
@@ -575,7 +577,7 @@ the digest npm publishes, and copies the icons you name, byte for byte, with Luc
 `LICENSE` beside them. Add an alias to your `deps.edn`:
 
 ```clojure
-:lucide {:extra-deps {dev.arkaitz/uikit-base {:mvn/version "0.12.2"}}
+:lucide {:extra-deps {dev.arkaitz/uikit-base {:mvn/version "0.13.0"}}
          :exec-fn    dev.arkaitz.uikit-base.lucide/copy!}
 ```
 

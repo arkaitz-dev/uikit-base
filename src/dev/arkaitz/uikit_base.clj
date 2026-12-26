@@ -20,14 +20,24 @@
         (keyword? c) (name c)
         :else (str/join " " (keep class-str c))))
 
+(def ^:private attribute-name
+  "An attribute's name as HTML allows it: no space, control character, quote, `>`, `/` or `=`."
+  #"[^\x00-\x20\x7f-\x9f\"'>/=]+")
+
 (defn- normalised
   "The caller's attributes named as a browser reads them. Hiccup renders a string key, or
   a keyword in another case, as an attribute of its own beside the component's, and a
-  browser keeps the first of two: so the caller's `\"method\"` is the form's `:method`."
+  browser keeps the first of two: so the caller's `\"method\"` is the form's `:method`.
+  Hiccup writes a name as it is, so one a browser would end early or cut in two — a space
+  before `aria-label`, `x/aria-label` — is refused: it would be that second attribute."
   [attrs]
   (into {} (map (fn [[k v]]
                   (when-not (or (keyword? k) (string? k))
                     (throw (ex-info "uikit-base: an attribute is named by a keyword or a string" {:attribute k})))
+                  (when-not (re-matches attribute-name (name k))
+                    (throw (ex-info (str "uikit-base: " (pr-str (name k)) " names no attribute: a name is not empty and has no"
+                                         " space, control character, quote, >, / or =")
+                                    {:attribute k})))
                   [(keyword (.toLowerCase (name k) java.util.Locale/ROOT)) v]))
         attrs))
 
