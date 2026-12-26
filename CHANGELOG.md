@@ -5,7 +5,7 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
-## 0.12.2 — unreleased
+## 0.12.2 — 2026-12-26
 
 - **Fixed: `ui/icon` let a caller's `aria-labelledby` through.** It outranks an `aria-label`,
   so a screen reader read the text it pointed at in place of the icon's `:label`. An icon
