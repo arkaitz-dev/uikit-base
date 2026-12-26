@@ -277,6 +277,14 @@
     (is (= (svg "aria-label=\"L\" class=\"ui-icon a b\" role=\"img\"" "/wb/svg/icons.lucide.svg#x")
            (html (ui/icon req :icons.lucide/x {:label "L" :role "button" :aria-label "evil" :aria-hidden "true" :class ["a" "b"]})))
         "a named one keeps its role and name, and is never hidden by the caller")
+    ;; Rows of their own: a reference outranks an aria-label, and beside the others' leaks a
+    ;; red could not say which one it was.
+    (is (= (svg "aria-label=\"L\" class=\"ui-icon\" role=\"img\"" "/wb/svg/icons.lucide.svg#x")
+           (html (ui/icon req :icons.lucide/x {:label "L" "ARIA-LabelledBy" "evil"})))
+        "a named icon is named by its label alone, never by the caller's reference to other text")
+    (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/wb/svg/icons.lucide.svg#x")
+           (html (ui/icon req :icons.lucide/x {:aria-labelledby "evil"})))
+        "and a decorative one takes no reference either")
     (is (= (svg "aria-hidden=\"true\" class=\"ui-icon\"" "/wb/svg/icons.lucide.1a2b3c4d.svg#x")
            (html (ui/icon (served/served {:wb/files {"/wb/svg/icons.lucide.svg" "/wb/svg/icons.lucide.1a2b3c4d.svg"}}) :icons.lucide/x)))
         "a release's sprite, under its fingerprint")

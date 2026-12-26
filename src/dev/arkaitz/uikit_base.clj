@@ -260,10 +260,10 @@
   — and the text's is solved at 7:1 on the ground the kit paints it on, so the icon is too,
   and an icon in a family's ink is one inside text in that ink (`ui-text-danger` on the
   element holding both). `:flip? true` mirrors it on a right-to-left page, for an icon that
-  points along the line. The rest of `opts` are its attributes; its role, name and hiding
-  are its own. An SVG of any other group is refused — `svg` draws it, in its own colours —
-  and so is a name its group's served sprite does not hold: one never copied, or one a
-  release's cut left out."
+  points along the line. The rest of `opts` are its attributes; its role, `aria-label`,
+  `aria-labelledby` and hiding are its own. An SVG of any other group is refused — `svg`
+  draws it, in its own colours — and so is a name its group's served sprite does not hold:
+  one never copied, or one a release's cut left out."
   [request icon-name & [opts]]
   (let [{:keys [label flip?]} opts]
     (when-not (and (keyword? icon-name) (some-> (namespace icon-name) svg/icon-group?))
@@ -278,7 +278,7 @@
                         ;; Dropped rather than kept: a decorative icon has no role or name of its
                         ;; own to keep, and a named one no hiding, so `kept` would pass the
                         ;; caller's through.
-                        (dissoc (normalised (dissoc opts :label :flip?)) :role :aria-label :aria-hidden)
+                        (dissoc (normalised (dissoc opts :label :flip?)) :role :aria-label :aria-labelledby :aria-hidden)
                         [])
        [:use {:href href}]])))
 

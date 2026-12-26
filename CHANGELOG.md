@@ -5,6 +5,13 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
+## 0.12.2 — unreleased
+
+- **Fixed: `ui/icon` let a caller's `aria-labelledby` through.** It outranks an `aria-label`,
+  so a screen reader read the text it pointed at in place of the icon's `:label`. An icon
+  drops it now, as `ui/svg` does: `:label` is its only name. Nothing changes for an icon
+  given none.
+
 ## 0.12.1 — 2026-12-24
 
 - **Fixed: a native binary answered `GET /ui/svg` with a listing of names.** The jar
