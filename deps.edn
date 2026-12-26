@@ -36,6 +36,11 @@
                 :extra-deps  {dev.arkaitz/web-base {:mvn/version "0.35.0"}}
                 :main-opts   ["-m" "dev.arkaitz.uikit-base.shake-probe"]}
 
+  ;; The digest of what the gallery answers, for test/browser/battery.mjs: `clojure -M:pages [file]`.
+  :pages {:extra-paths ["test" "test/resources"]
+          :extra-deps  {dev.arkaitz/web-base {:mvn/version "0.35.0"}}
+          :main-opts   ["-m" "dev.arkaitz.uikit-base.pages"]}
+
   ;; The release: `clojure -T:build jar | install | deploy | verify-release`. The guards in
   ;; build/release.clj refuse a dirty, unpushed or already-tagged tree.
   :build {:extra-paths ["build"]

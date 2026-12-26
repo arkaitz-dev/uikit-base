@@ -38,7 +38,9 @@ const FILES = {
   'kit.css': KIT + 'kit.css', 'ui-utilities.css': KIT + 'ui-utilities.css', 'ui-colors.css': KIT + 'ui-colors.css', 'ui.js': KIT + 'ui.js',
   'gallery-check.mjs': 'test/browser/gallery-check.mjs', 'shake-check.mjs': 'test/browser/shake-check.mjs',
   'gallery.clj': TESTS + 'gallery.clj', 'shake_probe.clj': TESTS + 'shake_probe.clj', 'bundle_probe.clj': TESTS + 'bundle_probe.clj',
-  'shake.clj': 'src/dev/arkaitz/uikit_base/shake.clj', 'uikit_base.clj': 'src/dev/arkaitz/uikit_base.clj' };
+  'shake.clj': 'src/dev/arkaitz/uikit_base/shake.clj' };
+// What the gallery answers, digested by pages.clj: the kit's components, by what they draw.
+const PAGES = 'gallery pages';
 const WEB_BASE_FILES = ['wb.css', 'htmx.min.js', 'nav.js'];
 
 const die = (message) => { console.error(message); process.exit(2); };
@@ -50,14 +52,20 @@ function output(command, args) {
 }
 
 let webBaseJar;
-// The digest of every file a record may name; web-base's three from the jar the classpath names.
+function pagesDigest() {
+  const printed = output('clojure', ['-M:pages']).toString().trim();
+  return /^[0-9a-f]{64}$/.test(printed) ? printed : die(`clojure -M:pages printed no digest: ${printed.slice(0, 200)}`);
+}
+// The digest of every file a record may name, web-base's three from the jar the classpath names,
+// and of the gallery's pages.
 function digests() {
   webBaseJar ??= output('clojure', ['-Spath', '-M:test']).toString().trim().split(':').find(p => /\/web-base-[^/]*\.jar$/.test(p))
     ?? die('no web-base jar on the test class path');
   const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
   return Object.fromEntries([
     ...Object.entries(FILES).map(([name, path]) => [name, sha(readFileSync(join(REPO, path)))]),
-    ...WEB_BASE_FILES.map(name => [name, sha(output('unzip', ['-p', webBaseJar, `dev/arkaitz/web_base/public/${name}`]))])]);
+    ...WEB_BASE_FILES.map(name => [name, sha(output('unzip', ['-p', webBaseJar, `dev/arkaitz/web_base/public/${name}`]))]),
+    [PAGES, pagesDigest()]]);
 }
 
 const sleep = (ms) => new Promise(done => setTimeout(done, ms));

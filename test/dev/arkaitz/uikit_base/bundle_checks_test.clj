@@ -17,6 +17,7 @@
             [clojure.test :refer [deftest is use-fixtures]]
             [dev.arkaitz.uikit-base.bundle-probe :as probe]
             [dev.arkaitz.uikit-base.gallery :as gallery]
+            [dev.arkaitz.uikit-base.pages :as pages]
             [dev.arkaitz.web-base.optimise :as optimise]
             [ring.mock.request :as mock])
   (:import (java.io File)
@@ -49,9 +50,9 @@
   (.readAllBytes (io/input-stream (if (str/starts-with? path "dev/arkaitz/web_base/") (io/resource path) (io/file path)))))
 
 (deftest the-bundle-checks-were-run-against-these-bytes
-  (is (= (set (keys files)) (set (keys (:files record)))) "witness: the record names the files it was run against")
-  (doseq [[f path] files]
-    (is (= (get-in record [:files f]) (hex (digest (bytes-at path))))
+  (is (= (conj (set (keys files)) "gallery pages") (set (keys (:files record)))) "witness: the record names the files it was run against")
+  (doseq [[f sha] (assoc (update-vals files (comp hex digest bytes-at)) "gallery pages" @pages/now)]
+    (is (= (get-in record [:files f]) sha)
         (str f " changed since the checks ran against the bundles (a web-base upgrade changes its three): run"
              " test/browser/gallery-check.mjs against `clojure -M:bundle-probe` in each engine and regenerate bundle-checks.edn"))))
 

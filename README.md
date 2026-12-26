@@ -668,9 +668,12 @@ gaps forced, and prints what it saw as JSON:
 `CHROMIUM=<executable>` runs a Chromium Playwright did not install.
 
 The suite holds what the engines saw in four files, `test/resources/*-checks.edn`, each with
-the sha256 of the files its checks ran against. A change to the kit's sheets or script, to the
-gallery, to the cut, to the checks themselves or to web-base's version reds a `*_checks_test`
-until the checks are run again in both engines and the files rewritten:
+the sha256 of the files its checks ran against and of what the gallery answers (`pages.clj`). A
+change to the kit's sheets or script, to the gallery, to the cut, to the checks themselves or to
+web-base's assets reds a `*_checks_test` until the checks are run again in both engines and the
+files rewritten; a change to a component does when it changes a page of the gallery, and one that
+leaves every page as it was does not. `clojure -M:pages <file>` writes those pages, to see with
+`diff` what changed between two trees:
 
     PLAYWRIGHT_CORE=… node test/browser/battery.mjs run webkit     # up to two hours
     PLAYWRIGHT_CORE=… node test/browser/battery.mjs run chromium   # some two and a half hours

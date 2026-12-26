@@ -11,6 +11,7 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is]]
+            [dev.arkaitz.uikit-base.pages :as pages]
             [dev.arkaitz.uikit-base.shake :as shake])
   (:import (java.security MessageDigest)))
 
@@ -21,7 +22,6 @@
    "kit.css"           "resources/dev/arkaitz/uikit_base/public/kit.css"
    "ui-utilities.css"  "resources/dev/arkaitz/uikit_base/public/ui-utilities.css"
    "shake.clj"         "src/dev/arkaitz/uikit_base/shake.clj"
-   "uikit_base.clj"    "src/dev/arkaitz/uikit_base.clj"
    "gallery-check.mjs" "test/browser/gallery-check.mjs"
    "shake_probe.clj"   "test/dev/arkaitz/uikit_base/shake_probe.clj"
    "gallery.clj"       "test/dev/arkaitz/uikit_base/gallery.clj"
@@ -41,9 +41,9 @@
     (hex (.digest (MessageDigest/getInstance "SHA-256") (.readAllBytes (io/input-stream src))))))
 
 (deftest the-script-checks-were-run-against-these-bytes
-  (is (= (set (keys files)) (set (keys (:files record)))) "witness: the record names the files it was run against")
-  (doseq [[f path] files]
-    (is (= (get-in record [:files f]) (sha256 path))
+  (is (= (conj (set (keys files)) "gallery pages") (set (keys (:files record)))) "witness: the record names the files it was run against")
+  (doseq [[f sha] (assoc (update-vals files sha256) "gallery pages" @pages/now)]
+    (is (= (get-in record [:files f]) sha)
         (str f " changed since the checks ran against the cut script: run test/browser/gallery-check.mjs against"
              " the shake probe, with every section and with core alone, in each engine, and regenerate script-checks.edn"))))
 

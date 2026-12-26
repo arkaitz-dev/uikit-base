@@ -88,7 +88,9 @@ release and its digest.
 
 **The browser battery** (`PLAYWRIGHT_CORE` and `CHROMIUM` as README, "Browsers", says) is what
 turns a `*_checks_test` green again after a change to a file it hashes, never an edit of the
-record. It takes some four hours and its checks time frames. On 2026-12-24 the Mac lost mains
+record. The components' source is not one of those files: the records hold the digest of what the
+gallery answers (`pages.clj`; `clojure -M:pages [file]` prints it), so run the suite first, and
+the battery only if a `*_checks_test` reds. It takes some four hours and its checks time frames. On 2026-12-24 the Mac lost mains
 power near the end, low power mode came on, and the two Chromium jobs that ran after it redded on
 carousel and navbar checks their cut does not touch, taking twice their time. Repeated on mains the
 next day both came out as expected, under a load average of 8 to 32: check the power first

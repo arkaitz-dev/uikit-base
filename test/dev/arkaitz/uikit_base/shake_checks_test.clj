@@ -8,7 +8,8 @@
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [clojure.test :refer [deftest is]])
+            [clojure.test :refer [deftest is]]
+            [dev.arkaitz.uikit-base.pages :as pages])
   (:import (java.security MessageDigest)))
 
 (def ^:private record (edn/read-string (slurp (io/file "test/resources/shake-checks.edn"))))
@@ -20,17 +21,16 @@
    "shake.clj"        "src/dev/arkaitz/uikit_base/shake.clj"
    "shake-check.mjs"  "test/browser/shake-check.mjs"
    "shake_probe.clj"  "test/dev/arkaitz/uikit_base/shake_probe.clj"
-   "gallery.clj"      "test/dev/arkaitz/uikit_base/gallery.clj"
-   "uikit_base.clj"   "src/dev/arkaitz/uikit_base.clj"})
+   "gallery.clj"      "test/dev/arkaitz/uikit_base/gallery.clj"})
 
 (defn- sha256 [path]
   (let [d (.digest (MessageDigest/getInstance "SHA-256") (.readAllBytes (io/input-stream (io/file path))))]
     (apply str (map #(format "%02x" (bit-and % 0xff)) d))))
 
 (deftest the-shake-checks-were-run-against-these-bytes
-  (is (= (set (keys files)) (set (keys (:files record)))) "witness: the record names the files it was run against")
-  (doseq [[f path] files]
-    (is (= (get-in record [:files f]) (sha256 path))
+  (is (= (conj (set (keys files)) "gallery pages") (set (keys (:files record)))) "witness: the record names the files it was run against")
+  (doseq [[f sha] (assoc (update-vals files sha256) "gallery pages" @pages/now)]
+    (is (= (get-in record [:files f]) sha)
         (str f " changed since the shake checks ran: run test/browser/shake-check.mjs in each engine and regenerate shake-checks.edn"))))
 
 (defn- declared

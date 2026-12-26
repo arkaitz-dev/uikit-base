@@ -2,13 +2,14 @@
   "What a browser saw of the kit, held to the bytes it saw. test/browser/gallery-check.mjs runs
   the gallery in real engines and test/resources/browser-checks.edn records each check; this
   holds that every recorded check passed, and that the stylesheets (web-base's wb.css too, as
-  the classpath brings it: the gallery's header is laid out by it), the script and the checks
-  themselves are still the bytes they were run against — a change to any reds here until the
+  the classpath brings it: the gallery's header is laid out by it), the script, the checks
+  themselves and what the gallery answers are still the ones they were run against — a change to any reds here until the
   checks are run again, since no JVM test can see what they see."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [clojure.test :refer [deftest is]])
+            [clojure.test :refer [deftest is]]
+            [dev.arkaitz.uikit-base.pages :as pages])
   (:import (java.security MessageDigest)))
 
 (def ^:private record (edn/read-string (slurp (io/resource "browser-checks.edn"))))
@@ -32,9 +33,9 @@
     (apply str (map #(format "%02x" (bit-and % 0xff)) d))))
 
 (deftest the-browser-checks-were-run-against-these-bytes
-  (is (= (set (keys files)) (set (keys (:files record)))) "witness: the record names the files it was run against")
-  (doseq [[f path] files]
-    (is (= (get-in record [:files f]) (sha256 path))
+  (is (= (conj (set (keys files)) "gallery pages") (set (keys (:files record)))) "witness: the record names the files it was run against")
+  (doseq [[f sha] (assoc (update-vals files sha256) "gallery pages" @pages/now)]
+    (is (= (get-in record [:files f]) sha)
         (str f " changed since the browser checks ran: run test/browser/gallery-check.mjs in each engine and regenerate browser-checks.edn"))))
 
 (deftest every-recorded-browser-check-passed
