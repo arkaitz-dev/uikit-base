@@ -5,7 +5,7 @@ changes what a working host sees. A **minor** adds, and may break: when it does,
 opens with **Breaking** and says what a host must change. Every release is on Clojars as
 `dev.arkaitz/uikit-base` and tagged `vX.Y.Z`.
 
-## 0.13.0 — unreleased
+## 0.13.0 — 2026-12-26
 
 - **Breaking: an attribute's name no browser reads as one name is refused**, naming it: empty,
   or with a space, a control character, a quote, `>`, `/` or `=`. Such a key, `" aria-label"`
